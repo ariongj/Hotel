@@ -1,10 +1,10 @@
 async function getEngine() {
- const load=Promise.all([import('three'),import('three/addons/geometries/RoundedBoxGeometry.js')])
- const [THREE,{RoundedBoxGeometry}]=await Promise.race([load,new Promise((_,reject)=>setTimeout(()=>reject(Error('3D loading timeout')),14000))])
- return {THREE,RoundedBoxGeometry}
+ const load=Promise.all([import('three'),import('three/addons/geometries/RoundedBoxGeometry.js'),import('three/addons/objects/Reflector.js').catch(()=>({}))])
+ const [THREE,{RoundedBoxGeometry},{Reflector}]=await Promise.race([load,new Promise((_,reject)=>setTimeout(()=>reject(Error('3D loading timeout')),14000))])
+ return {THREE,RoundedBoxGeometry,Reflector}
 }
 
-function createViewer(host, label, THREE, RoundedBoxGeometry) {
+function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
  const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, powerPreference:'low-power' })
  renderer.shadowMap.enabled = true
  renderer.shadowMap.type = THREE.PCFSoftShadowMap
@@ -44,7 +44,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
   host.style.background=mode==='inside'&&uid.startsWith('garden/')?'linear-gradient(#92adc3,#ffe6c9 55%,#8b9666 55.2%)':''
   if(mode==='inside'){
    camera.fov=clamp((camera.aspect<1?82:69)/zoom,28,103)
-   camera.position.set(uid.startsWith('room/')?.26:0,Math.min(1.61,h*.57),d*.431)
+   camera.position.set(uid.startsWith('room/')?.26:uid==='studio/boardroom'?2.79:0,Math.min(1.61,h*.57),d*.431)
    target.set(Math.sin(theta)*Math.cos(elevation),Math.sin(elevation),-Math.cos(theta)*Math.cos(elevation)).add(camera.position)
   } else {
    const plan=mode==='plan'
@@ -74,8 +74,8 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
  ro.observe(host)
  function reset(){
   rotating=false
-  theta=mode==='model'?-.56:mode==='inside'&&uid.startsWith('room/')?-.21:0
-  elevation=mode==='inside'?-.055:mode==='plan'?Math.PI/2-.0001:.62
+  theta=mode==='model'?-.56:mode==='inside'&&uid.startsWith('room/')?-.21:mode==='inside'&&uid==='studio/boardroom'?-.56:0
+  elevation=mode==='inside'?(uid==='studio/boardroom'?-.2:-.083):mode==='plan'?Math.PI/2-.0001:.62
   zoom=1
   request()
  }
@@ -86,6 +86,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
   const used=new Set()
   model.group.traverse(o=>{
    if(o.geometry)used.add(o.geometry)
+   if(o.isReflector){o.dispose();return}
    if(o.isInstancedMesh)o.dispose()
    for(const m of [o.material].flat()){
     if(!m)continue
@@ -97,8 +98,9 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
  }
  function set(id,layout,next){
   if(uid!==id+'/'+layout){
+   mode=null
    releaseGroup()
-   model=createModel(id,layout,THREE,RoundedBoxGeometry)
+   model=createModel(id,layout,THREE,RoundedBoxGeometry,Reflector)
    scene.add(model.group)
    uid=id+'/'+layout
    const dim=Math.max(model.width,model.depth)*.78

@@ -4,9 +4,10 @@ const directions = 'https://www.google.com/maps/search/?api=1&query=Global+Event
 const phones = ['+383 44 817 817', '+383 49 455 865']
 const venues = ['garden', 'grand', 'studio']
 const spaces = [...venues, 'room']
-const slides = ['garden','post1','post4','post0','post3']
-const slideTours = ['garden','grand','grand','grand','garden']
-const highlights = {grand:'post4',garden:'garden'}
+const slides = ["garden","post1","post4","pool","suite","meeting"]
+const slideTours = ["garden","grand","grand","garden","room","studio"]
+const highlights = {"garden":"pool","grand":"post4","studio":"meeting","room":"bed"}
+const hotelPhotos = ["pillow","suite","bath","bed","facade","lounge"]
 const layouts = {
   garden: ['banquet', 'ceremony'],
   grand: ['banquet', 'theatre'],
@@ -14,12 +15,21 @@ const layouts = {
   room: ['default']
 }
 const gallery = [
- ['garden','reel','The garden at golden hour','Kopshti në perëndim'],
- ['post1','DhOHLs3PRuM','A candlelit dinner','Darkë nën dritën e qirinjve'],
- ['post4','De4Vv6vAv_w','The banquet setting','Salla e banketit'],
- ['post0','DharD_VvI3S','A private reception','Pritje private'],
- ['post3','DfAUM5tRdND','The garden entrance','Hyrja në kopsht'],
- ['post5','DecK5OwgnMV','The event hall','Salla e eventeve']
+ ["garden","reel","The garden at golden hour","Kopshti në perëndim"],
+ ["post1","DhOHLs3PRuM","A candlelit dinner","Darkë nën dritën e qirinjve"],
+ ["post4","De4Vv6vAv_w","The banquet setting","Salla e banketit"],
+ ["pool","fb:122160848432992564","The aisle over the water","Shtegu mbi ujë"],
+ ["suite","fb:122158609640992564","Entering the guest room","Hyrja në dhomë"],
+ ["meeting","fb:122155527092992564","The U-shaped meeting table","Tavolina e takimeve në formë U"],
+ ["pillow","fb:122160302522992564","The bedside","Pranë krevatit"],
+ ["bath","fb:122158421138992564","The glass-enclosed bathroom","Banja e ndarë me xham"],
+ ["courtyard","fb:122160848744992564","Dinner in the courtyard","Darkë në oborr"],
+ ["post0","DharD_VvI3S","A private reception","Pritje private"],
+ ["facade","fb:122158916732992564","The hotel garden","Kopshti i hotelit"],
+ ["post3","DfAUM5tRdND","The garden entrance","Hyrja në kopsht"],
+ ["bed","fb:122157285932992564","The guest room","Dhoma e hotelit"],
+ ["lounge","fb:122157076556992564","The sitting area","Këndi i pushimit"],
+ ["post5","DecK5OwgnMV","The event hall","Salla e eventeve"]
 ]
 
 const languages = {
@@ -121,3 +131,8 @@ Object.assign(languages.sq,{
 const reel='https://www.facebook.com/reel/1758114325830566'
 Object.assign(languages.en,{film:'Watch the film on Facebook',seal:'WATCH THE FILM  ✦  GLOBAL EVENTS  ✦  ',find:'Find us',boardroom:'U-shaped',studioText:'Try a U-shaped table for discussion, or rows of desks for training sessions.',gardenText:'Follow the aisle across the water and choose between dinner tables and seats for a ceremony.'})
 Object.assign(languages.sq,{film:'Shih videon në Facebook',seal:'SHIH VIDEON  ✦  GLOBAL EVENTS  ✦  ',find:'Na gjeni',boardroom:'Në formë U',studioText:'Eksploro tavolinat në formë U për diskutime ose rreshtat për trajnime.',gardenText:'Ndiq shtegun mbi ujë dhe zgjidh tavolinat për darkë ose ulëset për ceremoni.'})
+
+Object.assign(languages.en,{allFilter:'All photos',eventsFilter:'Events',stayFilter:'Hotel',roomImg:'A double bed, white pillows, bedside lamps and a channelled headboard',meetingImg:'U-shaped oak tables with black chairs edged in gold',poolImg:'A candlelit mirrored aisle over the garden pool'})
+Object.assign(languages.sq,{allFilter:'Të gjitha',eventsFilter:'Eventet',stayFilter:'Hoteli',roomImg:'Krevat dopio me jastëkë të bardhë dhe ndriçim të ngrohtë',meetingImg:'Tavolina lisi në formë U dhe karrige të zeza me skaje të arta',poolImg:'Shtegu me qirinj mbi pishinën e kopshtit'})
+
+for(const t of Object.values(languages)){ t.roomAlt=t.roomImg; t.studioAlt=t.meetingImg; if(highlights.garden==='pool')t.gardenAlt=t.poolImg }

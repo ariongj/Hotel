@@ -23,7 +23,7 @@ for(const key of photos){
  assert.equal(jpg.readUInt16BE(0),0xffd8)
  assert.ok(jpg.length>4500)
 }
-assert.equal(vm.runInContext('slides.every((key,i)=>gallery[i][0]===key&&venues.includes(slideTours[i]))',context),true)
+assert.equal(vm.runInContext('slides.every((key,i)=>gallery[i][0]===key&&spaces.includes(slideTours[i]))',context),true)
 console.log('Source, translations, image headers, and seven floor plans checked.')
 
 const bundle=fs.readFileSync('Global-Hotel.zip')

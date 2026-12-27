@@ -1,5 +1,5 @@
 // Metre-based planning sketches. The dimensions are estimates, not capacity data.
-function createModel(id, layout, T, RoundedBoxGeometry) {
+function createModel(id, layout, T, RoundedBoxGeometry, Reflector) {
  const garden=id==='garden', hall=id==='grand', room=id==='room', workshop=id==='studio'
  const w=garden?11:hall?8.8:room?3.75:4, d=garden?12:hall?9.6:room?4.5:5.5, h=garden?5.5:hall?4.15:3.1
  const cream=0xeadfcd, oak=0x9d6947, green=0x294032, gold=0xb99151, white=0xf8f4ed, iron=0x262824, gray=0xa8a19b, glow=0xffebbb, sides=[-1,1]
@@ -158,11 +158,11 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
   for(const s of sides){
    put(s*w,h/2,0,.13,h,2*d,cream,0,0,s)
    put(0,h/2,s*d,w*2,h,.14,cream,0,0,s*2)
-   if(hall||s===1&&!room){
+   if(hall){
     const step=hall?.176:.112
     for(let z=-d+.18;z<d;z+=step)put(s*(w-.09),h/2,z,.142,h,step*.748,hall?0x8c786b:oak,hall?3:0,0,s)
     put(s*(w-.19),h-.126,0,.04,.041,2*d,glow,0,0,s)
-   }else if(s===-1&&!room){
+   }else if(s===-1&&!room&&layout==='classroom'){
     for(let i=-2;i<=2;i++){
      put(-w+.078,h*.528,i*d/2.64,.07,2.4,d/3.27,iron,0,0,s)
      put(-w+.126,h*.528,i*d/2.64,.04,2.277,d/3.72,0xb3c5c4,0,0,s)
@@ -171,7 +171,22 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
   }
   put(0,h+.02,0,2*w,.14,2*d,0xfff9ef,0,0,3)
   if(hall){
-   for(let x=-w+1;x<w;x+=2.2)put(x,h-.065,0,.039,.038,d*1.75,glow,0,0,3)
+   // Recessed light wells change from pink to green along the hall.
+   for(let i=-2;i<=2;i++){
+    const z=i*3.62
+    put(0,h-.081,z,2*w-.5,.065,3.32,0xb7aea6,0,0,3)
+    put(0,h-.121,z,2*w-.92,.032,2.95,0xe0d7d2,0,0,3)
+    for(const s of sides){
+     put(0,h-.121,z+s*1.53,2*w-.9,.041,.083,glow,0,0,3)
+     put(s*(w-.45),h-.121,z,.084,.043,3.02,glow,0,0,3)
+    }
+   }
+   for(const z of [-6.1,-.1,6]){
+    put(0,h-.32,z,2*w,.571,.35,0xd9d2cf,0,0,3)
+    const panel=new T.Mesh(new T.BoxGeometry(2*w-.31,.46,.36),new T.MeshBasicMaterial({color:z===-.1?0xe6d0fa:0xcddfbd}))
+    panel.position.set(0,h-.333,z)
+    group.add(panel);walls.push([panel,3])
+   }
    for(const s of sides)for(const z of [-3.28,3.28]){
     const x=s*2.68
     rod(x,z,h-.364,.022,.728,iron,4)
@@ -209,11 +224,12 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
    }
   }
   if(workshop)for(const s of sides){
-   put(s*2.21,1.44,-d+.119,.721,2.83,.095,iron,0,0,-2)
-   put(s*2.21,1.44,-d+.178,.626,2.74,.043,0xb4c7c2,0,0,-2)
-   put(s*2.21,2.12,-d+.21,.638,1.42,.036,0x897660,0,0,-2)
+   put((layout==='classroom'?s*2.21:s*.59-1.48),1.44,-d+.119,.721,2.83,.095,iron,0,0,-2)
+   put((layout==='classroom'?s*2.21:s*.59-1.48),1.44,-d+.178,.626,2.74,.043,0xbed6d8,0,0,-2)
+   for(let j=0;j<20;j++)put((layout==='classroom'?s*2.21:s*.59-1.48),.17+j*.13,-d+.22,.61,.016,.022,0x7e7769,0,0,-2)
+   put((layout==='classroom'?s*2.21:s*.59-1.48),2.12,-d+.21,.638,1.42,.036,0x897660,0,0,-2)
   }
-  if(workshop || hall && layout==='theatre'){
+  if(workshop && layout==='classroom' || hall && layout==='theatre'){
    const width=hall?4.65:2.73
    put(0,h*.585,-d+.102,width,width*.56,.09,iron,0,0,-2)
    put(0,h*.585,-d+.155,width-.125,width*.56-.125,.03,workshop?0x28302e:white,0,0,-2)
@@ -231,7 +247,19 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
   for(let i=0;i<pts.count;i++)pts.setZ(i,.016*(rand()-.5))
   pool.geometry.computeVertexNormals()
   pool.rotation.x=-Math.PI/2;pool.position.set(0,.001,9.016);group.add(pool)
-  put(0,.016,8.99,2.81,.047,6.018,0x162125)
+  put(0,.016,8.99,2.81,.047,6.018,0x101719)
+  if(Reflector){
+   const mirror=new Reflector(new T.PlaneGeometry(21.97,5.91),{
+    textureWidth:640,textureHeight:512,clipBias:.003,color:0x747c7b,multisample:0
+   })
+   mirror.rotation.x=-Math.PI/2
+   mirror.position.set(0,.042,9.012)
+   mirror.material.transparent=true
+   mirror.material.depthWrite=false
+   mirror.material.fragmentShader=mirror.material.fragmentShader.replace('#include <tonemapping_fragment>','gl_FragColor.a = 0.55;\n#include <tonemapping_fragment>')
+   group.add(mirror)
+   walls.push([mirror,5])
+  }
   for(const s of sides){
    put(s*1.4,.058,8.993,.048,.045,5.989,gold)
    for(const z of [6.67,8.95,11.298]){
