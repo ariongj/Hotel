@@ -4,48 +4,88 @@ async function getEngine() {
  return {THREE,RoundedBoxGeometry,Reflector}
 }
 
-function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
- const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, powerPreference:'low-power' })
+function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events) {
+ const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, powerPreference:'high-performance' })
+ renderer.toneMapping=THREE.NeutralToneMapping
+ renderer.toneMappingExposure=1.16
  renderer.shadowMap.enabled = true
+ renderer.shadowMap.autoUpdate=false
  renderer.shadowMap.type = THREE.PCFSoftShadowMap
- renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.7))
+ renderer.setPixelRatio(Math.min(Math.max(1,devicePixelRatio||1),2))
  const canvas=renderer.domElement
  canvas.tabIndex=0
  canvas.setAttribute('aria-label',label)
  host.append(canvas)
  const scene = new THREE.Scene()
- const camera = new THREE.PerspectiveCamera(36,1,.035,240)
+ const camera = new THREE.PerspectiveCamera(36,1,.028,240)
+ const walker=createWalker(host,camera,THREE,request,events)
+ const finishes=createFinishes(THREE,renderer,request)
+ scene.environment=finishes.env;scene.environmentIntensity=.47
+ const hemi=new THREE.HemisphereLight(0xfff7ed,0xb9aa99,1.58)
+ const lights=[0,1,2,3].map(()=>new THREE.PointLight(0xffc78a,0,8,1.8))
+ const light=(i,x,y,z,p,r,color=0xffc587)=>{
+  const bulb=lights[i];bulb.position.set(x,y,z);bulb.intensity=p;bulb.distance=r;bulb.color.setHex(color)
+ }
+ function illuminate(id){
+  const outside=id==='arrival'||id==='garden',hall=id==='grand'
+  sun.position.set(outside?-24:-10,outside?11:22,outside?12:-6)
+  sun.intensity=outside?1.94:hall?1.36:1.64
+  sun.color.setHex(outside?0xffc790:0xffefd8)
+  hemi.color.setHex(outside?0x9bb5e6:0xf9f3ec)
+  hemi.intensity=outside?1.2:hall?1.56:1.15
+  rim.intensity=outside?.32:.28
+  lights.forEach(l=>{l.intensity=0})
+  if(id==='garden'){
+   light(0,0,2.54,-8.05,4.5,7)
+   light(1,0,1.25,7.21,.96,4)
+   for(let i=0;i<2;i++)light(2+i,i?8.98:-8.98,2.72,-.85,6.9,9)
+  }else if(id==='arrival'){
+   light(0,0,3.4,-7,13,8)
+   for(let i=0;i<3;i++)light(i+1,0,1.24,3.2-i*3.2,1.77,4.82)
+  }else if(hall){
+   for(let i=0;i<4;i++)light(i,i%2?2.68:-2.68,3.14,i<2?-3.28:3.28,5.1,6.6,0xffdbb4)
+  }else if(id==='room'){
+   light(0,-2.03,2.44,3.18,3.01,4.8,0xe4edff)
+   light(1,2.55,2.25,-3.63,3.56,6,0xffedd6)
+   light(2,.37,2.83,2.57,2.16,5)
+  }else{
+   light(0,-1.46,1.61,-4.92,6.46,7.43,0xd1e2ff)
+   light(1,.4,2.73,.19,3.83,6.4)
+  }
+ }
  const sun = new THREE.DirectionalLight(0xfff2df,2.25)
  sun.position.set(-13,23,10)
  sun.castShadow=true
- sun.shadow.mapSize.set(1536,1536)
+ sun.shadow.mapSize.set(2048,2048)
  sun.shadow.bias=-.00024
  sun.shadow.normalBias=.019
  const rim = new THREE.DirectionalLight(0xe7efff,.65)
  rim.position.set(3,6,-6)
- scene.add(sun,rim,new THREE.HemisphereLight(0xfff7ed,0xdbcebe,1.95))
+ scene.add(sun,rim,hemi,...lights)
  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.ShadowMaterial({opacity:.12}))
  shadow.rotation.x=-Math.PI/2
  shadow.position.y=-.225
  shadow.receiveShadow=true
  scene.add(shadow)
  const clamp=THREE.MathUtils.clamp
- let model, uid='', mode, theta, elevation, zoom, frame=0, disposed=false, rotating=false, lastFrame=0
+ let prev=0,down=null,walking=false,model, uid='', mode, theta, elevation, zoom, frame=0, disposed=false, rotating=false, lastFrame=0
  const target = new THREE.Vector3()
  function render(){
   frame=0
   if(!model || disposed || !host.offsetWidth)return
+  const time=performance.now(),dt=Math.min(.095,Math.max(0,(time-prev)/1000))
+  prev=time
   if(rotating){
    const now=performance.now()
    theta+=Math.min(40,now-lastFrame)*.00019
    lastFrame=now
   }
   const {width:w,depth:d,height:h}=model
-  host.style.background=mode==='inside'&&uid.startsWith('garden/')?'linear-gradient(#92adc3,#ffe6c9 55%,#8b9666 55.2%)':''
+  walking=false
   if(mode==='inside'){
-   camera.fov=clamp((camera.aspect<1?82:69)/zoom,28,103)
-   camera.position.set(uid.startsWith('room/')?.26:uid==='studio/boardroom'?2.79:0,Math.min(1.61,h*.57),d*.431)
-   target.set(Math.sin(theta)*Math.cos(elevation),Math.sin(elevation),-Math.cos(theta)*Math.cos(elevation)).add(camera.position)
+   camera.fov=clamp((camera.aspect<1?78:64)/zoom,32,95)
+   camera.far=180
+   walking=walker.tick(dt)
   } else {
    const plan=mode==='plan'
    camera.fov=plan?9:32
@@ -57,14 +97,14 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
    camera.position.set(Math.sin(theta)*horiz,Math.sin(elevation)*r,Math.cos(theta)*horiz).add(target)
    camera.far=r+radius*4
   }
-  camera.lookAt(target)
+  if(mode!=='inside')camera.lookAt(target)
   camera.updateProjectionMatrix()
   model.updateCutaway?.(camera)
   renderer.render(scene,camera)
-  if(rotating)request()
+  if(rotating||walking)request()
  }
  function request(){
-  if(!frame)frame=requestAnimationFrame(render)
+  if(!disposed&&!frame)frame=requestAnimationFrame(render)
  }
  function resize(){
   const w=host.clientWidth,h=host.clientHeight
@@ -77,6 +117,10 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
   theta=mode==='model'?-.56:mode==='inside'&&uid.startsWith('room/')?-.21:mode==='inside'&&uid==='studio/boardroom'?-.56:0
   elevation=mode==='inside'?(uid==='studio/boardroom'?-.2:-.083):mode==='plan'?Math.PI/2-.0001:.62
   zoom=1
+  const [id,layout]=uid.split('/')
+  walker.set(id,layout,model,mode==='inside')
+  prev=performance.now()
+  renderer.shadowMap.needsUpdate=true
   request()
  }
  function releaseGroup(){
@@ -91,7 +135,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
    for(const m of [o.material].flat()){
     if(!m)continue
     used.add(m)
-    for(const v of Object.values(m))if(v?.isTexture)used.add(v)
+    for(const v of Object.values(m))if(v?.isTexture&&!v.userData.shared)used.add(v)
    }
   })
   used.forEach(it=>it.dispose())
@@ -100,7 +144,8 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
   if(uid!==id+'/'+layout){
    mode=null
    releaseGroup()
-   model=createModel(id,layout,THREE,RoundedBoxGeometry,Reflector)
+   illuminate(id)
+   model=createModel(id,layout,THREE,RoundedBoxGeometry,Reflector,finishes)
    scene.add(model.group)
    uid=id+'/'+layout
    const dim=Math.max(model.width,model.depth)*.78
@@ -116,6 +161,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
  }
  function rotate(dx,dy){
   rotating=false
+  if(mode==='inside'){walker.turn(dx,dy);return}
   if(mode==='plan')return
   theta-=dx*.007
   elevation=mode==='inside'?clamp(elevation+dy*.006,-1.16,1.23):clamp(elevation+dy*.006,.1,1.54)
@@ -132,6 +178,8 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
  }
  canvas.onpointerdown=e=>{
   rotating=false
+  canvas.focus({preventScroll:true})
+  down=points.size?null:[e.clientX,e.clientY]
   canvas.setPointerCapture(e.pointerId)
   points.set(e.pointerId,{x:e.clientX,y:e.clientY})
   canvas.style.cursor='grabbing'
@@ -141,10 +189,13 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
   if(!last)return
   const prev=distance()
   points.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)down=null
   if(points.size===1)rotate(e.clientX-last.x,e.clientY-last.y)
   else if(prev>0)magnify(distance()/prev)
  }
  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{
+  if(down&&e.type==='pointerup'&&mode==='inside')walker.tap(e)
+  down=null
   points.delete(e.pointerId)
   canvas.style.cursor=mode==='plan'?'default':'grab'
  }
@@ -162,10 +213,12 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
  }
  canvas.onkeydown=e=>{
   const actions={ArrowLeft:()=>rotate(24,0),ArrowRight:()=>rotate(-24,0),ArrowUp:()=>rotate(0,20),ArrowDown:()=>rotate(0,-20),'+':()=>action('zoomIn'),'=':()=>action('zoomIn'),'-':()=>action('zoomOut'),'0':reset}
+  if(mode==='inside'&&e.key.startsWith('Arrow'))return
   if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]()}
  }
- return {set,action,isSpinning:()=>rotating,destroy(){
+ return {set,action,walker,loaded:finishes.loaded,hide(){walker.pause();mode=null;rotating=false},isSpinning:()=>rotating,destroy(){
   disposed=true
+  walker.destroy();finishes.destroy()
   ro.disconnect();cancelAnimationFrame(frame)
   releaseGroup();shadow.geometry.dispose();shadow.material.dispose();sun.shadow.dispose()
   renderer.dispose();renderer.forceContextLoss();canvas.remove()
@@ -186,7 +239,14 @@ function drawPlan(id, layout, title) {
   rect(158,319,44,75,'#161e1e')
   for(let y=36;y<315;y+=54)for(const x of [17,343])dot(x,y,12,'#47603f')
  }
- if(id==='room'){
+ if(id==='arrival'){
+  rect(7,8,346,384,'#6a8046')
+  rect(7,8,346,59,dark)
+  rect(110,43,140,37,wood)
+  rect(145,56,70,338,'#cbbfae')
+  rect(160,56,40,338,'#922e28')
+  for(const x of [98,265])for(let k=0;k<4;k++)dot(x,114+k*73,26,'#425539')
+ }else if(id==='room'){
   rect(63,20,102,117,pale,5)
   rect(62,101,104,35,'#a29081')
   for(const x of [67,115])rect(x,25,44,25,'#e4dace',5)

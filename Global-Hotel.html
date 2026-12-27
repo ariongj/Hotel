@@ -493,6 +493,62 @@ footer .mark{width:120px}
 .venue-img .pool{transform-origin:50% 69%;object-position:50% 17%}
 @media(max-width:700px){.venue-img .pool,.rows .venue-img .pool{object-position:50% 45%;transform-origin:center 54%}}
 @media(min-width:701px){.gallery-grid .pool{object-position:50% 27%;transform-origin:50% 63%}}
+
+/* First-person and guided viewing */
+.tour{width:min(1580px,96vw);max-width:96vw;max-height:96dvh}
+.tour-body{grid-template-columns:minmax(0,1fr) clamp(288px,24vw,370px)}
+.tour aside{gap:22px}
+.first-person{background:#14261e}
+.stage canvas{touch-action:none}
+.walk-tools{position:absolute;inset:0;pointer-events:none}
+.walk-tools>*{pointer-events:auto}
+.guide,.walk-stick{position:absolute;bottom:24px;background:#0c211cde;border:1px solid #fcf6e864;color:#faf3df;box-shadow:0 3px 15px #0c141c38;backdrop-filter:blur(13px)}
+.walk-stick{width:90px;aspect-ratio:1;left:24px;border-radius:50%;touch-action:none;cursor:move;display:grid;place-items:center}
+.walk-stick svg{position:absolute;inset:0;width:100%;height:100%;opacity:.78}
+.walk-stick i{width:38%;aspect-ratio:1;background:#f9ecd3df;box-shadow:0 0 0 5px #fffbdf18;border-radius:50%}
+.guide{left:50%;transform:translateX(-50%);display:grid;grid-template-columns:42px auto 42px;padding:4px 4px 0;border-radius:6px}
+.guide>button{height:38px;border-radius:3px}
+.guide button:hover{color:#e8bd83;background:#fdf7e712}
+.play-tour{font-size:13px;min-width:127px;font-weight:500;white-space:nowrap}
+.play-tour svg{color:#e5c48f}
+.route{display:flex;grid-column:1/-1;margin:0 10px;gap:4px}
+.route button{height:16px;flex:1;align-items:start;padding-top:2px}
+.route button i{height:3px;display:block;width:100%;background:linear-gradient(to right,#eac88e calc(var(--played) * 100%),#ffffff45 0)}
+.route button.here i{background-color:#ffffff6e}
+.route button:hover i{background:#eac88e}
+.first-person .hint{position:absolute;bottom:96px;background:#0a1519aa;color:#fff;border-radius:4px;line-height:1.42;padding:6px 13px;max-width:65%;animation:hideHint .7s 7s both}
+@keyframes hideHint{to{opacity:0}}
+.first-person .toolbar,.first-person .view-modes{background:#fcf9f1f0;backdrop-filter:blur(10px)}
+.between{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#0d231bf7;color:#f7eedb;opacity:0;pointer-events:none;transition:opacity .25s}
+.between.covering{opacity:1;pointer-events:auto}
+.between small{font-size:11px;text-transform:uppercase;color:#e0be88;letter-spacing:.22em}
+.between strong{font:450 clamp(32px,4vw,68px)/1.08 var(--serif)}
+.tour-head{background:#fcfaf4}
+@media (max-width:930px){
+ .tour-body{grid-template-columns:100%}
+ .tour{max-width:100vw;max-height:100dvh}
+}
+@media(max-width:700px),(max-height:540px){
+ .tour{max-width:100vw;width:100vw;height:100dvh;max-height:100dvh}
+ .stage.first-person{height:56dvh;min-height:353px}
+ .immersive .stage.first-person{height:calc(100dvh - 62px);min-height:0}
+ .walk-stick{bottom:14px;left:12px;width:68px}
+ .guide{left:auto;right:12px;bottom:14px;transform:none;grid-template-columns:34px auto 34px}
+ .guide>button{height:36px}
+ .play-tour{min-width:111px;font-size:12px}
+ .first-person .hint{bottom:90px;max-width:85%;font-size:11px}
+ .tour aside{gap:15px}
+ .first-person .toolbar{right:9px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .tour-head{height:51px}
+ .tour .stage.first-person{min-height:0;height:calc(100dvh - 51px)}
+ .tour-body{display:block}
+ .tour .toolbar{top:45%}
+ .tour .toolbar button{height:29px}
+ .guide{left:50%;right:auto;transform:translateX(-50%);bottom:9px}
+ .first-person .hint{display:none}
+}
 </style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -651,6 +707,19 @@ Object.assign(languages.sq,{allFilter:'Të gjitha',eventsFilter:'Eventet',stayFi
 
 for(const t of Object.values(languages)){ t.roomAlt=t.roomImg; t.studioAlt=t.meetingImg; if(highlights.garden==='pool')t.gardenAlt=t.poolImg }
 
+layouts.arrival=['default']
+highlights.arrival='post3'
+Object.assign(languages.en,{
+ arrival:'Hotel entrance',arrivalAlt:'The red carpet and path lighting outside Global Hotel',arrivalText:'Follow the red carpet through the courtyard. The guided tour continues to the garden, event hall, meeting room and guest room.',
+ inside:'Walk',fullTour:'Tour the hotel',startWalk:'Play tour',pauseWalk:'Pause tour',resumeWalk:'Resume tour',again:'Replay tour',nextRoom:'Next stop',prevRoom:'Previous stop',free:'Move freely',look:'WASD to walk · Drag to look · Click the floor to move',touchWalk:'Move with the pad · Drag to look around',
+ walkingNote:'Illustrative reconstruction. The tour fades between spaces. Distances and seating are approximate.',arrivalEnquiry:'Plan a visit', guidedLabel:'Guided tour',movePad:'Drag to move',chapter:'Stop',scene:'Interactive model. In Walk, move with WASD or the up and down arrows. Turn with the left and right arrows. Drag to look, press 0 to reset.'
+})
+Object.assign(languages.sq,{
+ arrival:'Hyrja e hotelit',arrivalAlt:'Tapeti i kuq dhe ndriçimi i shtegut përpara hotelit Global',arrivalText:'Ndiq tapetin e kuq nëpër oborr. Turi vazhdon në kopsht, sallën e eventeve, sallën e takimeve dhe dhomën e hotelit.',
+ inside:'Ecje',fullTour:'Vizito hotelin',startWalk:'Nis turin',pauseWalk:'Ndalo turin',resumeWalk:'Vazhdo turin',again:'Përsërit turin',nextRoom:'Hapësira tjetër',prevRoom:'Hapësira e kaluar',free:'Lëviz lirshëm',look:'Ec me WASD · Tërhiq për të parë përreth · Kliko në dysheme',touchWalk:'Lëviz me komandën · Tërhiq për të parë përreth',
+ walkingNote:'Model ilustrues. Turi kalon nga një hapësirë në tjetrën. Distancat dhe ulëset janë të përafërta.',arrivalEnquiry:'Planifiko vizitën',guidedLabel:'Tur me udhërrëfyes',movePad:'Tërhiq për të lëvizur',chapter:'Ndalesa',scene:'Model interaktiv. Lëviz me WASD ose me shigjetat lart dhe poshtë. Kthehu me shigjetat anësore. Tërhiq për të parë përreth, shtyp 0 për të rifilluar.'
+})
+
 </script>
     <script>
 // Thin line icons for the navigation and viewer.
@@ -695,19 +764,172 @@ Object.assign(symbols,{
 
 </script>
     <script>
+// Physically scaled finishes. The same map is shared by all instance batches.
+function createFinishes(T,renderer,redraw){
+ const maps=new Map(),loader=new T.TextureLoader(),ready=[]
+ const library={
+  oak:[1.85,.43,.0035,1.52],parquet:[3.9,.43,.006,.58],stone:[3.25,.48,.006,.46],stucco:[3.4,.91,.004,.28],
+  linen:[.52,.87,.0013,.51],marble:[3.75,.25,.002,.73],lawn:[3.8,.96,.018,1.2],onyx:[2.64,.23,.002,1.22]
+ }
+ function canvas(n){const c=document.createElement('canvas');c.width=c.height=n;return c}
+ function cloth(){
+  const c=canvas(512),ctx=c.getContext('2d'),bits=ctx.createImageData(512,512)
+  let seed=5711
+  for(let i=0;i<512*512;i++){
+   const x=i%512,y=i>>9
+   seed=seed*16807%2147483647
+   const v=154+26*Math.sin(y*1.571)+20*Math.cos(x*1.571)+(seed/2147483647-.5)*58+Math.sin(.049*y)*6
+   bits.data.set([v,v,v,255],4*i)
+  }
+  ctx.putImageData(bits,0,0)
+  return new T.CanvasTexture(c)
+ }
+ function onyx(){
+  const c=canvas(1024),ctx=c.getContext('2d')
+  ctx.fillStyle='#363536';ctx.fillRect(0,0,1024,1024)
+  let seed=11
+  const rnd=()=>{seed=seed*48271%2147483647;return seed/2147483647}
+  for(let j=0;j<100;j++){
+   const y=rnd()*1024,k=rnd()*6
+   for(const dy of [-1024,0,1024]){
+    ctx.beginPath()
+    for(let x=0;x<=1024;x+=3){
+     const a=x*Math.PI/512
+     ctx.lineTo(x,y+dy+28*Math.sin(a+k)+6*Math.sin(9*a+k)+2*Math.cos(a*23)+rnd()*2)
+    }
+    ctx.strokeStyle=j%10?'#bca58916':'#eee1cd91'
+    ctx.lineWidth=j%10?rnd()*3:.9+rnd()*2;ctx.stroke()
+   }
+  }
+  return new T.CanvasTexture(c)
+ }
+ function texture(key){
+  if(!maps.has(key)){
+   let tex
+   if(key==='linen')tex=cloth()
+   else if(key==='onyx')tex=onyx()
+   else {
+    let done
+    ready.push(new Promise(resolve=>{done=resolve}))
+    tex=loader.load('https://raw.githubusercontent.com/ariongj/Hotel/global-hotel-site/textures/'+key+'.jpg',()=>{done();redraw()},undefined,()=>{done();console.warn('Unavailable finish',key)})
+   }
+   tex.wrapS=tex.wrapT=T.RepeatWrapping
+   tex.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8)
+   tex.userData.shared=true
+   maps.set(key,tex)
+  }
+  return maps.get(key)
+ }
+ // A studio environment with window and strip-light highlights on brass and glass.
+ const sky=canvas(512);sky.height=256
+ const ctx=sky.getContext('2d'),g=ctx.createLinearGradient(0,0,0,256)
+ ;[[0,'#b0becd'],[.42,'#716968'],[.57,'#423830'],[1,'#968268']].forEach(([n,c])=>g.addColorStop(n,c))
+ ctx.fillStyle=g;ctx.fillRect(0,0,512,256)
+ for(const x of [8,110,201,266,421]){ctx.fillStyle='#fff0d8';ctx.fillRect(x,61,21,80);ctx.fillRect(x+24,61,14,80)}
+ ctx.fillStyle='#ffe8c3';ctx.fillRect(70,47,310,9)
+ const env=new T.CanvasTexture(sky);env.mapping=T.EquirectangularReflectionMapping;env.colorSpace=T.SRGBColorSpace
+ function material(kind,id){
+  if(kind==='light')return new T.MeshBasicMaterial({color:new T.Color(1.7,1.48,1.06)})
+  if(kind==='brass')return new T.MeshStandardMaterial({metalness:.81,roughness:.25,envMapIntensity:1.95})
+  if(kind==='glass')return new T.MeshStandardMaterial({transparent:true,depthWrite:false,opacity:.34,metalness:.61,roughness:.115,envMapIntensity:2.2})
+  if(kind==='metal')return new T.MeshStandardMaterial({roughness:.29,metalness:.46})
+  if(kind==='lacquer')return new T.MeshStandardMaterial({roughness:.14,metalness:.37,envMapIntensity:.95})
+  const settings=library[kind], tex=settings?texture(kind):null
+  const mat=new T.MeshStandardMaterial({roughness:settings?.[1]??.64,map:tex,bumpMap:tex,bumpScale:settings?.[2]??0})
+  const zone=id==='arrival'?0:id==='garden'?1:id==='grand'?2:id==='studio'?3:4
+  mat.customProgramCacheKey=()=>kind+'-'+zone
+  mat.onBeforeCompile=shader=>{
+   shader.vertexShader='varying vec3 vSite;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
+    #include <uv_vertex>
+    vSite=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
+    #ifdef USE_MAP
+      vec3 n=abs(mat3(instanceMatrix)*normal);
+      vec2 coord=n.y>n.z&&n.y>n.x?vSite.xz:(n.x>n.z?vSite.zy:vSite.xy);
+      vMapUv=coord / ${(settings?.[0]||1).toFixed(3)};
+      vBumpMapUv=vMapUv;
+    #endif
+   `)
+   shader.fragmentShader='varying vec3 vSite;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    #ifdef USE_MAP
+     vec3 surface=texture2D(map,vMapUv).rgb;
+     float luminance=dot(surface,vec3(.33,.52,.15));
+     diffuseColor.rgb*=clamp(vec3(1.)+${(settings?.[3]||0).toFixed(2)}*(mix(vec3(luminance),surface,${kind==='lawn'?'0.95':'0.3'})-${kind==='oak'||kind==='onyx'?'0.24':kind==='lawn'?'0.38':'0.61'}),.28,2.55);
+    #endif
+   `).replace('#include <opaque_fragment>',`
+    vec3 p=vSite;
+    float heightFade=smoothstep(.0,1.15,p.y);
+    float warmth=0.;
+    #if ${zone} == 0
+     vec2 lightOffset=vec2(abs(p.x)-1.62,mod(p.z+1.6,3.2)-1.6);
+     warmth=.75*exp(-1.46*dot(lightOffset,lightOffset));
+     float wash=mod(p.x+1.35,2.7)-1.35;
+     warmth+=smoothstep(4.,6.25,-p.z)*pow(max(0.,1.-abs(wash)*.67),3.)*.9;
+     outgoingLight*=.51+.36*heightFade;
+    #elif ${zone} == 1
+     warmth=.85*exp(-.4*pow(abs(abs(p.x)-8.95),2.))*(.75+.25*cos((p.z+.86)*1.57));
+     warmth+=.62*max(0.,1.-length(vec2(abs(p.x)-1.28,mod(p.z+1.05,2.22)-1.11)))*step(6.,p.z);
+     outgoingLight*=.78+.2*heightFade;
+    #elif ${zone} == 2
+     warmth=.2*(.5+.5*cos(p.x*1.52))*(.5+.5*cos(p.z*1.27));
+     outgoingLight*=.81+.16*heightFade;
+     outgoingLight+=diffuseColor.rgb*vec3(.15,.025,.23)*smoothstep(2.8,4.2,p.y)*exp(-abs(p.z));
+    #elif ${zone} == 3
+     float shaft=p.x+1.46-(p.z+5.25)*.41;
+     float windowLight=exp(-shaft*shaft*.22)*exp(-.16*abs(p.z+5.2));
+     outgoingLight*=.57+.20*heightFade;
+     outgoingLight+=diffuseColor.rgb*windowLight*vec3(1.01,1.16,1.44)*(.9+.1*sin(p.z*19.));
+    #else
+     warmth=.66*exp(-.86*abs(p.x-2.5))*exp(-abs(p.z+3.2)*.44);
+     outgoingLight*=.74+.19*heightFade;
+    #endif
+    outgoingLight+=warmth*diffuseColor.rgb*vec3(.9,.55,.19);
+    #include <opaque_fragment>
+   `)
+  }
+  return mat
+ }
+ return {env,material,loaded:()=>Promise.all(ready),destroy(){env.dispose();maps.forEach(m=>m.dispose())}}
+}
+
+</script>
+    <script>
 // Metre-based planning sketches. The dimensions are estimates, not capacity data.
-function createModel(id, layout, T, RoundedBoxGeometry, Reflector) {
+function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
+ const arrival=id==='arrival'
  const garden=id==='garden', hall=id==='grand', room=id==='room', workshop=id==='studio'
- const w=garden?11:hall?8.8:room?3.75:4, d=garden?12:hall?9.6:room?4.5:5.5, h=garden?5.5:hall?4.15:3.1
+ const w=arrival?10:garden?11:hall?8.8:room?3.75:4, d=arrival?9:garden?12:hall?9.6:room?4.5:5.5, h=arrival?8:garden?5.5:hall?4.15:3.1
  const cream=0xeadfcd, oak=0x9d6947, green=0x294032, gold=0xb99151, white=0xf8f4ed, iron=0x262824, gray=0xa8a19b, glow=0xffebbb, sides=[-1,1]
  const group=new T.Group(), batches=new Map(), walls=[]
- const geo=[new T.BoxGeometry(),new T.CylinderGeometry(.5,.5,1,20),new T.SphereGeometry(.5,10,7),new RoundedBoxGeometry(1,1,1,2,.155),new T.IcosahedronGeometry(.5,1)]
+ const geo=[new T.BoxGeometry(),new T.CylinderGeometry(.5,.5,1,20),new T.SphereGeometry(.5,10,7),new RoundedBoxGeometry(1,1,1,2,.155),new T.IcosahedronGeometry(.5,1),new T.OctahedronGeometry(.5),new T.CylinderGeometry(.49,.517,1,96,3,true)]
+ const skirt=geo[6].attributes.position
+ for(let j=0;j<skirt.count;j++){
+  const x=skirt.getX(j),z=skirt.getZ(j),y=skirt.getY(j),a=Math.atan2(x,z)
+  const drape=(.51-y)*(.018*Math.cos(27*a)+.022*Math.sin(20*a)+.015*Math.cos(11*a))
+  skirt.setXYZ(j,x*(1+drape),y,z*(1+drape))
+ }
+ geo[6].computeVertexNormals()
  let seed=247
  function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+ function finish(c,a,b,z,s,y,meshSide){
+  if(c===glow)return 'light'
+  if(c===gold||c===0xa9977b)return 'brass'
+  if(c===iron||c===0x272d34||c===0x181719)return 'metal'
+  if(c===0x828f9c||c===0xe7d8c1||c===0xd5cdc1)return 'glass'
+  if(c===0x25282a||c===0x374354||c===0x485462||c===0x26312e||c===0x302d29||c===0x685f50)return 'lacquer'
+  if(c===0x242425||c===0x363332)return 'onyx'
+  if(c===0x758449)return 'lawn'
+  if(c===0x981a1a||s===3||c===0x22211e||c===0x282626||c===0xede2d5||c===0x8c786b||c===0xe1c9b1||c===0xcfb7a2)return 'linen'
+  if(c===0xe8d9c6)return 'marble'
+  if(!hall&&!garden&&!arrival&&y<0&&a<.3)return 'parquet'
+  if(c===0xdbd5c9||c===0xdbd6cb||c===0xdfdacf||c===0xc8bdaf||c===0x705643)return 'stone'
+  if([0x60402b,0x50311f,0x4e3022,0x70462c,0x543524,0x936548,0x68452e,0x72503a,0x745035,0xc99458,0xc9996e,oak].includes(c))return 'oak'
+  if(s===0&&(meshSide||b>2)&&Math.max(a,b,z)>1.52)return 'stucco'
+  return 'matte'
+ }
  const tmp=new T.Object3D()
  function put(x,y,z,a,b,c,color,shape=0,r=0,side=0,tilt=0){
-  const light=color===glow, key=[shape,side,light].join()
-  if(!batches.has(key))batches.set(key,{side,shape,light,list:[]})
+  const light=color===glow,kind=finish(color,a,b,c,shape,y,side),key=[shape,side,kind].join()
+  if(!batches.has(key))batches.set(key,{side,shape,kind,light,list:[]})
   tmp.position.set(x,y,z)
   tmp.scale.set(a,b,c)
   tmp.rotation.set(tilt,r,0,'YXZ')
@@ -743,9 +965,18 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector) {
    rod(x,z,.453*size,.55*size,.046*size,0x745d49)
   }
   rod(x,z,.72*size,.125*size,1.45*size,oak)
-  for(let i=0;i<45;i++){
+  for(let i=0;i<12;i++){
+   const a=i*2.4
+   put(x+.214*size*Math.sin(a),size*1.272,z+.214*size*Math.cos(a),.035,.886*size,.035,0x4c3928,0,a,0,.62)
+  }
+  for(let i=0;i<42;i++){
    const angle=i*2.399, y=2*rand()-1, f=Math.sqrt(1-y*y)*.55
-   put(x+size*f*Math.cos(angle),size*(1.76+.53*y),z+size*f*Math.sin(angle),.58*size,.61*size,.59*size,[0x315338,0x506c3d,0x698448,0x425a2c][i%4],4,angle)
+   const px=x+size*f*Math.cos(angle),py=size*(1.76+.62*y),pz=z+size*f*Math.sin(angle)
+   put(px,py,pz,.395*size,.448*size,.419*size,[0x24351c,0x354e22,0x45502c,0x263d17][i%4],4,angle)
+   for(let k=0;k<12;k++){
+    const u=rand()*6.283,v=rand()-.5
+    put(px+size*.218*Math.sin(u),py+v*size*.504,pz+size*.218*Math.cos(u),.107*size,.019,.254*size,[0x5f772e,0x465b2b,0x7b893b,0x343f1c,0x36542a][k%5],5,u,0,rand()*2-1)
+   }
   }
  }
  function flower(x,z,y=.78,s=1){
@@ -759,7 +990,8 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector) {
   }
  }
  function banquet(x,z){
-  rod(x,z,.38,1.84,.75,garden?0xede2d5:0x22211e)
+  put(x,.38,z,1.84,.75,1.84,garden?0xede2d5:0x22211e,6)
+  shade(x,z,1.31,1.31,.62)
   rod(x,z,.75,1.87,.053,garden?white:0x282626)
   flower(x,z)
   for(let j=0;j<8;j++){
@@ -772,7 +1004,14 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector) {
    rod(gx,gz,.788,.069,.008,0xd5cdc1)
    rod(gx,gz,.842,.01,.11,0xcac4b8)
    put(gx,.918,gz,.074,.103,.074,0xe7d8c1,2)
-   if(j%2)rod(x+.369*sin,z+.369*cos,.857,.088,.151,glow)
+   for(const s of sides){
+    const dx=.679*sin+.188*cos*s,dz=.679*cos-.188*sin*s
+    put(x+dx,.791,z+dz,.021,.009,.235,gold,0,a)
+   }
+   if(j%2){
+    rod(x+.369*sin,z+.369*cos,.862,.072,.176,cream)
+    put(x+.369*sin,.983,z+.369*cos,.021,.066,.021,glow,2)
+   }
   }
  }
  function seminar(){
@@ -933,7 +1172,219 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector) {
    for(const s of sides)plant(s*(w-1),-d+.967,.94)
   }
  }
+ function refineRoom(){
+  const b=-1.405,black=0x181719,walnut=0x4e3022,trim=0x786458
+  put(b,.236,-1.486,2.16,.457,.076,walnut)
+  for(const s of sides){
+   put(s*(w-.081),.059,0,.034,.118,2*d-.13,0x392e27,0,0,s)
+   put(0,.059,s*(d-.085),2*w-.14,.118,.033,0x392e27,0,0,s*2)
+   put(b,.736,-1.961+s*.356,1.98,.006,.009,trim)
+   put(b+s*1.084,.301,-1.962,.012,.012,.738,trim)
+   for(const j of sides)put(b+s*1.084,.487,-1.962+j*.354,.008,.36,.009,trim)
+   const px=b+s*.473,x=b+s*1.562
+   put(px,.883,-3.486,.831,.551,.286,white,2,0,0,-.39)
+   put(px,1.13,-3.642,.731,.014,.017,0xece7df,3)
+   put(x,.55,-3.891,.572,.034,.604,oak)
+   put(x,.338,-3.583,.483,.24,.032,walnut)
+   put(x,.441,-3.562,.399,.013,.016,black)
+   put(x,.878,-4.401,.201,.135,.059,black,0,0,-2)
+   for(const j of sides)put(x+j*.045,.878,-4.367,.056,.062,.013,0x393637,0,0,-2)
+   put(x,1.346,-4.39,.078,.488,.088,black,0,0,-2)
+   put(1.817,.699,-2.461+s*.241,.442,.045,.04,walnut)
+   rod(1.605,-2.461+s*.241,.596,.034,.19,walnut)
+  }
+  const phone=b-1.562
+  put(phone,.599,-3.916,.238,.073,.228,black,3,0,0,.14)
+  put(phone-.078,.652,-3.913,.067,.054,.249,0x302e2d,3)
+  for(let i=0;i<12;i++)put(phone+.037+(i%3-1)*.035,.644-.005*(i/3|0),-3.964+.034*(i/3|0),.026,.009,.019,gray)
+  put(.907,1.442,-2.751,.077,.744,1.29,black)
+  put(.949,1.442,-2.751,.009,.7,1.249,0x25282a)
+  put(1.248,.821,-2.826,.184,.025,.051,black,3,.13)
+  for(let i=0;i<6;i++)put(1.198+i*.02,.835,-2.82-i*.0026,.009,.004,.033,gray)
+  put(-2.055,2.96,.454,3.17,.017,.022,glow,0,0,3)
+  put(-1.938,1.157,.392,.025,.343,.029,black)
+  for(const s of sides)put(-1.938,1.157+s*.139,.441,.028,.028,.1,black)
+  put(-2.38,.981,4.177,1.899,.101,.042,black)
+  put(-2.38,.949,3.891,.677,.022,.372,white,3)
+  put(-2.38,.962,3.891,.597,.011,.301,0xd3d0cb,3)
+  rod(-2.38,3.936,.969,.043,.006,iron)
+  rod(-2.38,4.113,1.044,.039,.206,black)
+  put(-2.38,1.128,4.028,.039,.042,.203,black)
+  for(let i=0;i<3;i++){
+   const x=-3.181+i*.094
+   rod(x,4,1.002,.063,.122,0x4d3020)
+   rod(x,4,1.004,.065,.043,cream)
+   rod(x,4,1.076,.038,.027,black)
+  }
+  for(let i=0;i<2;i++)put(-1.766,.971+i*.048,3.895,.338,.061,.242,white,3,.035)
+  for(let i=0;i<4;i++)for(let j=1;j<=3;j++)put(-2.87+i*.328,.573,3.71+j*.003,.043*j,.009,.043*j,j===2?white:0xe3dfda,1,0,0,Math.PI/2)
+  put(-.971,.345,3.923,.444,.328,.593,white,3)
+  put(-.971,.513,3.898,.456,.052,.571,white,3)
+  put(-.971,.573,4.202,.418,.574,.097,white,3)
+  put(-.971,1.008,4.221,.211,.172,.035,white,0,0,2)
+  rod(-3.406,1.864,.732,.037,.241,iron)
+  put(-3.318,.842,1.864,.207,.038,.036,iron)
+  rod(-3.223,1.864,.815,.037,.065,iron)
+  put(-3.645,1.413,2.431,.075,2.84,3.91,0x242425,0,0,-1)
+  for(let j=0;j<5;j++)put(-3.601,1.407,.61+j*.784,.006,2.81,.008,0x716c6a,0,0,-1)
+  put(3.02,.743,-1.631,.391,.495,.551,0xb4a08c,3,.09,0,.22)
+  put(3.02,.743,-.774,.391,.495,.551,0xcebaa3,3,-.11,0,-.24)
+  for(let j=-1;j<=1;j++)put(3.037,.529,-1.25+j*.559,.896,.18,.556,0xd7b796,3)
+  if(Reflector){
+   const mirror=new Reflector(new T.PlaneGeometry(1.31,.744),{textureWidth:512,textureHeight:320,color:0xa6a3a0,multisample:0})
+   mirror.position.set(-2.38,1.652,4.131);mirror.rotation.y=Math.PI;group.add(mirror);walls.push([mirror,3])
+  }
+ }
+ function twilight(){
+  const walk=o=>{group.add(o);walls.push([o,3])}
+  const W=2048,H=1024,tau=Math.PI*2
+  const c=document.createElement('canvas');c.width=W;c.height=H
+  const a=c.getContext('2d')
+  const fill=(g,stops)=>{for(const [p,col] of stops)g.addColorStop(p,col);a.fillStyle=g;a.fillRect(0,0,W,H)}
+  const oval=(x,y,rx,ry,col)=>{a.fillStyle=col;a.beginPath();a.ellipse(x,y,rx,ry,0,0,tau);a.fill()}
+  fill(a.createLinearGradient(0,0,0,H),[[0,'#07132c'],[.22,'#112948'],[.34,'#394b68'],[.412,'#836d82'],[.457,'#da8b6b'],[.49,'#ffdf92'],[.51,'#583d40'],[1,'#192622']])
+  const sx=1680,sy=463
+  fill(a.createRadialGradient(sx,sy,0,sx,sy,250),[[0,'#ffffd7'],[.09,'#ffde95e6'],[.35,'#ffac656f'],[1,'#ff9c6400']])
+  for(let i=0;i<730;i++)oval(rand()*W,rand()*390,.25+rand()*.65,.6,'rgba(252,246,224,'+rand()*.67+')')
+  for(let i=0;i<88;i++){
+   const x=rand()*W,y=321+rand()*161,b=rand()*68+15
+   for(let j=0;j<22;j++){
+    const k=rand()-.5
+    for(const dx of [0,x<W/2?W:-W])oval(x+dx+k*b*2,y+rand()*5+k*9,b*(.1+rand()*.41),1+rand()*3,j%4?'#383c5c12':'#ffdbc61a')
+   }
+  }
+  oval(sx,sy,6.1,6,'#fffbde')
+  for(let l=0;l<3;l++){
+   a.fillStyle=['#736776','#434b56','#223639'][l]
+   for(let x=0;x<W;x++){
+    const t=tau*x/W,y=494+9*l+9*Math.sin(7*t+l)+5*Math.sin(19*t-l)+2*Math.sin(53*t)
+    a.fillRect(x,y,1,H-y)
+   }
+  }
+  for(let i=0;i<220;i++){
+   const x=rand()*W,b=8+rand()*13,y=508-2*b-9*Math.cos(x*tau/141)
+   for(const X of [x,x+(x<W/2?W:-W)]){
+    a.fillStyle='#1a2a2b';a.fillRect(X-1.3,y,2.6,532-y)
+    for(let j=0;j<52;j++){
+     const r=b*Math.sqrt(rand()),t=rand()*tau
+     oval(X+Math.cos(t)*r,y+Math.sin(t)*r*1.18,b*.2,b*.26,j%3?'#182a2a':'#203132')
+    }
+   }
+  }
+  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
+  const sky=new T.Mesh(new T.SphereGeometry(40,80,42),new T.MeshBasicMaterial({side:T.BackSide,map:tex,fog:false,toneMapped:false,depthWrite:false}))
+  sky.position.y=1.6;sky.renderOrder=-2;walk(sky)
+  const ground=new T.Mesh(new T.CircleGeometry(39,64),new T.MeshBasicMaterial({color:0x111e19}))
+  ground.rotation.x=-Math.PI/2;ground.position.y=-.21;walk(ground)
+  if(!garden)return
+  const lights=[]
+  for(let i=-8;i<=8;i++)for(let j=0;j<33;j++){
+   const x=i*.907,z=-10.65+j*.4715,n=1+Math.floor(rand()**2*5),drop=n*.112
+   put(x,4.685-drop/2,z,.004,drop,.004,0x8a7a61,0,0,3)
+   for(let k=1;k<=n;k++)lights.push(x,4.685-k*.112,z)
+  }
+  const pin=document.createElement('canvas');pin.width=pin.height=32
+  const g=pin.getContext('2d'),hot=g.createRadialGradient(16,16,0,16,16,16)
+  for(const [p,v] of [[0,1],[.16,1],[.27,.49],[.57,.109],[1,0]])hot.addColorStop(p,'rgba(255,255,255,'+v+')')
+  g.fillStyle=hot;g.fillRect(0,0,32,32)
+  const stars=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(lights,3))
+  walk(new T.Points(stars,new T.PointsMaterial({size:.174,map:new T.CanvasTexture(pin),color:0xffdf98,depthWrite:false,transparent:true,blending:T.AdditiveBlending,toneMapped:false})))
+  for(const s of sides){
+   const x=s*9.09
+   for(let z=-8.853;z<5;z+=4){
+    rod(x,z,2.967,.118,.461,gold,3)
+    for(let j=0;j<12;j++){
+     const t=tau*j/12,r=t+Math.PI/12
+     const X=x+.37*Math.sin(t),Z=z+.37*Math.cos(t)
+     put(x+.185*Math.sin(t),2.774,z+.185*Math.cos(t),.023,.024,.373,gold,0,t,3)
+     for(const y of [2.711,3.106])put(x+.358*Math.sin(r),y,z+.358*Math.cos(r),.195,.034,.029,gold,0,r,3)
+     rod(X,Z,2.683,.019,.1,gold,3)
+     put(X,2.588,Z,.059,.144,.059,0xffdfaa,4,t,3)
+    }
+    put(x,2.664,z,.135,.248,.135,glow,2,0,3)
+   }
+   for(let i=0;i<38;i++){
+    const x=s*(1.66+i*.266),y=.37+.16*rand()
+    put(x,y*.48,12.46,.67,y+.39,.93,i%3?0x254434:0x3d5132,4,i,3)
+    if(i%7===2)put(x,.73,12.36,.089,.098,.089,glow,2,0,3)
+   }
+   for(let i=0;i<68;i++){
+    const x=s*(6.65+rand()*3.99),length=.09+rand()**2*.91
+    put(x,4.22-length/2,5.059,.011,length,.011,0x4a5732,0,0,3)
+    for(let j=0;j<5;j++)put(x+.072*(j%2?1:-1),4.22-length*(j+1)/5,5.067+(rand()-.5)*.18,.077,.029,.231,[0x475c36,0x34513c,0x737e4c][j%3],4,(j%2?1:-1)*(1+rand()),3,.4+rand()*.6)
+   }
+  }
+ }
+ function arrivalScene(){
+  twilight()
+  const pearl=0xd5d4cf,graphite=0x272d34,pane=0x828f9c,red=0x981a1a
+  put(0,-.09,0,2*w,.16,2*d,0xa19b8e)
+  for(let x=-10;x<10;x++)for(let z=-9;z<9;z++)put(x+.5,-.018,z+.5,.996,.04,.996,0xdbd5c9)
+  put(0,.013,1.9,2.14,.022,14.2,red)
+  for(let n=0;n<3;n++){
+   put(0,.06+n*.12,-5.42-.4*n,6.6,.12,.401,pearl)
+   put(0,.121+n*.12,-5.42-.4*n,2.14,.023,.407,red)
+   put(0,.067+n*.12,-5.215-.4*n,2.14,.124,.02,red)
+  }
+  put(0,.18,-7.69,18,.36,2.57,pearl)
+  put(0,.37,-7.67,2.14,.02,2.51,red)
+  put(0,4.18,-8.81,19.4,7.65,.21,graphite)
+  put(0,4.073,-7.293,18.99,.471,2.93,graphite)
+  put(0,3.869,-5.79,18.98,.022,.042,glow)
+  for(let j=-6;j<=6;j++){
+   const x=j*1.432
+   put(x,4.85,-5.84,1.411,1.079,.032,pane)
+   put(x,5.4,-5.84,1.435,.054,.053,iron)
+   put(x+.713,4.85,-5.84,.02,1.112,.034,iron)
+   put(x,2.058,-8.599,1.412,3.38,.115,Math.abs(j)<3?0x413c30:pearl)
+   put(x,6.038,-8.599,1.414,3.403,.13,j%3?pearl:graphite)
+   if(j%3===0){
+    for(const y of [2.07,6.023]){
+     put(x,y,-8.48,1.065,3.158,.095,iron)
+     put(x,y,-8.414,.94,3.026,.052,(j+y)>5?0x796b56:0x374354)
+     put(x,y+.256,-8.361,.968,.038,.031,iron)
+    }
+   }
+  }
+  for(const s of sides){
+   put(s*8.785,3.98,-6.557,2.215,7.96,3.923,pearl)
+   put(s*8.83,3.98,-4.552,.993,7.96,.121,graphite)
+   for(let i=0;i<4;i++)put(s*8.83,1+i*1.985,-4.461,.875,1.926,.086,0x485462)
+   put(s*5.69,.029,1.86,7.93,.05,13.23,0x758449)
+   for(let i=0;i<4;i++){
+    const z=6.4-i*3.2
+    put(s*1.62,.396,z,.087,.788,.087,iron)
+    put(s*1.62,.798,z,.181,.056,.181,glow,2)
+    put(s*1.62,.843,z,.204,.034,.204,iron)
+    if(i%2===0)flower(s*1.62,z,.859,.58)
+    plant(s*(2.73+.26*(i%2)),z+.11,.76+.41*rand())
+    plant(s*(5.47+rand()*1.56),z-.6,1.08+.56*rand())
+   }
+   put(s*2.947,2.024,-8.14,.864,3.345,.503,graphite)
+   for(let i=0;i<2;i++){
+    const x=s*(.63+1.25*i)
+    put(x,1.996,-8.204,1.198,3.231,.051,0x948370)
+    put(x,2.303,-8.17,1.196,2.35,.033,0xefd6ac)
+    for(let j=0;j<16;j++)put(x+(j-7.5)*.075,2.305,-8.13,.038,2.291,.024,0xcdb68d)
+    put(x,2.02,-7.64,1.204,3.24,.033,pane)
+    put(x+s*.623,2.026,-7.63,.063,3.252,.081,iron)
+   }
+   put(s*.027,2.018,-7.613,.05,3.235,.077,iron)
+   rod(s*.165,-7.518,1.619,.037,1.26,gold)
+  }
+  for(let j=-3;j<=3;j++){
+   rod(j*2.296,-6.48,3.828,.221,.041,glow)
+   rod(j*2.296,-6.48,3.86,.266,.057,iron)
+  }
+  put(0,3.47,-7.495,5.78,.663,.32,graphite)
+  const label=document.createElement('canvas');label.width=1024;label.height=256
+  const ink=label.getContext('2d');ink.fillStyle='#fff2d4';ink.font='172px Georgia';ink.textAlign='center'
+  ink.fillText('Global',512,159);ink.font='31px Arial';ink.fillText('H   O   T   E   L',512,217)
+  const logo=new T.Mesh(new T.PlaneGeometry(2.44,.61),new T.MeshBasicMaterial({map:new T.CanvasTexture(label),transparent:true,depthWrite:false}))
+  logo.position.set(0,3.466,-7.322);group.add(logo)
+ }
  function gardenScene(){
+  twilight()
   // Pale courtyard framed by dark trusses. Water and a glossy central aisle sit at the near end.
   put(0,-.165,0,2*w,.21,2*d,0x645548)
   put(0,-.04,-3.01,2*w,.079,17.98,0xe8d9c6)
@@ -947,13 +1398,13 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector) {
   put(0,.016,8.99,2.81,.047,6.018,0x101719)
   if(Reflector){
    const mirror=new Reflector(new T.PlaneGeometry(21.97,5.91),{
-    textureWidth:640,textureHeight:512,clipBias:.003,color:0x747c7b,multisample:0
+    textureWidth:1024,textureHeight:768,clipBias:.003,color:0x747c7b,multisample:0
    })
    mirror.rotation.x=-Math.PI/2
    mirror.position.set(0,.042,9.012)
    mirror.material.transparent=true
    mirror.material.depthWrite=false
-   mirror.material.fragmentShader=mirror.material.fragmentShader.replace('#include <tonemapping_fragment>','gl_FragColor.a = 0.55;\n#include <tonemapping_fragment>')
+   mirror.material.fragmentShader=mirror.material.fragmentShader.replace('#include <tonemapping_fragment>','gl_FragColor.a = 0.68;\n#include <tonemapping_fragment>')
    group.add(mirror)
    walls.push([mirror,5])
   }
@@ -975,7 +1426,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector) {
      // Gathered fabric over the two side aisles.
      for(let k=0;k<18;k++){
       const u=k/18
-      put(s*9.031,4.015-.597*Math.sin(Math.PI*u),z+.222*k,3.25,.084,.257,k%2?0xcfb7a2:0xe1c9b1,0,0,5,-.432*Math.cos(u*Math.PI))
+      put(s*9.031,4.015-.597*Math.sin(Math.PI*u),z+.222*k,3.25,.084,.257,k%2?0xcfb7a2:0xe1c9b1,0,0,5,-.439*Math.cos(u*Math.PI))
      }
      rod(s*9.09,z+2.111,3.27,.041,.827,gold)
      for(let i=0;i<12;i++){
@@ -1029,9 +1480,11 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector) {
   ink.fillRect(-1,-1,2,2)
   ink.restore()
  }
- if(garden)gardenScene()
+ if(arrival)arrivalScene()
+ else if(garden)gardenScene()
  else shell()
- if(room)hotelRoom()
+ if(room){hotelRoom();refineRoom()}
+ else if(arrival){/* the entry court stays open */}
  else if(workshop)seminar()
  else if(layout==='theatre'){
   for(const s of sides)for(let i=0;i<7;i++)for(let j=0;j<9;j++){
@@ -1046,7 +1499,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector) {
   if(y<.04||y-sy*.5>.08)continue
   shade(x,z,.11+sx*.94,.11+sz*.94,.49)
  }
- if(!garden)for(const s of sides){
+ if(!garden&&!arrival)for(const s of sides){
   for(let x=-w;x<w;x+=.34)shade(x,s*d,.6,.55,.14)
   for(let z=-d;z<d;z+=.34)shade(s*w,z,.55,.6,.14)
  }
@@ -1064,17 +1517,17 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector) {
  ctx.fillStyle=halo
  ctx.fillRect(0,0,128,128)
  const haloMap=new T.CanvasTexture(bulb)
- for(const {side,shape,list,light} of batches.values()){
-  const material=light?new T.MeshBasicMaterial():new T.MeshStandardMaterial({roughness:.74})
+ for(const {side,shape,list,light,kind} of batches.values()){
+  const material=finishes.material(kind,id)
   const mesh=new T.InstancedMesh(geo[shape],material,list.length)
   list.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
-  mesh.castShadow=!side&&!light
+  mesh.castShadow=(!side||side===4||side===5)&&!light&&kind!=='glass'&&kind!=='lawn'
   mesh.receiveShadow=true
   group.add(mesh)
   if(side)walls.push([mesh,side])
-  if(light && (shape===2 || (!side && shape===1))){
+  if(light && (shape===2 || (shape===1&&side!==5))){
    const pts=new T.BufferGeometry().setFromPoints(list.map(([m])=>new T.Vector3().setFromMatrixPosition(m)))
-   const lamps=new T.Points(pts,new T.PointsMaterial({size:room?1.47:side===4?1.28:.81,map:haloMap,color:0xffcf8a,opacity:.6,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}))
+   const lamps=new T.Points(pts,new T.PointsMaterial({size:room?1.27:side===4?1.29:side===5?.52:arrival?1.62:.845,map:haloMap,color:0xffcf8a,opacity:.6,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}))
    group.add(lamps)
    if(side)walls.push([lamps,side])
   }
@@ -1092,54 +1545,245 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector) {
 
 </script>
     <script>
+// Keyframes are [seconds, x, z, heading, pitch]. Positive z is the entrance.
+const itinerary=['arrival','garden','grand','studio','room']
+const walkingPaths={
+ arrival:[[0,-.2,8.2,.12,.096],[3,0,5,0,.085],[7,0,.4,-.16,.03],[11,0,-4.05,0,.025],[13,0,-5.65,.09,.035]],
+ garden:[[0,0,11.42,-.06,-.16],[4,0,7.38,.12,-.095],[7,0,4.42,.46,-.11],[11,0,.43,.12,.13],[15,0,-3.45,-.4,-.06],[18,0,-6.18,0,-.09],[22,0,-6.52,2.84,.03],[24,0,-6.52,3.14,.01]],
+ grand:[[0,0,8.85,-.08,-.09],[4,0,5.19,-.56,-.18],[8,0,1.85,-.16,.085],[12,0,-1.55,.43,-.17],[15,0,-4.38,.12,-.06],[19,0,-5.44,-2.64,-.07],[21,0,-5.46,-3.1,-.04]],
+ studio:[[0,3.07,4.61,-.61,-.23],[4,3.09,1.03,-.89,-.21],[8,3.1,-2.46,-1.57,-.23],[10,3.1,-4.16,-2.14,-.16],[13,0,-4.16,-3.14,-.21],[18,0,1.24,-3.38,-.27]],
+ classroom:[[0,0,4.87,.16,-.18],[5,0,.44,-.23,-.15],[10,0,-3.69,-.19,.02],[14,0,-3.84,-3.02,-.12]],
+ room:[[0,.66,3.83,-.11,-.14],[3,.64,1.84,-.21,-.13],[6,.73,-.44,-.38,-.15],[9,-1.39,-.52,0,-.31],[12,-1.43,-.52,-.19,-.27],[15,.79,-.47,1.32,-.26],[17,.82,1.65,2.6,-.2],[20,-.66,2.94,4.02,-.18],[23,-1.48,1.93,3.63,-.08]]
+}
+function constraints(id,layout,w,d){
+ const blocks=[]
+ const box=(x1,x2,z1,z2)=>blocks.push((x,z)=>x>x1-.246&&x<x2+.246&&z>z1-.246&&z<z2+.246)
+ const circle=(x0,z0,r)=>blocks.push((x,z)=>(x-x0)**2+(z-z0)**2<(r+.246)**2)
+ const garden=id==='garden'
+ if(id==='arrival'){
+  blocks.push((x,z)=>Math.abs(x)>1.24||z< -6.45)
+ }else if(id==='room'){
+  for(const b of [[-2.5,-.31,-4.45,-1.48],[-3.26,.45,-4.5,-3.58],[.6,1.59,-4.5,-1],[1.48,2.09,-2.74,-2.19],[2.55,3.71,-2.4,-.11],[-3.75,-.45,.42,.49],[-3.5,-2.46,.68,2.57],[-3.5,-.44,3.59,4.5],[2.61,3.75,2.30,4.5]])box(...b)
+ }else if(id==='studio'){
+  for(const s of [-1,1]){
+   if(layout==='classroom'){
+    for(let j=0;j<4;j++){
+     const z=-2.92+1.65*j
+     box(s*1.69-1.18,s*1.69+1.18,z-.38,z+.93)
+    }
+    circle(s*3,-4.53,.79)
+   }else box(s*1.78-.69,s*1.78+.69,-3.36,3.36)
+  }
+  if(layout!=='classroom')box(-1.1,1.1,2.58,3.94)
+ }else{
+  if(garden){
+   blocks.push((x,z)=>Math.abs(x)>8.86||z< -10.94||(z>5.7&&Math.abs(x)>.74))
+   box(-1.9,1.9,-9.02,-7.69)
+  }else{
+   for(const x of [-4.16,4.16])for(const z of [-6.1,-.1,6])box(x-.34,x+.34,z-.34,z+.34)
+   if(layout==='theatre'){box(-2.59,2.59,-8.94,-6.23);for(const s of [-1,1])circle(s*(w-1),-d+.967,.8)}
+  }
+  for(const s of [-1,1]){
+   if(layout==='banquet'){
+    for(const x of (garden?[3.14,6.94]:[2.26,6.108]))for(const z of (garden?[-5.52,-.765,3.8]:[-4.59,.63,5.19]))circle(s*x,z,1.52)
+   }else{
+    for(let j=0;j<9;j++){
+     const z=-5.25+1.122*j
+     for(const [a,b] of (garden?[[1.58,6.14]]:[[.86,3.42],[4.72,6.6]]))box(s>0?a:-b,s>0?b:-a,z-.29,z+.29)
+    }
+   }
+  }
+ }
+ return (x,z)=>Math.abs(x)<=w-.4&&Math.abs(z)<=d-.41&&!blocks.some(hit=>hit(x,z))
+}
+function walkPose(path,time){
+ let n=1
+ while(n<path.length-1&&path[n][0]<time)n++
+ const a=path[n-1],b=path[n],u=Math.min(1,Math.max(0,(time-a[0])/(b[0]-a[0])))
+ const smooth=u*u*(3-2*u)
+ return a.slice(1).map((v,i)=>v+(b[i+1]-v)*(i>1?smooth:u))
+}
+function createWalker(host,camera,T,request,events){
+ const keys=new Set(), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const ray=new T.Raycaster(),point=new T.Vector3(),plane=new T.Plane(new T.Vector3(0,1,0),0)
+ let path,allowed,duration,x,z,yaw,pitch,elapsed=0,running=false,active=false
+ let forward=0,side=0,dest=null,pace=0,bob=0,phase=0
+ const releaseKeys=()=>{keys.clear();forward=side=0;dest=null}
+ const pose=()=>{[x,z,yaw,pitch]=walkPose(path,elapsed)}
+ function play(enable){
+  if(enable&&elapsed>=duration){elapsed=0;pose()}
+  running=enable&&active
+  releaseKeys()
+  events.state(running,elapsed/duration)
+  request()
+ }
+ function manual(){
+  if(running)play(false)
+  dest=null
+  events.manual()
+ }
+ function set(id,layout,model,inside){
+  active=inside
+  allowed=constraints(id,layout,model.width/2,model.depth/2)
+  path=walkingPaths[layout==='classroom'?'classroom':id]
+  duration=path.at(-1)[0]
+  elapsed=phase=bob=pace=0
+  pose()
+  play(false)
+ }
+ function tick(dt){
+  const oldX=x,oldZ=z
+  if(running){
+   elapsed=Math.min(duration,elapsed+dt)
+   pose()
+   events.progress(elapsed/duration)
+   if(elapsed>=duration){play(false);events.done()}
+  }else{
+   const k=code=>Number(keys.has(code))
+   yaw+=(k('ArrowRight')-k('ArrowLeft'))*dt*1.28
+   const u=forward+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown'),v=side+k('KeyD')-k('KeyA')
+   let dx=u*Math.sin(yaw)+v*Math.cos(yaw),dz=-u*Math.cos(yaw)+v*Math.sin(yaw)
+   if(dest){dx=dest.x-x;dz=dest.z-z}
+   const len=Math.hypot(dx,dz)
+   if(len>.01){
+    const f=Math.min(1,dt*1.84/(dest?len:Math.max(1,len)))
+    const steps=Math.ceil(f*len/.07)||1
+    for(let n=0;n<steps;n++){
+     const nx=x+dx*f/steps,nz=z+dz*f/steps
+     if(allowed(nx,z))x=nx
+     if(allowed(x,nz))z=nz
+    }
+    if(dest&&Math.hypot(x-oldX,z-oldZ)<.0001)dest=null
+   }else dest=null
+  }
+  const moved=Math.hypot(x-oldX,z-oldZ)
+  pace+=moved*8.4
+  bob=reduced?0:T.MathUtils.lerp(bob,moved>.00002?.014:0,Math.min(1,dt*12))
+  camera.position.set(x,1.575+bob*Math.sin(pace)+(path===walkingPaths.arrival?T.MathUtils.smoothstep(-z,5.2,6.4)*.36:0),z)
+  camera.rotation.set(pitch,-yaw,0,'YXZ')
+  return running||keys.size>0||!!dest||!!forward||!!side||bob>.0003
+ }
+ function keydown(e){
+  if(!active||e.ctrlKey||e.metaKey||e.altKey||!['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))return
+  if(e.target.tagName==='SELECT'&&e.code.startsWith('Arrow'))return
+  e.preventDefault()
+  manual();keys.add(e.code);request()
+ }
+ const keyup=e=>keys.delete(e.code)
+ window.addEventListener('keydown',keydown)
+ window.addEventListener('keyup',keyup)
+ window.addEventListener('blur',releaseKeys)
+ return {set,tick,play,releaseKeys,
+  pause(){active=false;play(false)},
+  goTo(fraction){elapsed=duration*fraction;pose();request()},
+  turn(dx,dy){manual();yaw-=dx*.0048;pitch=T.MathUtils.clamp(pitch+dy*.0045,-1.23,1.19);request()},
+  stick(s,u){manual();side=s;forward=u;request()},
+  tap(e){
+   const r=host.getBoundingClientRect()
+   ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera)
+   if(!ray.ray.intersectPlane(plane,point))return
+   manual()
+   const dx=point.x-x,dz=point.z-z,len=Math.hypot(dx,dz)||1
+   dest={x:x+dx*Math.min(1,4/len),z:z+dz*Math.min(1,4/len)}
+   request()
+  },
+  destroy(){
+   window.removeEventListener('keydown',keydown)
+   window.removeEventListener('keyup',keyup)
+   window.removeEventListener('blur',releaseKeys)
+  }}
+}
+
+</script>
+    <script>
 async function getEngine() {
  const load=Promise.all([import('three'),import('three/addons/geometries/RoundedBoxGeometry.js'),import('three/addons/objects/Reflector.js').catch(()=>({}))])
  const [THREE,{RoundedBoxGeometry},{Reflector}]=await Promise.race([load,new Promise((_,reject)=>setTimeout(()=>reject(Error('3D loading timeout')),14000))])
  return {THREE,RoundedBoxGeometry,Reflector}
 }
 
-function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
- const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, powerPreference:'low-power' })
+function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events) {
+ const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, powerPreference:'high-performance' })
+ renderer.toneMapping=THREE.NeutralToneMapping
+ renderer.toneMappingExposure=1.16
  renderer.shadowMap.enabled = true
+ renderer.shadowMap.autoUpdate=false
  renderer.shadowMap.type = THREE.PCFSoftShadowMap
- renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.7))
+ renderer.setPixelRatio(Math.min(Math.max(1,devicePixelRatio||1),2))
  const canvas=renderer.domElement
  canvas.tabIndex=0
  canvas.setAttribute('aria-label',label)
  host.append(canvas)
  const scene = new THREE.Scene()
- const camera = new THREE.PerspectiveCamera(36,1,.035,240)
+ const camera = new THREE.PerspectiveCamera(36,1,.028,240)
+ const walker=createWalker(host,camera,THREE,request,events)
+ const finishes=createFinishes(THREE,renderer,request)
+ scene.environment=finishes.env;scene.environmentIntensity=.47
+ const hemi=new THREE.HemisphereLight(0xfff7ed,0xb9aa99,1.58)
+ const lights=[0,1,2,3].map(()=>new THREE.PointLight(0xffc78a,0,8,1.8))
+ const light=(i,x,y,z,p,r,color=0xffc587)=>{
+  const bulb=lights[i];bulb.position.set(x,y,z);bulb.intensity=p;bulb.distance=r;bulb.color.setHex(color)
+ }
+ function illuminate(id){
+  const outside=id==='arrival'||id==='garden',hall=id==='grand'
+  sun.position.set(outside?-24:-10,outside?11:22,outside?12:-6)
+  sun.intensity=outside?1.94:hall?1.36:1.64
+  sun.color.setHex(outside?0xffc790:0xffefd8)
+  hemi.color.setHex(outside?0x9bb5e6:0xf9f3ec)
+  hemi.intensity=outside?1.2:hall?1.56:1.15
+  rim.intensity=outside?.32:.28
+  lights.forEach(l=>{l.intensity=0})
+  if(id==='garden'){
+   light(0,0,2.54,-8.05,4.5,7)
+   light(1,0,1.25,7.21,.96,4)
+   for(let i=0;i<2;i++)light(2+i,i?8.98:-8.98,2.72,-.85,6.9,9)
+  }else if(id==='arrival'){
+   light(0,0,3.4,-7,13,8)
+   for(let i=0;i<3;i++)light(i+1,0,1.24,3.2-i*3.2,1.77,4.82)
+  }else if(hall){
+   for(let i=0;i<4;i++)light(i,i%2?2.68:-2.68,3.14,i<2?-3.28:3.28,5.1,6.6,0xffdbb4)
+  }else if(id==='room'){
+   light(0,-2.03,2.44,3.18,3.01,4.8,0xe4edff)
+   light(1,2.55,2.25,-3.63,3.56,6,0xffedd6)
+   light(2,.37,2.83,2.57,2.16,5)
+  }else{
+   light(0,-1.46,1.61,-4.92,6.46,7.43,0xd1e2ff)
+   light(1,.4,2.73,.19,3.83,6.4)
+  }
+ }
  const sun = new THREE.DirectionalLight(0xfff2df,2.25)
  sun.position.set(-13,23,10)
  sun.castShadow=true
- sun.shadow.mapSize.set(1536,1536)
+ sun.shadow.mapSize.set(2048,2048)
  sun.shadow.bias=-.00024
  sun.shadow.normalBias=.019
  const rim = new THREE.DirectionalLight(0xe7efff,.65)
  rim.position.set(3,6,-6)
- scene.add(sun,rim,new THREE.HemisphereLight(0xfff7ed,0xdbcebe,1.95))
+ scene.add(sun,rim,hemi,...lights)
  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.ShadowMaterial({opacity:.12}))
  shadow.rotation.x=-Math.PI/2
  shadow.position.y=-.225
  shadow.receiveShadow=true
  scene.add(shadow)
  const clamp=THREE.MathUtils.clamp
- let model, uid='', mode, theta, elevation, zoom, frame=0, disposed=false, rotating=false, lastFrame=0
+ let prev=0,down=null,walking=false,model, uid='', mode, theta, elevation, zoom, frame=0, disposed=false, rotating=false, lastFrame=0
  const target = new THREE.Vector3()
  function render(){
   frame=0
   if(!model || disposed || !host.offsetWidth)return
+  const time=performance.now(),dt=Math.min(.095,Math.max(0,(time-prev)/1000))
+  prev=time
   if(rotating){
    const now=performance.now()
    theta+=Math.min(40,now-lastFrame)*.00019
    lastFrame=now
   }
   const {width:w,depth:d,height:h}=model
-  host.style.background=mode==='inside'&&uid.startsWith('garden/')?'linear-gradient(#92adc3,#ffe6c9 55%,#8b9666 55.2%)':''
+  walking=false
   if(mode==='inside'){
-   camera.fov=clamp((camera.aspect<1?82:69)/zoom,28,103)
-   camera.position.set(uid.startsWith('room/')?.26:uid==='studio/boardroom'?2.79:0,Math.min(1.61,h*.57),d*.431)
-   target.set(Math.sin(theta)*Math.cos(elevation),Math.sin(elevation),-Math.cos(theta)*Math.cos(elevation)).add(camera.position)
+   camera.fov=clamp((camera.aspect<1?78:64)/zoom,32,95)
+   camera.far=180
+   walking=walker.tick(dt)
   } else {
    const plan=mode==='plan'
    camera.fov=plan?9:32
@@ -1151,14 +1795,14 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
    camera.position.set(Math.sin(theta)*horiz,Math.sin(elevation)*r,Math.cos(theta)*horiz).add(target)
    camera.far=r+radius*4
   }
-  camera.lookAt(target)
+  if(mode!=='inside')camera.lookAt(target)
   camera.updateProjectionMatrix()
   model.updateCutaway?.(camera)
   renderer.render(scene,camera)
-  if(rotating)request()
+  if(rotating||walking)request()
  }
  function request(){
-  if(!frame)frame=requestAnimationFrame(render)
+  if(!disposed&&!frame)frame=requestAnimationFrame(render)
  }
  function resize(){
   const w=host.clientWidth,h=host.clientHeight
@@ -1171,6 +1815,10 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
   theta=mode==='model'?-.56:mode==='inside'&&uid.startsWith('room/')?-.21:mode==='inside'&&uid==='studio/boardroom'?-.56:0
   elevation=mode==='inside'?(uid==='studio/boardroom'?-.2:-.083):mode==='plan'?Math.PI/2-.0001:.62
   zoom=1
+  const [id,layout]=uid.split('/')
+  walker.set(id,layout,model,mode==='inside')
+  prev=performance.now()
+  renderer.shadowMap.needsUpdate=true
   request()
  }
  function releaseGroup(){
@@ -1185,7 +1833,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
    for(const m of [o.material].flat()){
     if(!m)continue
     used.add(m)
-    for(const v of Object.values(m))if(v?.isTexture)used.add(v)
+    for(const v of Object.values(m))if(v?.isTexture&&!v.userData.shared)used.add(v)
    }
   })
   used.forEach(it=>it.dispose())
@@ -1194,7 +1842,8 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
   if(uid!==id+'/'+layout){
    mode=null
    releaseGroup()
-   model=createModel(id,layout,THREE,RoundedBoxGeometry,Reflector)
+   illuminate(id)
+   model=createModel(id,layout,THREE,RoundedBoxGeometry,Reflector,finishes)
    scene.add(model.group)
    uid=id+'/'+layout
    const dim=Math.max(model.width,model.depth)*.78
@@ -1210,6 +1859,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
  }
  function rotate(dx,dy){
   rotating=false
+  if(mode==='inside'){walker.turn(dx,dy);return}
   if(mode==='plan')return
   theta-=dx*.007
   elevation=mode==='inside'?clamp(elevation+dy*.006,-1.16,1.23):clamp(elevation+dy*.006,.1,1.54)
@@ -1226,6 +1876,8 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
  }
  canvas.onpointerdown=e=>{
   rotating=false
+  canvas.focus({preventScroll:true})
+  down=points.size?null:[e.clientX,e.clientY]
   canvas.setPointerCapture(e.pointerId)
   points.set(e.pointerId,{x:e.clientX,y:e.clientY})
   canvas.style.cursor='grabbing'
@@ -1235,10 +1887,13 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
   if(!last)return
   const prev=distance()
   points.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)down=null
   if(points.size===1)rotate(e.clientX-last.x,e.clientY-last.y)
   else if(prev>0)magnify(distance()/prev)
  }
  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{
+  if(down&&e.type==='pointerup'&&mode==='inside')walker.tap(e)
+  down=null
   points.delete(e.pointerId)
   canvas.style.cursor=mode==='plan'?'default':'grab'
  }
@@ -1256,10 +1911,12 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector) {
  }
  canvas.onkeydown=e=>{
   const actions={ArrowLeft:()=>rotate(24,0),ArrowRight:()=>rotate(-24,0),ArrowUp:()=>rotate(0,20),ArrowDown:()=>rotate(0,-20),'+':()=>action('zoomIn'),'=':()=>action('zoomIn'),'-':()=>action('zoomOut'),'0':reset}
+  if(mode==='inside'&&e.key.startsWith('Arrow'))return
   if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]()}
  }
- return {set,action,isSpinning:()=>rotating,destroy(){
+ return {set,action,walker,loaded:finishes.loaded,hide(){walker.pause();mode=null;rotating=false},isSpinning:()=>rotating,destroy(){
   disposed=true
+  walker.destroy();finishes.destroy()
   ro.disconnect();cancelAnimationFrame(frame)
   releaseGroup();shadow.geometry.dispose();shadow.material.dispose();sun.shadow.dispose()
   renderer.dispose();renderer.forceContextLoss();canvas.remove()
@@ -1280,7 +1937,14 @@ function drawPlan(id, layout, title) {
   rect(158,319,44,75,'#161e1e')
   for(let y=36;y<315;y+=54)for(const x of [17,343])dot(x,y,12,'#47603f')
  }
- if(id==='room'){
+ if(id==='arrival'){
+  rect(7,8,346,384,'#6a8046')
+  rect(7,8,346,59,dark)
+  rect(110,43,140,37,wood)
+  rect(145,56,70,338,'#cbbfae')
+  rect(160,56,40,338,'#922e28')
+  for(const x of [98,265])for(let k=0;k<4;k++)dot(x,114+k*73,26,'#425539')
+ }else if(id==='room'){
   rect(63,20,102,117,pale,5)
   rect(62,101,104,35,'#a29081')
   for(const x of [67,115])rect(x,25,44,25,'#e4dace',5)
@@ -1380,7 +2044,7 @@ function page(){
       <h1>Global Hotel<br><em>&amp; Events</em></h1>
       <p class="motto">${t.motto}</p>
       <div class="hero-links">
-       <button class="btn ivory" data-tour="${slideTours[index]}">${ic('Box',21)} ${t.explore}</button>
+       <button class="btn ivory" data-tour="all">${ic('Play',20)} ${t.fullTour}</button>
        <button data-inquire="" class="gold-link">${ic('Calendar',18)} ${t.planVisit}</button>
       </div>
      </div>
@@ -1446,7 +2110,7 @@ function moveSlide(step){
  $('.current').textContent=pad(index+1)
  $('.photo-credit span').textContent=gallery[index][lang==='en'?2:3]
  $('.scenes').dataset.image=index
- $('.hero-links button').dataset.tour=slideTours[index]
+
 }
 function menus(which=''){
  $('header').classList.toggle('open',which==='menu')
@@ -1571,11 +2235,13 @@ function inquiry(id='',draft={}){
 }
 
 function tour(initial,chosen,angle){
- const modes=[['model','Box'],['plan','Layers3'],['inside','Eye'],['photo','Image']]
+ const guided=initial==='all'
+ if(guided){initial='arrival';angle='inside'}
+ const modes=[['inside','Eye'],['model','Box'],['plan','Layers3'],['photo','Image']]
  const toolbar=[['zoomIn','Plus'],['zoomOut','Minus'],['motion','Spin'],['reset','RotateCcw'],['fill','Expand']]
  show('tour',`<div class="tour-head">
    <div>${ic('Box',22)} <span>${t.tour}</span></div>
-   <select aria-label="${t.choose}" id="select-space">${spaces.map(id=>`<option value="${id}" ${id===initial?'selected':''}>${t[id]}</option>`).join('')}</select>
+   <select aria-label="${t.choose}" id="select-space">${itinerary.map(id=>`<option value="${id}" ${id===initial?'selected':''}>${t[id]}</option>`).join('')}</select>
    ${xbutton()}
   </div>
   <div class="tour-body">
@@ -1585,17 +2251,99 @@ function tour(initial,chosen,angle){
     <img class="tour-image" hidden alt="">
     <div class="view-modes">${modes.map(([mode,icon])=>`<button data-mode="${mode}" title="${t[mode]}" aria-label="${t[mode]}">${ic(icon)}<span>${t[mode]}</span></button>`).join('')}</div>
     <div class="toolbar">${toolbar.map(([fn,icon])=>`<button data-camera="${fn}" title="${t[fn]}" aria-label="${t[fn]}">${ic(icon)}</button>`).join('')}</div>
+    <div class="walk-tools" hidden>
+     <div class="walk-stick" role="group" aria-label="${t.movePad}" title="${t.movePad}">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="m43 17 7-6 7 6M43 83l7 6 7-6M17 43l-6 7 6 7M83 43l6 7-6 7" fill="none" stroke="currentColor" stroke-width="2"/></svg><i></i>
+     </div>
+     <div class="guide">
+      <button class="skip-stop" data-stop="-1" title="${t.prevRoom}" aria-label="${t.prevRoom}">${ic('ArrowLeft',18)}</button>
+      <button class="play-tour" data-guide></button>
+      <button class="skip-stop" data-stop="1" title="${t.nextRoom}" aria-label="${t.nextRoom}">${ic('ArrowRight',18)}</button>
+      <div class="route" aria-label="${t.guidedLabel}">${itinerary.map((v,i)=>`<button data-place="${i}" title="${t[v]}" aria-label="${t[v]}"><i></i></button>`).join('')}</div>
+     </div>
+    </div>
+    <div class="between" aria-hidden="true"><small></small><strong></strong></div>
     <p class="hint"></p>
    </div>
    <aside>
     <div class="details" aria-live="polite"></div>
     <div class="layout"></div>
-    <div class="tour-bottom"><button class="text-link share" data-share>${ic('Link',16)} ${t.link}</button><button class="btn" data-inquire="${initial}">${t.enquire} ${ic('ArrowUpRight')}</button><small>${t.modelNote}</small></div>
+    <div class="tour-bottom"><button class="text-link share" data-share>${ic('Link',16)} ${t.link}</button><button class="btn" data-inquire="${initial}">${t.enquire} ${ic('ArrowUpRight')}</button><small>${t.walkingNote}</small></div>
    </aside>
   </div>`,t.tour)
- let id=initial, mode=['plan','inside','model'].includes(angle)?angle:'model', layout=layouts[id].includes(chosen)?chosen:layouts[id][0], renderer=null, inactive=false, failed=false
+ let id=initial, mode=['plan','inside','model'].includes(angle)?angle:'inside', layout=layouts[id].includes(chosen)?chosen:layouts[id][0], renderer=null, inactive=false, failed=false
  const viewport=$('.viewport'), wait=$('.wait'), hint=$('.hint'), image=$('.tour-image')
  const spin=$('[data-camera="motion"]')
+ let playing=false, progressed=0, moved=false, travelID=0, pending=guided
+ const guide=$('[data-guide]'),stick=$('.walk-stick'),veil=$('.between')
+ function playback(){
+  const label=playing?t.pauseWalk:progressed>=1?t.again:progressed>0&&!moved?t.resumeWalk:t.startWalk
+  guide.innerHTML=ic(playing?'Pause':'Play',17)+'<span>'+label+'</span>'
+  guide.setAttribute('aria-pressed',String(playing))
+  guide.disabled=!renderer
+ }
+ function progress(value){
+  progressed=value
+  const n=itinerary.indexOf(id)
+  modal.querySelectorAll('[data-place]').forEach((el,i)=>{
+   el.style.setProperty('--played',i<n?1:i===n?value:0)
+   el.classList.toggle('here',n===i)
+  })
+ }
+ const events={
+  state(active,ratio){playing=active;progress(ratio);playback()},
+  progress,
+  manual(){
+   if(!moved){moved=true;playback()}
+  },
+  done(){
+   const next=itinerary.indexOf(id)+1
+   if(next<itinerary.length)changeStop(next,true)
+  }
+ }
+ function stopTravel(){
+  travelID++
+  pending=false
+  veil.classList.remove('covering')
+  if(playing)renderer?.walker.play(false)
+ }
+ const delay=ms=>new Promise(res=>setTimeout(res,ms))
+ async function changeStop(idx,autoplay){
+  stopTravel()
+  const token=travelID
+  const next=(idx+itinerary.length)%itinerary.length
+  const target=itinerary[next]
+  veil.querySelector('small').textContent=t.chapter+' '+pad(next+1)+' / '+pad(itinerary.length)
+  veil.querySelector('strong').textContent=t[target]
+  veil.classList.add('covering')
+  await delay(270)
+  if(inactive||token!==travelID)return
+  id=target;layout=layouts[id][0];mode='inside';moved=false
+  $('#select-space').value=id
+  renderer?.hide()
+  detail()
+  if(renderer)await Promise.race([renderer.loaded(),delay(2400)])
+  await delay(460)
+  if(inactive||token!==travelID)return
+  veil.classList.remove('covering')
+  if(autoplay)renderer?.walker.play(true)
+ }
+ function stickPosition(e){
+  if(!stick.hasPointerCapture(e.pointerId))return
+  const box=stick.getBoundingClientRect(),r=box.width*.35
+  const x=(e.clientX-box.left-box.width/2)/r,y=(e.clientY-box.top-box.height/2)/r
+  const m=Math.max(1,Math.hypot(x,y))
+  stick.firstElementChild.nextElementSibling.style.transform='translate('+r*x/m+'px,'+r*y/m+'px)'
+  renderer?.walker.stick(x/m,-y/m)
+ }
+ stick.onpointerdown=e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);stickPosition(e)}
+ stick.onpointermove=stickPosition
+ stick.onlostpointercapture=stick.onpointercancel=()=>{
+  stick.querySelector('i').style.transform=''
+  renderer?.walker.stick(0,0)
+ }
+ const onVisibility=()=>{if(document.hidden){renderer?.walker.releaseKeys();stopTravel()}}
+ document.addEventListener('visibilitychange',onVisibility)
  const syncSpin=()=>{
   spin.setAttribute('aria-pressed',String(!!renderer?.isSpinning()))
   spin.title=renderer?.isSpinning()?t.resetMotion:t.motion
@@ -1616,7 +2364,10 @@ function tour(initial,chosen,angle){
   image.hidden=!photographic&&!failed
   $('.toolbar').hidden=failed||(photographic&&!modal.classList.contains('immersive'))
   modal.querySelectorAll('.toolbar button:not([data-camera="fill"])').forEach(b=>b.hidden=photographic)
-  spin.hidden=photographic||mode==='plan'
+  spin.hidden=photographic||mode==='plan'||mode==='inside'
+  $('.walk-tools').hidden=mode!=='inside'||!renderer||failed
+  $('.stage').classList.toggle('first-person',mode==='inside'&&!failed)
+  if(photographic)renderer?.hide()
   if(failed){
    modal.querySelectorAll('[data-mode]').forEach(btn=>btn.hidden=btn.dataset.mode!=='plan'&&!(btn.dataset.mode==='photo'&&highlights[id]))
    if(!photographic){
@@ -1631,20 +2382,21 @@ function tour(initial,chosen,angle){
    image.alt=t[id+'Alt']
   }
   wait.hidden=photographic||failed||!!renderer
-  hint.textContent=photographic?t.livePhoto:failed?t.unavailable:mode==='inside'?t.look:mode==='plan'?t.plan:t.hint
+  hint.textContent=photographic?t.livePhoto:failed?t.unavailable:mode==='inside'?(matchMedia('(pointer:coarse)').matches?t.touchWalk:t.look):mode==='plan'?t.plan:t.hint
   if(renderer&&!photographic&&!failed)renderer.set(id, layout==='ceremony'?'theatre':layout, mode)
   syncSpin()
  }
  const detail=()=>{
-  $('.details').innerHTML=`<span class="eyebrow">${id==='room'?t.hotel:t.eventsLabel}</span><h2>${t[id]}</h2><p>${t[id==='room'?'roomTour':id+'Text']}</p>`
+  $('.details').innerHTML=`<span class="eyebrow">${id==='room'||id==='arrival'?t.hotel:t.eventsLabel}</span><h2>${t[id]}</h2><p>${t[id==='room'?'roomTour':id+'Text']}</p>`
   $('.layout').innerHTML=(layouts[id].length<2?'':`<h4>${t.layout}</h4><div>${layouts[id].map(key=>`<button data-layout="${key}" aria-pressed="${layout===key}">${t[key]}</button>`).join('')}</div>`)
   const enquire=$('.tour-bottom [data-inquire]')
-  enquire.dataset.inquire=id
+  enquire.dataset.inquire=id==='arrival'?'':id
   enquire.dataset.preference=layout
-  enquire.innerHTML=(id==='room'?t.roomEnquire:t.enquireLayout)+ic('ArrowUpRight')
+  enquire.innerHTML=(id==='arrival'?t.arrivalEnquiry:id==='room'?t.roomEnquire:t.enquireLayout)+ic('ArrowUpRight')
   view()
  }
  $('#select-space').onchange=e=>{
+  stopTravel();moved=false
   id=e.target.value
   layout=layouts[id][0]
   detail()
@@ -1652,9 +2404,21 @@ function tour(initial,chosen,angle){
  modal.onclick=e=>{
   const btn=e.target.closest('button')
   if(!btn)return
+  if('stop' in btn.dataset||'place' in btn.dataset){
+   const idx='stop' in btn.dataset?itinerary.indexOf(id)+Number(btn.dataset.stop):Number(btn.dataset.place)
+   changeStop(idx,playing);return
+  }
+  if('guide' in btn.dataset){
+   if(playing){stopTravel();return}
+   if(progressed>=1&&id==='room'){changeStop(0,true);return}
+   if(moved){renderer.action('reset');moved=false}
+   renderer.walker.play(true)
+   return
+  }
+  if(btn.dataset.layout||btn.dataset.mode){stopTravel();moved=false}
   if(btn.dataset.layout){
    layout=btn.dataset.layout
-   if(mode==='photo')mode='model'
+   if(mode==='photo')mode='inside'
    detail()
    modal.querySelector('[data-layout="'+layout+'"]').focus({preventScroll:true})
   }else if(btn.dataset.mode){mode=btn.dataset.mode;view()}
@@ -1680,6 +2444,8 @@ function tour(initial,chosen,angle){
  }
  release=()=>{
   inactive=true
+  travelID++
+  document.removeEventListener('visibilitychange',onVisibility)
   renderer?.destroy()
   modal.onclick=null
   if(location.search.includes('tour=')&&location.protocol!=='file:')history.replaceState(null,'',location.pathname+location.hash)
@@ -1687,8 +2453,16 @@ function tour(initial,chosen,angle){
  detail()
  getEngine().then(({THREE,RoundedBoxGeometry,Reflector})=>{
   if(inactive)return
-  renderer=createViewer(viewport,t.scene,THREE,RoundedBoxGeometry,Reflector)
+  renderer=createViewer(viewport,t.scene,THREE,RoundedBoxGeometry,Reflector,events)
   view()
+  if(pending){
+   Promise.race([renderer.loaded(),delay(3000)]).then(()=>{
+    if(!inactive&&pending&&mode==='inside'&&!moved){
+     pending=false
+     renderer.walker.play(true)
+    }
+   })
+  }
  }).catch(error=>{
   if(inactive)return
   console.warn('3D unavailable',error)
@@ -1745,7 +2519,7 @@ page()
 if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
 
 const linkParams=new URLSearchParams(location.search)
-if(spaces.includes(linkParams.get('tour')))tour(linkParams.get('tour'),linkParams.get('layout'),linkParams.get('view'))
+if([...itinerary,'all'].includes(linkParams.get('tour')))tour(linkParams.get('tour'),linkParams.get('layout'),linkParams.get('view'))
 
 </script>
   </body>

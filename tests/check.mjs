@@ -24,7 +24,7 @@ for(const key of photos){
  assert.ok(jpg.length>4500)
 }
 assert.equal(vm.runInContext('slides.every((key,i)=>gallery[i][0]===key&&spaces.includes(slideTours[i]))',context),true)
-console.log('Source, translations, image headers, and seven floor plans checked.')
+console.log('Source, translations, image headers, and floor plans checked.')
 
 const bundle=fs.readFileSync('Global-Hotel.zip')
 const file=fs.readFileSync('Global-Hotel.html')
