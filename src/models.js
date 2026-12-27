@@ -2,7 +2,7 @@
 function createModel(id, layout, T, RoundedBoxGeometry) {
  const garden=id==='garden', hall=id==='grand', room=id==='room', workshop=id==='studio'
  const w=garden?11:hall?8.8:room?2.9:4, d=garden?11:hall?9.6:room?3.5:5.5, h=garden?5.5:hall?4.15:3.1
- const cream=0xeadfcd, oak=0x9d6947, green=0x294032, gold=0xb99151, white=0xf8f4ed, iron=0x262824, gray=0xa8a19b, glow=0xffebbb, tau=Math.PI*2, sides=[-1,1]
+ const cream=0xeadfcd, oak=0x9d6947, green=0x294032, gold=0xb99151, white=0xf8f4ed, iron=0x262824, gray=0xa8a19b, glow=0xffebbb, sides=[-1,1]
  const group=new T.Group(), batches=new Map(), walls=[]
  const geo=[new T.BoxGeometry(),new T.CylinderGeometry(.5,.5,1,20),new T.SphereGeometry(.5,10,7),new RoundedBoxGeometry(1,1,1,2,.155),new T.IcosahedronGeometry(.5,1)]
  let seed=247
@@ -26,6 +26,10 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
   for(let i=-2;i<=2;i++)put(x+a*.271+i*b*.082,.717,z+b*.271-i*a*.082,.012,.37,.012,garden?0xd5b087:0x7f7b78,0,r,0,.105)
  }
  function plant(x,z,size=1){
+  if(!garden){
+   rod(x,z,.217*size,.52*size,.434*size,0x9d7e64)
+   rod(x,z,.453*size,.55*size,.046*size,0x745d49)
+  }
   rod(x,z,.72*size,.125*size,1.45*size,oak)
   for(let i=0;i<45;i++){
    const angle=i*2.399, y=2*rand()-1, f=Math.sqrt(1-y*y)*.55
@@ -34,9 +38,12 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
  }
  function flower(x,z,y=.78,s=1){
   rod(x,z,y+s*.108,.188*s,.216*s,gold)
-  for(let j=0;j<23;j++){
-   const f=j*2.41
-   put(x+.21*s*Math.cos(f),y+s*(.24+.11*Math.sin(j*5)),z+.2*s*Math.sin(f),.16*s,.163*s,.15*s,j%4===0?green:j%2?white:cream,2)
+  for(let j=0;j<72;j++){
+   const a=j*2.39996,r=Math.sqrt(j/72)
+   const xx=x+Math.cos(a)*.286*s*r,zz=z+Math.sin(a)*.25*s*r
+   const yy=y+s*(.38-.167*r*r+.016*(j%3))
+   if(j%4===0||j>63) put(xx,yy,zz,.087*s,.047*s,.211*s,j%3?green:0x738745,4,a,0,-.12)
+   else put(xx,yy,zz,.121*s,.129*s,.103*s,j%2?white:cream,4,a)
   }
  }
  function banquet(x,z){
@@ -49,7 +56,10 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
    rod(x+.69*sin,z+.69*cos,.79,.324,.016,gold)
    rod(x+.69*sin,z+.69*cos,.801,.30,.018,white)
    put(x+.739*sin,.82,z+.739*cos,.105,.031,.283,cream,0,a)
-   rod(x+.57*sin+.13*cos,z+.57*cos-.13*sin,.859,.058,.16,0xd5cdc1)
+   const gx=x+.57*sin+.13*cos,gz=z+.57*cos-.13*sin
+   rod(gx,gz,.788,.069,.008,0xd5cdc1)
+   rod(gx,gz,.842,.01,.11,0xcac4b8)
+   put(gx,.918,gz,.074,.103,.074,0xe7d8c1,2)
    if(j%2)rod(x+.369*sin,z+.369*cos,.857,.088,.151,glow)
   }
  }
@@ -94,8 +104,19 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
   rod(-.942,1.399,.253,.099,.506,gold)
   rod(-.942,1.399,.539,.686,.067,cream)
   flower(-.942,1.399,.57,.57)
-  for(let i=0;i<3;i++)put(2.487,1.21,.65+i*.685,.616,2.42,.671,oak)
-  plant(-1.888,2.519,.83)
+  for(let i=0;i<3;i++){
+   const z=.65+i*.685
+   put(2.487,1.21,z,.616,2.42,.671,oak)
+   put(2.17,1.22,z,.03,2.35,.634,0xab7852)
+   rod(2.13,z-.226,1.2,.022,.527,gold)
+  }
+  for(const s of sides){
+   put(s*1.47,.53,-2.69,.611,.025,.621,0xf1e1c4)
+   put(s*1.47,.28,-2.38,.113,.033,.022,gold)
+   put(s*1.062,.482,-1.07,.027,.472,.57,green,3)
+   put(-1.77+s*.328,.468,1.045-s*.192,.156,.458,.895,green,3,.529)
+  }
+  plant(-2.117,2.542,.676)
  }
  function shell(){
   put(0,-.113,0,2*w+.22,.202,2*d+.22,0xa2927e)
@@ -119,7 +140,37 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
    }
   }
   put(0,h+.02,0,2*w,.14,2*d,0xfff9ef,0,0,3)
-  for(let x=-w+1;x<w;x+=2.2)put(x,h-.065,0,.047,.038,d*1.75,glow,0,0,3)
+  if(hall){
+   for(let x=-w+1;x<w;x+=2.2)put(x,h-.065,0,.039,.038,d*1.75,glow,0,0,3)
+   for(const s of sides)for(const z of [-3.28,3.28]){
+    const x=s*2.68
+    rod(x,z,h-.364,.022,.728,iron,3)
+    rod(x,z,h-.719,.165,.11,gold,3)
+    for(let i=0;i<6;i++){
+     const a=i*Math.PI/3
+     put(x+Math.sin(a)*.288,h-.74,z+Math.cos(a)*.288,.022,.022,.589,gold,0,a,3)
+     put(x+Math.sin(a)*.571,h-.75,z+Math.cos(a)*.571,.216,.221,.216,glow,2,0,3)
+    }
+   }
+   for(const x of [-5.6,0,5.6]){
+    if(layout==='theatre'&&x===0)continue
+    for(const s of sides){
+     put(x+s*2.28,h/2,-d+.114,.04,h-.91,.061,0xb5a38f,0,0,-2)
+     put(x,h/2+s*(h-.91)/2,-d+.114,4.599,.041,.061,0xb5a38f,0,0,-2)
+    }
+    put(x,2.025,-d+.165,.755,.061,.755,glow,1,0,-2,Math.PI/2)
+    put(x,2.025,-d+.196,.666,.052,.666,0x6f6559,1,0,-2,Math.PI/2)
+   }
+  }else{
+   for(const z of [-d*.55,0,d*.55]){
+    rod(0,z,h-.101,.646,.117,iron,3)
+    rod(0,z,h-.16,.604,.021,glow,3)
+    for(const s of sides){
+     rod(s*w*.685,z,h-.136,.107,.173,iron,3)
+     rod(s*w*.685,z,h-.226,.092,.01,glow,3)
+    }
+   }
+  }
   if(room)for(let x=-w+.1;x<w;x+=.09)put(x,h/2,-d+.075,.068,h,.084,oak,0,0,-2)
   if(hall){
    for(const s of sides)for(const z of [-6.1,-.1,6]){
@@ -132,7 +183,7 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
    put(s*2.21,1.44,-d+.178,.626,2.74,.043,0xb4c7c2,0,0,-2)
    put(s*2.21,2.12,-d+.21,.638,1.42,.036,0x897660,0,0,-2)
   }
-  if(!room){
+  if(workshop || hall && layout==='theatre'){
    const width=hall?4.65:2.73
    put(0,h*.585,-d+.102,width,width*.56,.09,iron,0,0,-2)
    put(0,h*.585,-d+.155,width-.125,width*.56-.125,.03,workshop?0x28302e:white,0,0,-2)
@@ -146,14 +197,23 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
   for(let i=-5;i<=5;i++){
    put(i*1.897,1.37,-d+.247,1.81,2.75,.117,iron,0,0,-2)
    put(i*1.897,1.37,-d+.311,1.689,2.61,.054,0x948675,0,0,-2)
-   if(i%2===0)put(i*1.897,4.248,-d+.28,.819,2.247,.09,0x48534f,0,0,-2)
+   put(i*1.897,2.33,-d+.353,1.69,.032,.038,iron,0,0,-2)
+   put(i*1.897,1.36,-d+.353,.038,2.51,.038,iron,0,0,-2)
+   if(i%2===0){
+    put(i*1.897,4.248,-d+.28,.819,2.247,.09,0x48534f,0,0,-2)
+    put(i*1.897,4.21,-d+.333,.689,1.964,.044,0xa08665,0,0,-2)
+   }
+   for(const s of sides)put(i*1.897+s*.893,4.22,-d+.24,.017,2.59,.028,0xb19e80,0,0,-2)
    put(i*1.897,2.73,-d+1.2,.186,.048,.186,glow,1,0,-2)
   }
   put(0,2.919,-d+.79,2*w,.29,1.821,iron,0,0,-2)
+  put(0,5.55,-d+.37,2*w,.14,.463,iron,0,0,-2)
+  put(0,2.76,-d+1.65,2*w,.033,.037,glow,0,0,-2)
   put(0,3.56,-d+1.45,2*w,.046,.062,0x424c48,0,0,-2)
   for(let j=-9;j<=9;j+=2)put(j,3.302,-d+1.45,.037,.616,.04,0x6a7977,0,0,-2)
   for(const s of sides){
    for(let z=-8;z<10;z+=3.2)plant(s*(w-1.14),z,1.27)
+   for(let z=-9.9;z<10;z+=.61)put(s*10.69,.375,z,.64,.74+rand()*.085,.718,0x455e39,3)
    for(let z=-6;z<=10;z+=3.9){
     rod(s*1.3,z,.343,.101,.68,iron)
     rod(s*1.3,z,.694,.104,.075,glow)

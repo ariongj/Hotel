@@ -36,6 +36,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
   frame=0
   if(!model || disposed || !host.offsetWidth)return
   const {width:w,depth:d,height:h}=model
+  host.style.background=mode==='inside'&&uid.startsWith('garden/')?'linear-gradient(#92adc3,#ffe6c9 55%,#8b9666 55.2%)':''
   if(mode==='inside'){
    camera.fov=clamp((camera.aspect<1?82:69)/zoom,28,103)
    camera.position.set(0,Math.min(1.61,h*.57),d*.425)
@@ -45,7 +46,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
    camera.fov=plan?9:32
    target.set(0,plan?0:h*.28,0)
    const radius=Math.hypot(w,d)
-   const fit=plan?Math.max(w/camera.aspect,d)*1.35:Math.max(radius/camera.aspect,radius*.82+h*.22)*1.13
+   const fit=plan?Math.max(w/camera.aspect,d)*1.35:Math.max(radius/camera.aspect,radius*.88+h*.22)*1.13
    const r=fit/(2*Math.tan(camera.fov*Math.PI/360)*zoom)
    const horiz=Math.cos(elevation)*r
    camera.position.set(Math.sin(theta)*horiz,Math.sin(elevation)*r,Math.cos(theta)*horiz).add(target)

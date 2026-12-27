@@ -23,3 +23,8 @@ for(const key of ['hotel','studio','garden','grand','room','salon']){
  assert.ok(data.readUInt32BE(16)>1000)
 }
 console.log('Source, translations, image headers, and seven floor plans checked.')
+
+const bundle=fs.readFileSync('Global-Hotel.zip')
+const file=fs.readFileSync('Global-Hotel.html')
+assert.equal(bundle.readUInt32LE(0),0x04034b50)
+assert.ok(bundle.subarray(30+bundle.readUInt16LE(26),bundle.readUInt32LE(bundle.length-6)).equals(file))

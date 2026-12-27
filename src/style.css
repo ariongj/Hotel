@@ -48,7 +48,7 @@ header.scrolled .logo small{font-size:7px}
 .scenes{z-index:-1;overflow:hidden}
 .scene{opacity:0;transition:opacity .72s ease;object-position:50% 53%}
 .scene.shown{opacity:1}
-.scenes:after{content:'';background:linear-gradient(180deg,rgba(8,12,8,.5),rgba(10,10,6,.08) 28%,transparent 68%,rgba(9,15,8,.44)),linear-gradient(90deg,rgba(9,17,11,.63),rgba(10,15,10,.39) 30%,rgba(16,17,10,.04) 68%)}
+.scenes:after{content:'';background:linear-gradient(180deg,rgba(8,12,8,.5),rgba(10,10,6,.08) 28%,transparent 68%,rgba(9,15,8,.57)),linear-gradient(90deg,rgba(9,17,11,.63),rgba(10,15,10,.45) 30%,rgba(16,17,10,.04) 68%)}
 .hero{height:clamp(663px,81svh,990px);position:relative;display:flex;align-items:center;padding:calc(var(--bar) + 12px) 0 83px}
 .intro{padding-left:.04em}
 .eyebrow{display:flex;align-items:center;gap:15px;color:#946f42;font:600 11px/1.4 var(--sans);text-transform:uppercase;letter-spacing:.22em}
@@ -316,3 +316,6 @@ figcaption,.photo-controls{display:flex;justify-content:center;align-items:cente
  *,*:before,*:after{transition:none!important;animation:none!important}
 }
 .viewport>svg{height:100%;width:100%;padding:76px 16px 55px}
+
+.slide-description,.hero-links a{text-shadow:0 1px 5px #0d1c14aa}
+@media (max-width:700px){.viewport canvas{max-height:100%}.toolbar{border:1px solid #e6e2d6}}
