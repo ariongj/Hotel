@@ -16,11 +16,20 @@ Select **Explore in 3D**. Switch rooms with the menu and choose the seating layo
 
 [View the mobile venue planner](preview/tour.jpg)
 
+[Garden aisle](preview/garden.jpg) · [Indoor reception](preview/hall.jpg)
+
+## Direct tour links
+
+- [Garden ceremony](https://ariongj.github.io/Hotel/?tour=garden&layout=ceremony&view=inside#spaces)
+- [Indoor reception](https://ariongj.github.io/Hotel/?tour=grand&layout=banquet&view=inside#spaces)
+- [Workshop with a U-shaped table](https://ariongj.github.io/Hotel/?tour=studio&layout=boardroom&view=inside#spaces)
+- [Guest room](https://ariongj.github.io/Hotel/?tour=room&layout=default&view=model#rooms)
+
 ## Photography and 3D views
 
 The opening photograph comes from [Global Hotel’s wedding film](https://www.facebook.com/reel/1758114325830566). The [hotel](https://www.facebook.com/p/Global-Hotel-61579776927993/) and [Global Events](https://www.instagram.com/globaleventsks/) posts are linked from the gallery. The wordmark comes from the hotel’s public profile. The photographs and branding belong to their respective owners.
 
-The interactive views interpret the furniture, finishes and lighting shown in the venue photographs. Check dimensions, seating capacities and room categories with the hotel. The purpose of the layouts is to help plan a visit. Visitors can share a link to a particular layout.
+All 15 gallery photos have a direct link to their source. The interactive views interpret the furniture, finishes and lighting shown in the venue photographs. Check dimensions, seating capacities and room categories with the hotel. The purpose of the layouts is to help plan a visit. Visitors can share a link to a particular layout.
 
 The enquiry form opens a text message draft or lets the visitor copy it. Sending the enquiry and confirming a reservation are separate steps. No enquiry data is stored on a server. The two phone numbers come from the Global Events profile.
 

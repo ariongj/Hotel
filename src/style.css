@@ -475,3 +475,7 @@ footer .mark{width:120px}
  .room-photos{margin-inline:0 1%}
  .room-detail{border-width:4px}
 }
+
+.venue-img .pool{transform-origin:50% 69%;object-position:50% 17%}
+@media(max-width:700px){.venue-img .pool,.rows .venue-img .pool{object-position:50% 45%;transform-origin:center 54%}}
+@media(min-width:701px){.gallery-grid .pool{object-position:50% 27%;transform-origin:50% 63%}}

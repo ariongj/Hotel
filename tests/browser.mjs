@@ -8,8 +8,7 @@ await mkdir('captures',{recursive:true})
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
 try {
  const page=await browser.newPage({viewport:{width:1440,height:900}, reducedMotion:'reduce'})
- const errors=[] 
- async function thumbnail(name) {const data=(await page.screenshot({type:'jpeg',quality:70})).toString('base64');for(let i=0;i<data.length;i+=3000)console.log('VISUAL_CHECK_'+name+' '+data.slice(i,i+3000))}
+ const errors=[]
  page.on('pageerror',err=>errors.push(String(err)))
  page.on('console',m=>{if(m.type()==='error'&&/THREE|shader error/i.test(m.text()))errors.push(m.text().slice(0,360))})
  page.on('console',msg=>{ if(msg.type()==='warning'||msg.type()==='error')console.log(msg.text().slice(0,240)) })
@@ -18,18 +17,12 @@ try {
  await page.locator('h1').waitFor()
  await page.evaluate(()=>document.fonts.ready)
  assert.equal(await page.locator('.venue').count(),3)
+ assert.equal(await page.locator('.gallery-grid button').count(),15)
+ assert.equal(await page.locator('.venue-img img').count(),3)
  assert.equal(await page.locator('.hero-links [data-tour]').innerText(),'Explore in 3D')
  await page.screenshot({path:'captures/desktop.png',fullPage:true})
  await page.click('[data-auto]')
  assert.equal(await page.getAttribute('[data-auto]','aria-label'),'Pause slideshow')
- await thumbnail('desktop')
- await page.locator('#spaces').evaluate(e=>e.scrollIntoView())
- await page.waitForTimeout(500)
- await thumbnail('venues')
- await page.locator('#rooms').evaluate(e=>e.scrollIntoView())
- await page.waitForTimeout(400)
- await thumbnail('rooms')
- await page.evaluate(()=>scrollTo(0,0))
  await page.click('[data-slide="1"]')
  assert.equal(await page.locator('.current').innerText(),'02')
  await page.click('.hero-links [data-tour]')
@@ -41,10 +34,8 @@ try {
    assert.equal(await page.getAttribute('[data-layout="'+key+'"]','aria-pressed'),'true')
   }
   for(const mode of ['model','inside','plan','photo']){
-   if(mode==='photo'&&!await page.locator('[data-mode="photo"]').isVisible())continue
    await page.click('[data-mode="'+mode+'"]')
    await page.waitForTimeout(450)
-   if(mode==='inside')await thumbnail(id+mode)
    assert.equal(await page.locator(mode==='photo'?'.tour-image':'.viewport canvas').isVisible(),true)
    if(['model','inside'].includes(mode))await page.screenshot({path:'captures/'+id+'-'+mode+'.png'})
   }
@@ -85,13 +76,11 @@ try {
  await page.click('[data-lang="sq"]')
  assert.equal(await page.locator('html').getAttribute('lang'),'sq')
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390)
- await thumbnail('mobile')
  await page.screenshot({path:'captures/mobile.png',fullPage:true})
  await page.click('.hero-links [data-tour]')
  await page.locator('.viewport canvas').waitFor()
  await page.waitForTimeout(650)
  await page.screenshot({path:'captures/mobile-tour.png'})
- await thumbnail('mobiletour')
  await page.goto(pathToFileURL(resolve('Global-Hotel.html')).href,{waitUntil:'domcontentloaded'})
  await page.waitForFunction(()=>document.querySelector('.scene.shown')?.naturalWidth>0)
  await page.click('.hero-links [data-tour]')
