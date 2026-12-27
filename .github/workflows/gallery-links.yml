@@ -1,0 +1,34 @@
+name: Verify links in Global Hotel public gallery
+on:
+  push:
+    branches: [global-hotel-site]
+    paths: ['.github/workflows/gallery-links.yml']
+permissions: {}
+jobs:
+  check-links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.56.1
+      - name: Check videos visible to visitors on the hotel page
+        run: |
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core'
+          const b=await chromium.launch({channel:"chrome"})
+          const p=await b.newPage()
+          try {
+            const url='https://www.facebook.com/p/Global-Hotel-61579776927993/'
+            const r=await p.goto(url,{waitUntil:'domcontentloaded'})
+            await p.waitForTimeout(4000)
+            console.log('Hotel page',r.status(),await p.title())
+            const close=p.getByRole('dialog').getByRole('button',{name:'Close',exact:true})
+            if(await close.count()===1 && await close.isVisible())await close.click()
+            await p.waitForTimeout(1800)
+            for(let i=0;i<5;i++){
+              if(await p.locator('[role="dialog"]:visible').count())break
+              console.log('Media links',JSON.stringify(await p.locator('a:is([href*="/photos/"],[href*="/photo"],[href*="/reel/"],[href*="instagram.com/"]):visible').evaluateAll(els=>[...new Set(els.map(el=>el.href.match(/^https:\/\/www\.facebook\.com\/(?:[a-zA-Z0-9._-]+\/)?(?:photos|photo|photo.php|reel)\/?(?:\?fbid=)?\d+/)?.[0]).filter(Boolean))].slice(0,22))))
+              await p.mouse.wheel(0,925)
+              await p.waitForTimeout(1200)
+            }
+          } finally {await b.close()}
+          JS
