@@ -1,12 +1,40 @@
-// Keyframes are [seconds, x, z, heading, pitch]. Positive z is the entrance.
-const itinerary=['arrival','garden','grand','studio','room']
-const walkingPaths={
- arrival:[[0,-.2,8.2,.12,.096],[3,0,5,0,.085],[7,0,.4,-.16,.03],[11,0,-4.05,0,.025],[13,0,-5.65,.09,.035]],
- garden:[[0,0,11.42,-.06,-.16],[4,0,7.38,.12,-.095],[7,0,4.42,.46,-.11],[11,0,.43,.12,.13],[15,0,-3.45,-.4,-.06],[18,0,-6.18,0,-.09],[22,0,-6.52,2.84,.03],[24,0,-6.52,3.14,.01]],
- grand:[[0,0,8.85,-.08,-.09],[4,0,5.19,-.56,-.18],[8,0,1.85,-.16,.085],[12,0,-1.55,.43,-.17],[15,0,-4.38,.12,-.06],[19,0,-5.44,-2.64,-.07],[21,0,-5.46,-3.1,-.04]],
- studio:[[0,3.07,4.61,-.61,-.23],[4,3.09,1.03,-.89,-.21],[8,3.1,-2.46,-1.57,-.23],[10,3.1,-4.16,-2.14,-.16],[13,0,-4.16,-3.14,-.21],[18,0,1.24,-3.38,-.27]],
- classroom:[[0,0,4.87,.16,-.18],[5,0,.44,-.23,-.15],[10,0,-3.69,-.19,.02],[14,0,-3.84,-3.02,-.12]],
- room:[[0,.66,3.83,-.11,-.14],[3,.64,1.84,-.21,-.13],[6,.73,-.44,-.38,-.15],[9,-1.39,-.52,0,-.31],[12,-1.43,-.52,-.19,-.27],[15,.79,-.47,1.32,-.26],[17,.82,1.65,2.6,-.2],[20,-.66,2.94,4.02,-.18],[23,-1.48,1.93,3.63,-.08]]
+// Metric world space. The connecting corridor is an interpretation, not a survey.
+// Coordinates of each room's local origin and rotation around the Y axis.
+const itinerary=['arrival','lobby','studio','grand','room','garden']
+const property={
+ arrival:{x:0,z:0,yaw:0,w:10,d:9,start:[0,8.2,0,.085]},
+ lobby:{x:0,z:0,yaw:0,w:2.5,d:12.1,start:[0,-10.6,0,-.04]},
+ studio:{x:8,z:-16,yaw:-Math.PI/2,w:4,d:5.5,start:[3.07,4.61,-.61,-.23]},
+ grand:{x:-12.1,z:-21,yaw:Math.PI/2,w:8.8,d:9.6,start:[0,8.85,-.08,-.09]},
+ room:{x:7,z:-26.66,yaw:-Math.PI/2,w:3.75,d:4.5,start:[.66,3.83,-.11,-.14]},
+ garden:{x:0,z:-45,yaw:0,w:11,d:12,start:[0,11.42,0,-.16]}
+}
+// Each doorway has one definition for the opening, animated panels and collisions.
+const doors={
+ arrival:{x:0,z:-8.8,a:0,r:1.205,h:2.69},
+ studio:{x:2.5,z:-16,a:Math.PI/2,r:1.02,h:2.36},
+ grand:{x:-2.5,z:-21,a:-Math.PI/2,r:1.36,h:2.61},
+ room:{x:2.5,z:-26,a:Math.PI/2,r:.82,h:2.35},
+ garden:{x:0,z:-33,a:0,r:1.32,h:2.62}
+}
+function toWorld(id,x,z){
+ const p=property[id],c=Math.cos(p.yaw),s=Math.sin(p.yaw)
+ return [p.x+c*x+s*z,p.z-s*x+c*z]
+}
+function entrancePose(id,layout){
+ const [x,z,a,b]=layout==='classroom'?[0,4.87,.16,-.18]:property[id].start
+ return [...toWorld(id,x,z),a-property[id].yaw,b]
+}
+function zoneAt(x,z){
+ if(z>=doors.arrival.z)return 'arrival'
+ if(z<=doors.garden.z)return 'garden'
+ if(x<-2.5)return 'grand'
+ if(x>2.5)return z>-20.9?'studio':'room'
+ return 'lobby'
+}
+function groundLevel(z){
+ const v=Math.max(0,Math.min(1,(-z-5.18)/1.28))
+ return .36*v*v*(3-2*v)
 }
 function constraints(id,layout,w,d){
  const blocks=[]
@@ -14,7 +42,8 @@ function constraints(id,layout,w,d){
  const circle=(x0,z0,r)=>blocks.push((x,z)=>(x-x0)**2+(z-z0)**2<(r+.246)**2)
  const garden=id==='garden'
  if(id==='arrival'){
-  blocks.push((x,z)=>Math.abs(x)>1.24||z< -6.45)
+  for(const s of [-1,1])for(let i=0;i<4;i++)circle(s*1.62,6.4-3.2*i,i%2?.1:.18)
+  blocks.push((x,z)=>z< -4.16&&Math.abs(x)>2.85)
  }else if(id==='room'){
   for(const b of [[-2.5,-.31,-4.45,-1.48],[-3.26,.45,-4.5,-3.58],[.6,1.59,-4.5,-1],[1.48,2.09,-2.74,-2.19],[2.55,3.71,-2.4,-.11],[-3.75,-.45,.42,.49],[-3.5,-2.46,.68,2.57],[-3.5,-.44,3.59,4.5],[2.61,3.75,2.30,4.5]])box(...b)
  }else if(id==='studio'){
@@ -30,7 +59,7 @@ function constraints(id,layout,w,d){
   if(layout!=='classroom')box(-1.1,1.1,2.58,3.94)
  }else{
   if(garden){
-   blocks.push((x,z)=>Math.abs(x)>8.86||z< -10.94||(z>5.7&&Math.abs(x)>.74))
+   blocks.push((x,z)=>Math.abs(x)>8.89||z< -10.94||(z>5.7&&Math.abs(x)>.78))
    box(-1.9,1.9,-9.02,-7.69)
   }else{
    for(const x of [-4.16,4.16])for(const z of [-6.1,-.1,6])box(x-.34,x+.34,z-.34,z+.34)
@@ -47,98 +76,204 @@ function constraints(id,layout,w,d){
    }
   }
  }
- return (x,z)=>Math.abs(x)<=w-.4&&Math.abs(z)<=d-.41&&!blocks.some(hit=>hit(x,z))
+ return (x,z)=>Math.abs(x)<=w-.34&&z>=-d+.37&&z<=d&&!blocks.some(hit=>hit(x,z))
 }
-function walkPose(path,time){
- let n=1
- while(n<path.length-1&&path[n][0]<time)n++
- const a=path[n-1],b=path[n],u=Math.min(1,Math.max(0,(time-a[0])/(b[0]-a[0])))
- const smooth=u*u*(3-2*u)
- return a.slice(1).map((v,i)=>v+(b[i+1]-v)*(i>1?smooth:u))
+
+function walkable(settings,planters=[]){
+ const can={}
+ for(const [id,p] of Object.entries(property)){
+  if(id!=='lobby')can[id]=constraints(id,settings[id],p.w,p.d)
+ }
+ return (x,z)=>{
+  if(z>8.68||z< -56.4||Math.abs(x)>22)return false
+  // Short, obstacle-free reveals extend through both wall surfaces.
+  for(const [id,door] of entryPairs){
+   const u=door.a?z-door.z:x-door.x, v=door.a?x-door.x:z-door.z
+   if(Math.abs(v)<.72&&Math.abs(u)<door.r-.255)return true
+  }
+  const id=zoneAt(x,z)
+  if(id==='lobby')return Math.abs(x)<1.88&&z< -9.15&&z> -32.65
+  if(id==='arrival')return z> -8.43&&(z>=-6.42||Math.abs(x)<.95)&&can.arrival(x,z)&&!planters.some(([a,b,r])=>(x-a)**2+(z-b)**2<(r+.275)**2)
+  if(id==='garden')return z< -33.36&&can.garden(x,z+45)
+  if(Math.abs(x)<2.85)return false
+  const p=property[id]
+  return can[id](id==='grand'?p.z-z:z-p.z,id==='grand'?x-p.x:p.x-x)
+ }
 }
+const entryPairs=Object.entries(doors)
+function passageClear(can,x,z,tx,tz){
+ const n=Math.ceil(Math.hypot(tx-x,tz-z)/.065)||1
+ for(let j=1;j<=n;j++)if(!can(x+(tx-x)*j/n,z+(tz-z)*j/n))return false
+ return true
+}
+// Search only on a destination request. Straighten the route with the same collision
+// checks used by keyboard and touch, so wayfinding never cuts through the furniture.
+function routeBetween(can,x,z,tx,tz){
+ if(!can(tx,tz))return []
+ const from=zoneAt(x,z),to=zoneAt(tx,tz)
+ if(from===to)return localRoute(can,x,z,tx,tz)
+ // Lead the walker through the middle of each doorway before turning.
+ const anchors=id=>{
+  if(id==='lobby')return []
+  const {x,z,a}=doors[id]
+  if(a)return [[Math.sign(x)*3.43,z],[Math.sign(x)*.52,z]]
+  const dir=id==='arrival'?1:-1
+  return [[0,z+dir*.91],[0,z-dir*1.92]]
+ }
+ const result=[]
+ for(const [u,v] of [...anchors(from),...anchors(to).reverse(),[tx,tz]]){
+  if(Math.hypot(u-x,v-z)<.012)continue
+  const leg=localRoute(can,x,z,u,v)
+  if(!leg.length)return []
+  result.push(...leg)
+  x=u;z=v
+ }
+ return result
+}
+function localRoute(can,x,z,tx,tz){
+ if(!can(tx,tz))return []
+ if(passageClear(can,x,z,tx,tz))return [[tx,tz]]
+ const stride=180,N=stride*345,scale=5
+ const index=(a,b)=>Math.round((b+58)*scale)*stride+Math.round((a+23)*scale)
+ const pos=i=>[i%stride/scale-23,Math.floor(i/stride)/scale-58]
+ const start=index(x,z),end=index(tx,tz)
+ const prev=new Int32Array(N),queue=new Int32Array(N)
+ let read=0,write=1
+ queue[0]=start;prev[start]=-1
+ while(read<write&&!prev[end]){
+  const i=queue[read++]
+  const [a,b]=i===start?[x,z]:pos(i)
+  for(const j of [i-1,i+1,i-stride,i+stride]){
+   if(prev[j])continue
+   const [u,v]=pos(j)
+   if(!can(u,v)){prev[j]=-2;continue}
+   if(!passageClear(can,a,b,u,v))continue
+   prev[j]=i;queue[write++]=j
+  }
+ }
+ if(prev[end]<=0)return []
+ const points=[[tx,tz]]
+ for(let i=end;i!==start;i=prev[i])points.push(pos(i))
+ const path=[]
+ for(let n=points.length-1;n>=0;){
+  let k=0
+  while(k<=n&&!passageClear(can,x,z,...points[k]))k++
+  if(k>n)return []
+  ;[x,z]=points[k]
+  path.push([x,z]);n=k-1
+ }
+ return path
+}
+function destination(id,settings){
+ if(id==='arrival')return [0,4.3]
+ if(id==='garden')return [0,-43.6]
+ if(id==='lobby')return [0,-18.45]
+ if(id==='grand')return [-10,-21]
+ if(id==='studio')return settings.studio==='classroom'?[7,-16]:[7,-12.97]
+ return [6.65,-25.95]
+}
+
 function createWalker(host,camera,T,request,events){
- const keys=new Set(), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const keys=new Set(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const ray=new T.Raycaster(),point=new T.Vector3(),plane=new T.Plane(new T.Vector3(0,1,0),0)
- let path,allowed,duration,x,z,yaw,pitch,elapsed=0,running=false,active=false
- let forward=0,side=0,dest=null,pace=0,bob=0
- const releaseKeys=()=>{keys.clear();forward=side=0;dest=null}
- const pose=()=>{[x,z,yaw,pitch]=walkPose(path,elapsed)}
- function play(enable){
-  if(enable&&elapsed>=duration){elapsed=0;pose()}
-  running=enable&&active
-  releaseKeys()
-  events.state(running,elapsed/duration)
-  request()
+ let active=false,x,z,yaw,pitch,place,can,settings,forward=0,side=0,pace=0,bob=0
+ let path=[],auto=false,steer=true,travel=''
+ const stop=()=>{
+  path=[]
+  if(travel){travel='';events.route('')}
+  auto=false
  }
- function manual(){
-  if(running)play(false)
-  dest=null
-  events.manual()
- }
+ function releaseKeys(){keys.clear();forward=side=0;stop()}
  function set(id,layout,model,inside){
   active=inside
-  allowed=constraints(id,layout,model.width/2,model.depth/2)
-  path=walkingPaths[layout==='classroom'?'classroom':id]
-  duration=path.at(-1)[0]
-  elapsed=bob=pace=0
-  pose()
-  play(false)
+  releaseKeys()
+  if(!inside)return
+  settings=model.settings
+  can=walkable(settings,model.planters)
+  place=id
+  ;[x,z,yaw,pitch]=entrancePose(id,layout)
+  bob=pace=0
+  request()
+ }
+ function navigate(id){
+  if(!active)return
+  releaseKeys()
+  let a=x,b=z
+  const targets=id==='all'?['studio','grand','room','garden']:[id]
+  for(const v of targets){
+   const [tx,tz]=destination(v,settings)
+   const nodes=routeBetween(can,a,b,tx,tz)
+   if(!nodes.length){stop();return}
+   path.push(...nodes)
+   a=tx;b=tz
+  }
+  auto=true;steer=true;travel=id;events.route(id);request()
  }
  function tick(dt){
   const oldX=x,oldZ=z
-  if(running){
-   elapsed=Math.min(duration,elapsed+dt)
-   pose()
-   events.progress(elapsed/duration)
-   if(elapsed>=duration){play(false);events.done()}
+  const k=code=>Number(keys.has(code))
+  yaw+=(k('ArrowRight')-k('ArrowLeft'))*dt*1.48
+  if(path.length){
+   const [tx,tz]=path[0],dx=tx-x,dz=tz-z,r=Math.hypot(dx,dz)
+   let speed=auto?1.92:2.45
+   if(auto&&steer&&r>.035){
+    const diff=Math.atan2(dx,-dz)-yaw, turn=Math.atan2(Math.sin(diff),Math.cos(diff))
+    yaw+=T.MathUtils.clamp(turn,-dt*2.32,dt*2.32)
+    pitch+=(-.095-pitch)*Math.min(dt*3.4,1)
+    speed*=.22+.78*Math.max(0,Math.cos(turn))
+   }
+   const f=Math.min(1,speed*dt/Math.max(.00001,r))
+   x+=dx*f;z+=dz*f
+   if(f===1){path.shift();if(!path.length)stop()}
   }else{
-   const k=code=>Number(keys.has(code))
-   yaw+=(k('ArrowRight')-k('ArrowLeft'))*dt*1.28
    const u=forward+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown'),v=side+k('KeyD')-k('KeyA')
-   let dx=u*Math.sin(yaw)+v*Math.cos(yaw),dz=-u*Math.cos(yaw)+v*Math.sin(yaw)
-   if(dest){dx=dest.x-x;dz=dest.z-z}
-   const len=Math.hypot(dx,dz)
-   if(len>.01){
-    const f=Math.min(1,dt*1.84/(dest?len:Math.max(1,len)))
-    const steps=Math.ceil(f*len/.07)||1
-    for(let n=0;n<steps;n++){
-     const nx=x+dx*f/steps,nz=z+dz*f/steps
-     if(allowed(nx,z))x=nx
-     if(allowed(x,nz))z=nz
-    }
-    if(dest&&Math.hypot(x-oldX,z-oldZ)<.0001)dest=null
-   }else dest=null
+   const f=dt*(k('ShiftLeft')||k('ShiftRight')?3.8:2.45)/Math.max(1,Math.hypot(u,v))
+   const dx=(u*Math.sin(yaw)+v*Math.cos(yaw))*f,dz=(-u*Math.cos(yaw)+v*Math.sin(yaw))*f
+   const steps=Math.ceil(Math.hypot(dx,dz)/.056)
+   for(let n=0;n<steps;n++){
+    if(can(x+dx/steps,z))x+=dx/steps
+    if(can(x,z+dz/steps))z+=dz/steps
+   }
   }
   const moved=Math.hypot(x-oldX,z-oldZ)
   pace+=moved*8.4
-  bob=reduced?0:T.MathUtils.lerp(bob,moved>.00002?.014:0,Math.min(1,dt*12))
-  camera.position.set(x,1.575+bob*Math.sin(pace)+(path===walkingPaths.arrival?T.MathUtils.smoothstep(-z,5.2,6.4)*.36:0),z)
+  bob=reduced?0:T.MathUtils.lerp(bob,moved>.00002?.011:0,Math.min(1,dt*12))
+  camera.position.set(x,1.575+groundLevel(z)+bob*Math.sin(pace),z)
   camera.rotation.set(pitch,-yaw,0,'YXZ')
-  return running||keys.size>0||!!dest||!!forward||!!side||bob>.0003
+  const next=zoneAt(x,z)
+  if(next!==place){place=next;events.place(place,settings[place])}
+  events.position(x,z,yaw)
+  return keys.size>0||path.length>0||!!forward||!!side||bob>.0003
  }
  function keydown(e){
-  if(!active||e.ctrlKey||e.metaKey||e.altKey||!['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))return
+  if(!active||e.ctrlKey||e.metaKey||e.altKey||!['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight'].includes(e.code))return
   if(e.target.tagName==='SELECT'&&e.code.startsWith('Arrow'))return
   e.preventDefault()
-  manual();keys.add(e.code);request()
+  stop();keys.add(e.code);request()
  }
  const keyup=e=>keys.delete(e.code)
  window.addEventListener('keydown',keydown)
  window.addEventListener('keyup',keyup)
  window.addEventListener('blur',releaseKeys)
- return {set,tick,play,releaseKeys,
-  pause(){active=false;play(false)},
+ return {set,tick,navigate,stop,releaseKeys,
+  pause(){active=false;releaseKeys()},
   activate(){active=true},
-  goTo(fraction){elapsed=duration*fraction;pose();request()},
-  turn(dx,dy){manual();yaw-=dx*.0048;pitch=T.MathUtils.clamp(pitch+dy*.0045,-1.23,1.19);request()},
-  stick(s,u){manual();side=s;forward=u;request()},
+  turn(dx,dy){
+   steer=false
+   yaw-=dx*.0048;pitch=T.MathUtils.clamp(pitch+dy*.0045,-1.23,1.19);request()
+  },
+  stick(s,u){if(s||u)stop();side=s;forward=u;request()},
   tap(e){
    const r=host.getBoundingClientRect()
    ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera)
+   plane.constant=-groundLevel(z)
    if(!ray.ray.intersectPlane(plane,point))return
-   manual()
    const dx=point.x-x,dz=point.z-z,len=Math.hypot(dx,dz)||1
-   dest={x:x+dx*Math.min(1,4/len),z:z+dz*Math.min(1,4/len)}
+   if(len>22)return
+   stop()
+   let dist=Math.min(14,len)
+   while(dist>.09&&!can(x+dx*dist/len,z+dz*dist/len))dist-=.08
+   if(dist>.09)path=routeBetween(can,x,z,x+dx*dist/len,z+dz*dist/len)
    request()
   },
   destroy(){

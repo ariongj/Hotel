@@ -70,12 +70,12 @@ function createFinishes(T,renderer,redraw){
   if(kind==='lacquer')return new T.MeshStandardMaterial({roughness:.14,metalness:.37,envMapIntensity:.95})
   const settings=library[kind], tex=settings?texture(kind):null
   const mat=new T.MeshStandardMaterial({roughness:settings?.[1]??.64,map:tex,bumpMap:tex,bumpScale:settings?.[2]??0})
-  const zone=id==='arrival'?0:id==='garden'?1:id==='grand'?2:id==='studio'?3:4
+  const zone=id==='arrival'?0:id==='garden'?1:id==='grand'?2:id==='studio'?3:id==='lobby'?5:4
   mat.customProgramCacheKey=()=>kind+'-'+zone
   mat.onBeforeCompile=shader=>{
    shader.vertexShader='varying vec3 vSite;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
     #include <uv_vertex>
-    vSite=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
+    vSite=(instanceMatrix*vec4(position,1.)).xyz;
     #ifdef USE_MAP
       vec3 n=abs(mat3(instanceMatrix)* (normal/max(vec3(.00001),vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz)))));
       vec2 coord=n.y>n.z&&n.y>n.x?vSite.xz:(n.x>n.z?vSite.zy:vSite.xy);
@@ -113,12 +113,20 @@ function createFinishes(T,renderer,redraw){
      float windowLight=exp(-shaft*shaft*.22)*exp(-.16*abs(p.z+5.2));
      outgoingLight*=.51+.16*heightFade;
      outgoingLight+=diffuseColor.rgb*windowLight*vec3(.83,.97,1.22);
+    #elif ${zone} == 5
+     vec2 cell=vec2(abs(p.x)-1.53,mod(p.z+1.66,3.)-1.5);
+     float bounce=exp(-dot(cell,cell)*.64);
+     float seam=abs(2.44-abs(p.x));
+     float edge=max(0.,min(p.y-.36,3.56-p.y));
+     outgoingLight*=.48+.22*smoothstep(0.,1.2,edge+seam);
+     warmth=.16+bounce*.6+.65*exp(-5.*seam-3.*edge);
+     outgoingLight+=diffuseColor.rgb*vec3(.62,.43,.24)*exp(-abs(p.x)*2.1)*exp(-abs(3.56-p.y)*3.);
     #else
      warmth=.66*exp(-.86*abs(p.x-2.5))*exp(-abs(p.z+3.2)*.44);
      outgoingLight*=.63+.24*heightFade;
     #endif
     outgoingLight+=warmth*diffuseColor.rgb*vec3(.9,.55,.19);
-    #if ${zone} >= 2
+    #if ${zone} >= 2 && ${zone} <= 4
      // Diffuse falloff at wall junctions and pools of light below the actual fixtures.
      const vec3 roomSize=vec3(${zone===2?'8.8,4.15,9.6':zone===3?'4.,3.1,5.5':'3.75,3.1,4.5'});
      vec3 edge=max(vec3(0.),vec3(roomSize.x-abs(p.x)-.07,min(roomSize.y-p.y-.05,p.y),roomSize.z-abs(p.z)-.07));

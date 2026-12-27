@@ -249,8 +249,8 @@ function inquiry(id='',draft={}){
 }
 
 function tour(initial,chosen,angle){
- const guided=initial==='all'
- if(guided){initial='arrival';angle='inside'}
+ const entireHotel=initial==='all'
+ if(entireHotel){initial='arrival';angle='inside'}
  const modes=[['inside','Eye'],['model','Box'],['plan','Layers3'],['photo','Image']]
  const toolbar=[['zoomIn','Plus'],['zoomOut','Minus'],['motion','Spin'],['reset','RotateCcw'],['fill','Expand']]
  show('tour',`<div class="tour-head">
@@ -269,14 +269,33 @@ function tour(initial,chosen,angle){
      <div class="walk-stick" role="group" aria-label="${t.movePad}" title="${t.movePad}">
       <svg viewBox="0 0 100 100" aria-hidden="true"><path d="m43 17 7-6 7 6M43 83l7 6 7-6M17 43l-6 7 6 7M83 43l6 7-6 7" fill="none" stroke="currentColor" stroke-width="2"/></svg><i></i>
      </div>
-     <div class="guide">
-      <button class="skip-stop" data-stop="-1" title="${t.prevRoom}" aria-label="${t.prevRoom}">${ic('ArrowLeft',18)}</button>
-      <button class="play-tour" data-guide></button>
-      <button class="skip-stop" data-stop="1" title="${t.nextRoom}" aria-label="${t.nextRoom}">${ic('ArrowRight',18)}</button>
-      <div class="route" aria-label="${t.guidedLabel}">${itinerary.map((v,i)=>`<button data-place="${i}" title="${t[v]}" aria-label="${t[v]}"><i></i></button>`).join('')}</div>
+     <div class="wayfinding">
+      <div id="walk-map" hidden>
+       <div class="drawing">
+        <svg viewBox="-23 -59 38 70" aria-hidden="true">
+         <g stroke="#eed3a1" stroke-width=".34" fill="#ffffff15">
+          <rect x="-10" y="-8.8" width="20" height="17.8" rx=".5"/>
+          <rect x="-2.5" y="-33" width="5" height="24.2"/>
+          <rect x="-21.7" y="-29.8" width="19.2" height="17.6"/>
+          <rect x="2.5" y="-20" width="11" height="8"/>
+          <rect x="2.5" y="-30.41" width="9" height="7.5"/>
+          <rect x="-11" y="-57" width="22" height="24"/>
+         </g>
+         <path fill="#7298a4" d="M-10.8 -39h9.5v5.8h-9.5zm12.1 0h9.5v5.8H1.3z"/>
+         <path stroke="#c8b88e" stroke-width=".32" stroke-dasharray=".6 .8" fill="none" d="M0 7v-52M0 -16h8M0 -26h7M0 -21h-12"/>
+         <g fill="#ffe8bd" font-size="3.1" text-anchor="middle">${itinerary.map((id,i)=>{const p=property[id];return '<text x="'+(id==='lobby'?-6:p.x)+'" y="'+(id==='lobby'?-9.6:p.z+1)+'">'+pad(i+1)+'</text>'}).join('')}</g>
+         <g data-marker><circle r="2.05" fill="#fff8e5"/><path d="M0 -3.9 1.6 .95 0 .14 -1.6 .95Z" fill="#c57936" stroke="#fff8e5" stroke-width=".32"/></g>
+        </svg>
+       </div>
+       <div class="waypoints"><strong>${t.walkTo}</strong>
+        ${itinerary.map((v,i)=>`<button data-walk="${v}"><small>${pad(i+1)}</small>${t[v]}</button>`).join('')}
+       </div>
+       <button data-walk="all">${ic('Play',15)}${t.allStops}</button>
+      </div>
+      <button data-map aria-controls="walk-map" aria-expanded="false">${ic('MapPin',18)}${t.map}</button>
+      <button data-end hidden>${ic('X',15)}${t.endRoute}</button>
      </div>
     </div>
-    <div class="between" aria-hidden="true"><small></small><strong></strong></div>
     <p class="hint"></p>
    </div>
    <aside>
@@ -288,60 +307,26 @@ function tour(initial,chosen,angle){
  let id=initial, mode=['plan','inside','model'].includes(angle)?angle:'inside', layout=layouts[id].includes(chosen)?chosen:layouts[id][0], renderer=null, inactive=false, failed=false
  const viewport=$('.viewport'), wait=$('.wait'), hint=$('.hint'), image=$('.tour-image')
  const spin=$('[data-camera="motion"]')
- let playing=false, progressed=0, moved=false, travelID=0, pending=guided
- const guide=$('[data-guide]'),stick=$('.walk-stick'),veil=$('.between')
- function playback(){
-  const label=playing?t.pauseWalk:progressed>=1?t.again:progressed>0&&!moved?t.resumeWalk:t.startWalk
-  guide.innerHTML=ic(playing?'Pause':'Play',17)+'<span>'+label+'</span>'
-  guide.setAttribute('aria-pressed',String(playing))
-  guide.disabled=!renderer
- }
- function progress(value){
-  progressed=value
-  const n=itinerary.indexOf(id)
-  modal.querySelectorAll('[data-place]').forEach((el,i)=>{
-   el.style.setProperty('--played',i<n?1:i===n?value:0)
-   el.classList.toggle('here',n===i)
-  })
+ const stick=$('.walk-stick'),map=$('#walk-map'),mapButton=$('[data-map]'),end=$('[data-end]'),marker=$('[data-marker]')
+ const choices=Object.fromEntries(itinerary.map(id=>[id,layouts[id][0]]))
+ choices[id]=layout
+ function openMap(open){
+  map.hidden=!open
+  mapButton.setAttribute('aria-expanded',String(open))
  }
  const events={
-  state(active,ratio){playing=active;progress(ratio);playback()},
-  progress,
-  manual(){
-   if(!moved){moved=true;playback()}
+  place(next,selected){
+   id=next
+   layout=selected
+   $('#select-space').value=id
+   detail(false)
   },
-  done(){
-   const next=itinerary.indexOf(id)+1
-   if(next<itinerary.length)changeStop(next,true)
-  }
- }
- function stopTravel(){
-  travelID++
-  pending=false
-  veil.classList.remove('covering')
-  if(playing)renderer?.walker.play(false)
+  position(x,z,yaw){
+   marker.setAttribute('transform','translate('+x+' '+z+') rotate('+yaw*180/Math.PI+')')
+  },
+  route(target){end.hidden=!target}
  }
  const delay=ms=>new Promise(res=>setTimeout(res,ms))
- async function changeStop(idx,autoplay){
-  stopTravel()
-  const token=travelID
-  const next=(idx+itinerary.length)%itinerary.length
-  const target=itinerary[next]
-  veil.querySelector('small').textContent=t.chapter+' '+pad(next+1)+' / '+pad(itinerary.length)
-  veil.querySelector('strong').textContent=t[target]
-  veil.classList.add('covering')
-  await delay(270)
-  if(inactive||token!==travelID)return
-  id=target;layout=layouts[id][0];mode='inside';moved=false
-  $('#select-space').value=id
-  renderer?.hide()
-  detail()
-  if(renderer)await Promise.race([renderer.loaded(),delay(2400)])
-  await delay(460)
-  if(inactive||token!==travelID)return
-  veil.classList.remove('covering')
-  if(autoplay)renderer?.walker.play(true)
- }
  function stickPosition(e){
   if(!stick.hasPointerCapture(e.pointerId))return
   const box=stick.getBoundingClientRect(),r=box.width*.35
@@ -356,7 +341,7 @@ function tour(initial,chosen,angle){
   stick.querySelector('i').style.transform=''
   renderer?.walker.stick(0,0)
  }
- const onVisibility=()=>{if(document.hidden){renderer?.walker.releaseKeys();stopTravel()}}
+ const onVisibility=()=>{if(document.hidden)renderer?.walker.releaseKeys()}
  document.addEventListener('visibilitychange',onVisibility)
  const syncSpin=()=>{
   spin.setAttribute('aria-pressed',String(!!renderer?.isSpinning()))
@@ -366,12 +351,14 @@ function tour(initial,chosen,angle){
  viewport.addEventListener('pointerdown',syncSpin)
  viewport.addEventListener('keydown',syncSpin)
  const view=()=>{
+  if(id==='lobby')mode='inside'
   if(mode==='photo'&&!highlights[id])mode='model'
   if(failed&&mode!=='photo')mode='plan'
   if((mode==='photo'||mode==='plan')&&renderer?.isSpinning())renderer.action('spin')
   modal.querySelectorAll('[data-mode]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.mode===mode)))
   const photographic=mode==='photo'
   $('[data-mode="photo"]').hidden=!highlights[id]
+  if(!failed)for(const name of ['model','plan'])$('[data-mode="'+name+'"]').hidden=id==='lobby'
   spin.hidden=mode==='plan'
   $('.share').hidden=photographic||location.protocol==='file:'
   viewport.hidden=photographic||failed
@@ -398,7 +385,7 @@ function tour(initial,chosen,angle){
   wait.hidden=photographic||failed||!!renderer
   hint.textContent=photographic?t.livePhoto:failed?t.unavailable:mode==='inside'?(matchMedia('(pointer:coarse), (max-width:700px)').matches?t.touchWalk:t.look):mode==='plan'?t.plan:t.hint
   if(renderer&&!photographic&&!failed){
-   renderer.set(id, layout==='ceremony'?'theatre':layout, mode)
+   renderer.set(id,layout,mode)
    if(!renderer.ready){
     wait.hidden=false
     Promise.race([renderer.loaded(),delay(3000)]).then(()=>{
@@ -410,42 +397,41 @@ function tour(initial,chosen,angle){
   }
   syncSpin()
  }
- const detail=()=>{
-  $('.details').innerHTML=`<span class="eyebrow">${id==='room'||id==='arrival'?t.hotel:t.eventsLabel}</span><h2>${t[id]}</h2><p>${t[id==='room'?'roomTour':id+'Text']}</p>`
+ const detail=(render=true)=>{
+  const common=id==='arrival'||id==='lobby'
+  modal.querySelectorAll('[data-walk]').forEach(b=>b.classList.toggle('current-zone',b.dataset.walk===id))
+  $('.details').innerHTML=`<span class="eyebrow">${id==='room'||common?t.hotel:t.eventsLabel}</span><h2>${t[id]}</h2><p>${t[id==='room'?'roomTour':id+'Text']}</p>`
   $('.layout').innerHTML=(layouts[id].length<2?'':`<h4>${t.layout}</h4><div>${layouts[id].map(key=>`<button data-layout="${key}" aria-pressed="${layout===key}">${t[key]}</button>`).join('')}</div>`)
   const enquire=$('.tour-bottom [data-inquire]')
-  enquire.dataset.inquire=id==='arrival'?'':id
+  enquire.dataset.inquire=common?'':id
   enquire.dataset.preference=layout
-  enquire.innerHTML=(id==='arrival'?t.arrivalEnquiry:id==='room'?t.roomEnquire:t.enquireLayout)+ic('ArrowUpRight')
-  view()
+  enquire.innerHTML=(common?t.arrivalEnquiry:id==='room'?t.roomEnquire:t.enquireLayout)+ic('ArrowUpRight')
+  if(render)view()
+  else{
+   for(const name of ['model','plan'])$('[data-mode="'+name+'"]').hidden=id==='lobby'
+   $('[data-mode="photo"]').hidden=!highlights[id]
+  }
  }
  $('#select-space').onchange=e=>{
-  stopTravel();moved=false
   id=e.target.value
-  layout=layouts[id][0]
+  layout=choices[id]
+  openMap(false)
   detail()
+  if(mode==='inside')viewport.querySelector('canvas')?.focus({preventScroll:true})
  }
  modal.onclick=e=>{
   const btn=e.target.closest('button')
-  if(!btn)return
-  if('stop' in btn.dataset||'place' in btn.dataset){
-   const idx='stop' in btn.dataset?itinerary.indexOf(id)+Number(btn.dataset.stop):Number(btn.dataset.place)
-   changeStop(idx,playing);return
-  }
-  if('guide' in btn.dataset){
-   pending=false
-   if(playing){stopTravel();return}
-   if(progressed>=1&&id==='room'){changeStop(0,true);return}
-   if(moved){renderer.action('reset');moved=false}
-   renderer.walker.play(true)
+  if(!btn){if(!map.contains(e.target))openMap(false);return}
+  if('map' in btn.dataset){openMap(map.hidden);return}
+  openMap(false)
+  if('walk' in btn.dataset){
+   renderer.walker.navigate(btn.dataset.walk)
+   viewport.querySelector('canvas')?.focus({preventScroll:true})
    return
   }
-  if(btn.dataset.layout||btn.dataset.mode){
-   stopTravel()
-   if(btn.dataset.layout||!['inside','photo'].includes(btn.dataset.mode))moved=false
-  }
+  if('end' in btn.dataset){renderer.walker.stop();return}
   if(btn.dataset.layout){
-   layout=btn.dataset.layout
+   layout=choices[id]=btn.dataset.layout
    if(mode==='photo')mode='inside'
    detail()
    modal.querySelector('[data-layout="'+layout+'"]').focus({preventScroll:true})
@@ -472,7 +458,6 @@ function tour(initial,chosen,angle){
  }
  release=()=>{
   inactive=true
-  travelID++
   document.removeEventListener('visibilitychange',onVisibility)
   renderer?.destroy()
   modal.onclick=null
@@ -483,16 +468,8 @@ function tour(initial,chosen,angle){
   if(inactive)return
   renderer=createViewer(viewport,t.scene,THREE,RoundedBoxGeometry,Reflector,events)
   view()
-  if(pending&&new URLSearchParams(location.search).get('tour')==='all'){
+  if(entireHotel&&new URLSearchParams(location.search).get('tour')==='all'){
    $('[data-camera="fill"]').click()
-  }
-  if(pending){
-   Promise.race([renderer.loaded(),delay(3000)]).then(()=>{
-    if(!inactive&&pending&&mode==='inside'&&!moved){
-     pending=false
-     renderer.walker.play(true)
-    }
-   })
   }
  }).catch(error=>{
   if(inactive)return
