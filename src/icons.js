@@ -29,3 +29,11 @@ const symbols = {
 function ic(name,size=18){
  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.55" aria-hidden="true">'+symbols[name]+'</svg>'
 }
+Object.assign(symbols,{
+ 'Play':'<path d="M6 3 21 12 6 21Z" fill="currentColor" stroke="none"/>',
+ 'Pause':'<path d="M8 5v14M16 5v14" stroke-width="3"/>',
+ 'Link':'<path d="m9 15 6-6M6 11l-1.5 1.5a5 5 0 0 0 7 7L14 17M10 7l2.5-2.5a5 5 0 0 1 7 7L18 13"/>',
+ 'Spin':'<path d="M7 11 3 8l3-4M3 8c13-5 24 4 15 8M17 13l4 3-3 4M21 16C8 21-3 12 6 8"/><circle cx="12" cy="12" r="2"/>',
+ 'Shrink':'<path d="M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6"/>',
+ 'Calendar':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18"/>'
+})

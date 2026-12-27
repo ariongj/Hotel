@@ -4,19 +4,32 @@ const directions = 'https://www.google.com/maps/search/?api=1&query=Global+Event
 const phones = ['+383 44 817 817', '+383 49 455 865']
 const venues = ['garden', 'grand', 'studio']
 const spaces = [...venues, 'room']
-const slides = ['hotel', ...spaces]
+const slides = ["garden","post1","post4","pool","suite","meeting"]
+const slideTours = ["garden","grand","grand","garden","room","studio"]
+const highlights = {"garden":"pool","grand":"post4","studio":"meeting","room":"bed"}
+const hotelPhotos = ["pillow","suite","bath","bed","facade","lounge"]
 const layouts = {
   garden: ['banquet', 'ceremony'],
-  grand: ['theatre', 'banquet'],
+  grand: ['banquet', 'theatre'],
   studio: ['boardroom', 'classroom'],
   room: ['default']
 }
 const gallery = [
- ['salon','DharD_VvI3S','Private dinner','Darkë private'],
- ['grand','DecK5OwgnMV','Celebrations','Festa'],
- ['hotel','DfAUM5tRdND','Hotel entrance','Hyrja e hotelit'],
- ['studio','DhOHLs3PRuM','A gathering space','Takime'],
- ['garden','','Garden reception','Pritje në kopsht']
+ ["garden","reel","The garden at golden hour","Kopshti në perëndim"],
+ ["post1","DhOHLs3PRuM","A candlelit dinner","Darkë nën dritën e qirinjve"],
+ ["post4","De4Vv6vAv_w","The banquet setting","Salla e banketit"],
+ ["pool","fb:122160848432992564","The aisle over the water","Shtegu mbi ujë"],
+ ["suite","fb:122158609640992564","Entering the guest room","Hyrja në dhomë"],
+ ["meeting","fb:122155527092992564","The U-shaped meeting table","Tavolina e takimeve në formë U"],
+ ["pillow","fb:122160302522992564","The bedside","Pranë krevatit"],
+ ["bath","fb:122158421138992564","The glass-enclosed bathroom","Banja e ndarë me xham"],
+ ["courtyard","fb:122160848744992564","Dinner in the courtyard","Darkë në oborr"],
+ ["post0","DharD_VvI3S","A private reception","Pritje private"],
+ ["facade","fb:122158916732992564","The hotel garden","Kopshti i hotelit"],
+ ["post3","DfAUM5tRdND","The garden entrance","Hyrja në kopsht"],
+ ["bed","fb:122157285932992564","The guest room","Dhoma e hotelit"],
+ ["lounge","fb:122157076556992564","The sitting area","Këndi i pushimit"],
+ ["post5","DecK5OwgnMV","The event hall","Salla e eventeve"]
 ]
 
 const languages = {
@@ -26,10 +39,10 @@ const languages = {
   enquire:'Enquire now', discover:'Discover spaces', explore:'Explore in 3D', exterior:'Hotel exterior', concept:'Concept view',
   heroLabel:'Global Hotel and Events in Prishtina', heroAlt:'A view of the hotel entrance and garden at sunset',
   eventsLabel:'Global Events', eventHeading:'Our event <em>spaces</em>', grid:'Grid', list:'List',
-  hotel:'Global Hotel', stayHeading:'Stay at <em>Global</em>', roomText:'Stay close to the celebration or settle in after a day of meetings. Explore a sample guest room, then ask our team about rooms and rates for your dates.',
+  hotel:'Global Hotel', stayHeading:'Stay at <em>Global</em>', roomText:'Step inside a guest room with a walnut writing desk, a soft upholstered headboard and a glass-enclosed bathroom. Ask about rooms for your stay or for guests joining your celebration.',
   roomEnquire:'Enquire about a stay', guestroom:'Guest room',
-  journal:'The gallery', galleryHeading:'A closer <em>look</em>', post:'View hotel photos', galleryLink:'Follow on Instagram',
-  galleryCopy:'These images and 3D layouts are illustrations. See the hotel’s own photos on Instagram.',
+  journal:'The gallery', galleryHeading:'A closer <em>look</em>', post:'View original post', galleryLink:'Follow on Instagram',
+  galleryCopy:'Photography by Global Hotel & Events. Select a photograph to see the original post.',
   contactHeading:'Plan your <em>visit</em>', contactCopy:'Call us to arrange a visit, discuss an event or check room availability.',
   directions:'Get directions', call:'Call', back:'Back to top', contactTitle:'Get in <em>touch</em>', reach:'Contact the hotel',
   intro:'Tell us what you have in mind. Our team will confirm availability and pricing directly with you.',
@@ -42,14 +55,14 @@ const languages = {
   studioText:'Gather around one table for a team meeting or try rows of desks for a training session.',
   grandText:'Compare a presentation layout with round tables set for a small wedding or private celebration.',
   gardenText:'Picture the garden with tables set for dinner or an open aisle between rows of chairs for a ceremony.',
-  gardenAlt:'Garden reception tables with floral arrangements and evening lights',
+  gardenAlt:'Wedding tables in the courtyard under steel trusses and strings of lights',
   grandAlt:'Round tables with black linens and grey upholstered chairs between illuminated columns',
-  studioAlt:'A conference table in a light meeting room with a wood-panelled wall',
+  studioAlt:'A long white table and slatted walnut wall at a private event',
   roomAlt:'A guest room concept with a double bed, soft lighting and natural wood',
   roomTour:'A sample bedroom arrangement. Please contact us to confirm the room type and furnishings for your stay.',
   gardenTour:'The garden layout and decoration are illustrative. Ask us about outdoor arrangements for your date.',
   banquet:'Banquet', ceremony:'Ceremony', theatre:'Theatre', boardroom:'Boardroom', classroom:'Classroom',
-  layout:'Seating layout', tour:'3D tour', view:'View in 3D', choose:'Select a space', model:'3D model', inside:'Inside', photo:'Image', plan:'Top view', look:'Drag to look around', hint:'Drag to rotate · Scroll or pinch to zoom',
+  layout:'Seating layout', tour:'3D tour', view:'View in 3D', choose:'Select a space', model:'3D model', inside:'Inside', photo:'Photo', plan:'Top view', look:'Drag to look around', hint:'Drag to rotate · Scroll or pinch to zoom',
   reset:'Reset view', zoomIn:'Zoom in', zoomOut:'Zoom out', rotate:'Rotate view', modelNote:'Concept model · Dimensions and seating are approximate.',
   loading:'Preparing the room…', unavailable:'3D needs internet and WebGL. Compare seating plans here.', scene:'Interactive architectural model. Use arrow keys to rotate, plus and minus to zoom, or 0 to reset.', 
   renderNote:'Concept image', chooseDate:'Choose today or a future date.'
@@ -60,10 +73,10 @@ const languages = {
   enquire:'Na kontaktoni', discover:'Shih hapësirat', explore:'Eksploro në 3D', exterior:'Hyrja e hotelit', concept:'Vizualizim',
   heroLabel:'Global Hotel dhe Events në Prishtinë', heroAlt:'Pamje e hyrjes dhe kopshtit të hotelit në perëndim të diellit',
   eventsLabel:'Global Events', eventHeading:'Hapësirat <em>tona</em>', grid:'Rrjetë', list:'Listë',
-  hotel:'Global Hotel', stayHeading:'Qëndro në <em>Global</em>', roomText:'Qëndro pranë festës ose pusho pas një dite me takime. Eksploro një dhomë shembull dhe pyet ekipin tonë për dhomat e lira dhe çmimet për datat e tua.',
+  hotel:'Global Hotel', stayHeading:'Qëndro në <em>Global</em>', roomText:'Eksploro një dhomë me tryezë pune prej arre, krevat me mbështetëse të butë dhe banjë të ndarë me xham. Pyet për qëndrimin tënd ose për dhomat për mysafirët e festës.',
   roomEnquire:'Pyet për qëndrim', guestroom:'Dhomë hoteli',
-  journal:'Galeria', galleryHeading:'Nga <em>afër</em>', post:'Fotografitë e hotelit', galleryLink:'Na ndiq në Instagram',
-  galleryCopy:'Pamjet dhe modelet 3D janë ilustruese. Fotografitë e hotelit i gjeni në Instagram.',
+  journal:'Galeria', galleryHeading:'Nga <em>afër</em>', post:'Shih postimin origjinal', galleryLink:'Na ndiq në Instagram',
+  galleryCopy:'Fotografitë nga Global Hotel & Events. Zgjidh një fotografi për të parë postimin origjinal.',
   contactHeading:'Planifiko <em>vizitën</em>', contactCopy:'Na telefono për të planifikuar një vizitë, për të diskutuar një event ose për të pyetur për dhomat e lira.',
   directions:'Udhëzimet', call:'Telefono', back:'Kthehu lart', contactTitle:'Na <em>kontaktoni</em>', reach:'Kontakto hotelin',
   intro:'Na trego çfarë po planifikon. Ekipi ynë do të konfirmojë datat e lira dhe çmimet drejtpërdrejt me ty.',
@@ -76,14 +89,50 @@ const languages = {
   studioText:'Mblidh ekipin rreth një tavoline për takime ose provo rreshta me tavolina për trajnime.',
   grandText:'Krahaso renditjen për prezantime me tavolinat e rrumbullakëta për një dasmë të vogël ose festë private.',
   gardenText:'Përfytyro kopshtin me tavolina për darkë ose me një korridor mes rreshtave të karrigeve për një ceremoni.',
-  gardenAlt:'Tavolina në kopsht me lule dhe ndriçim në mbrëmje', grandAlt:'Tavolina të rrumbullakëta me mbulesa të zeza dhe karrige gri mes shtyllave me ndriçim',
-  studioAlt:'Tavolinë në një sallë të ndriçuar me panele druri', roomAlt:'Vizualizim i dhomës së hotelit me krevat dopio, ndriçim të butë dhe dru natyral',
+  gardenAlt:'Tavolinat e dasmës në oborr nën dritat e varura', grandAlt:'Tavolina të rrumbullakëta me mbulesa të zeza dhe karrige gri mes shtyllave me ndriçim',
+  studioAlt:'Tavolinë e gjatë në një sallë me panele druri', roomAlt:'Vizualizim i dhomës së hotelit me krevat dopio, ndriçim të butë dhe dru natyral',
   roomTour:'Shembull i një dhome hoteli. Na kontakto për të konfirmuar llojin e dhomës dhe pajisjet për qëndrimin tënd.',
   gardenTour:'Planimetria dhe dekorimi i kopshtit janë ilustrues. Pyet për organizimin në natyrë në datën tënde.',
   banquet:'Banket', ceremony:'Ceremoni', theatre:'Teatër', boardroom:'Mbledhje', classroom:'Trajnim',
-  layout:'Renditja e ulëseve', tour:'Vizitë 3D', view:'Shih në 3D', choose:'Zgjidh hapësirën', model:'Modeli 3D', inside:'Brenda', photo:'Imazh', plan:'Nga lart', look:'Tërhiq për të parë përreth', hint:'Tërhiq për ta rrotulluar · Zmadho me dy gishta ose me maus',
+  layout:'Renditja e ulëseve', tour:'Vizitë 3D', view:'Shih në 3D', choose:'Zgjidh hapësirën', model:'Modeli 3D', inside:'Brenda', photo:'Foto', plan:'Nga lart', look:'Tërhiq për të parë përreth', hint:'Tërhiq për ta rrotulluar · Zmadho me dy gishta ose me maus',
   reset:'Rikthe pamjen', zoomIn:'Zmadho', zoomOut:'Zvogëlo', rotate:'Rrotullo pamjen', modelNote:'Model ilustrues · Përmasat dhe vendet janë të përafërta.',
   loading:'Duke përgatitur hapësirën…', unavailable:'Për pamjen 3D duhen interneti dhe WebGL. Krahaso planet këtu.', scene:'Model arkitektonik. Përdor shigjetat për ta rrotulluar, plus dhe minus për zmadhim dhe 0 për ta rikthyer.',
   renderNote:'Vizualizim', chooseDate:'Zgjidh datën e sotme ose një datë në të ardhmen.'
  }
 }
+
+Object.assign(languages.en,{
+ motto:'Your moments. Our elegance.', tourRing:'EXPLORE IN 3D', planVisit:'Plan your event',
+ tourCaption:'Virtual tour', gallerySource:'From Instagram', sit:'Seating preference', guided:'Look around', auto:'Play slideshow', stop:'Pause slideshow',
+ book:'Enquire now', occasion:'Occasion', activities:['Wedding','Private celebration','Conference','Workshop','Meeting','Other'],
+ note:'Additional requests', noteExample:'Room needs, preferred time or a special request…',
+ roomLabel:'Guest room · Concept model', link:'Copy link to this view', linkCopied:'Link copied', fill:'Full view', shrink:'Exit full view',
+ stayView:'Sample layout', compare:'Compare spaces', eventCopy:'Select a venue to try its seating arrangements in 3D.',
+ livePhoto:'Hotel photograph', atGlobal:'At Global', enquireLayout:'Ask about this layout',
+ gardenImage:'The event garden', indoorImage:'Private event setting', choosePhoto:'View photograph',
+ layoutsHint:'Try a layout', press:'Visit the original post', resetMotion:'Stop rotating', motion:'Auto-rotate',
+ planLabel:'Create an enquiry', gettingHere:'Find us in Prishtina', openMap:'Open in Google Maps',
+ sources:'Global Hotel & Events on Instagram', directCall:'Call the hotel'
+})
+Object.assign(languages.sq,{
+ motto:'Momentet tuaja. Eleganca jonë.', tourRing:'EKSPLORO NË 3D', planVisit:'Planifiko eventin',
+ tourCaption:'Tur virtual', gallerySource:'Nga Instagrami', sit:'Renditja e preferuar', guided:'Shiko përreth', auto:'Luaj prezantimin', stop:'Ndalo prezantimin',
+ book:'Na kontaktoni', occasion:'Lloji i eventit', activities:['Dasmë','Festë private','Konferencë','Punëtori','Takim','Tjetër'],
+ note:'Kërkesa të tjera', noteExample:'Dhoma për mysafirët, orari ose një kërkesë e veçantë…',
+ roomLabel:'Dhomë hoteli · Model ilustrues', link:'Kopjo lidhjen e pamjes', linkCopied:'Lidhja u kopjua', fill:'Pamje e plotë', shrink:'Mbyll pamjen e plotë',
+ stayView:'Model ilustrues', compare:'Krahaso hapësirat', eventCopy:'Zgjidh një hapësirë për të provuar renditjen e ulëseve në 3D.',
+ livePhoto:'Foto nga hoteli', atGlobal:'Në Global', enquireLayout:'Pyet për këtë renditje',
+ gardenImage:'Kopshti i eventeve', indoorImage:'Pritje private', choosePhoto:'Shih fotografinë',
+ layoutsHint:'Provo renditjen', press:'Shih postimin origjinal', resetMotion:'Ndalo rrotullimin', motion:'Rrotullim automatik',
+ planLabel:'Përgatit kërkesën', gettingHere:'Na gjeni në Prishtinë', openMap:'Hap në Google Maps',
+ sources:'Global Hotel & Events në Instagram', directCall:'Telefono hotelin'
+})
+
+const reel='https://www.facebook.com/reel/1758114325830566'
+Object.assign(languages.en,{film:'Watch the film on Facebook',seal:'WATCH THE FILM  ✦  GLOBAL EVENTS  ✦  ',find:'Find us',boardroom:'U-shaped',studioText:'Try a U-shaped table for discussion, or rows of desks for training sessions.',gardenText:'Follow the aisle across the water and choose between dinner tables and seats for a ceremony.'})
+Object.assign(languages.sq,{film:'Shih videon në Facebook',seal:'SHIH VIDEON  ✦  GLOBAL EVENTS  ✦  ',find:'Na gjeni',boardroom:'Në formë U',studioText:'Eksploro tavolinat në formë U për diskutime ose rreshtat për trajnime.',gardenText:'Ndiq shtegun mbi ujë dhe zgjidh tavolinat për darkë ose ulëset për ceremoni.'})
+
+Object.assign(languages.en,{allFilter:'All photos',eventsFilter:'Events',stayFilter:'Hotel',roomImg:'A double bed, white pillows, bedside lamps and a channelled headboard',meetingImg:'U-shaped oak tables with black chairs edged in gold',poolImg:'A candlelit mirrored aisle over the garden pool'})
+Object.assign(languages.sq,{allFilter:'Të gjitha',eventsFilter:'Eventet',stayFilter:'Hoteli',roomImg:'Krevat dopio me jastëkë të bardhë dhe ndriçim të ngrohtë',meetingImg:'Tavolina lisi në formë U dhe karrige të zeza me skaje të arta',poolImg:'Shtegu me qirinj mbi pishinën e kopshtit'})
+
+for(const t of Object.values(languages)){ t.roomAlt=t.roomImg; t.studioAlt=t.meetingImg; if(highlights.garden==='pool')t.gardenAlt=t.poolImg }
