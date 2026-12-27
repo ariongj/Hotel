@@ -58,7 +58,7 @@ function page(){
       <h1>Global Hotel<br><em>&amp; Events</em></h1>
       <p class="motto">${t.motto}</p>
       <div class="hero-links">
-       <button class="btn ivory" data-tour="${slideTours[index]}">${ic('Box',21)} ${t.explore}</button>
+       <button class="btn ivory" data-tour="all">${ic('Play',20)} ${t.fullTour}</button>
        <button data-inquire="" class="gold-link">${ic('Calendar',18)} ${t.planVisit}</button>
       </div>
      </div>
@@ -124,7 +124,7 @@ function moveSlide(step){
  $('.current').textContent=pad(index+1)
  $('.photo-credit span').textContent=gallery[index][lang==='en'?2:3]
  $('.scenes').dataset.image=index
- $('.hero-links button').dataset.tour=slideTours[index]
+
 }
 function menus(which=''){
  $('header').classList.toggle('open',which==='menu')
@@ -249,11 +249,13 @@ function inquiry(id='',draft={}){
 }
 
 function tour(initial,chosen,angle){
- const modes=[['model','Box'],['plan','Layers3'],['inside','Eye'],['photo','Image']]
+ const guided=initial==='all'
+ if(guided){initial='arrival';angle='inside'}
+ const modes=[['inside','Eye'],['model','Box'],['plan','Layers3'],['photo','Image']]
  const toolbar=[['zoomIn','Plus'],['zoomOut','Minus'],['motion','Spin'],['reset','RotateCcw'],['fill','Expand']]
  show('tour',`<div class="tour-head">
    <div>${ic('Box',22)} <span>${t.tour}</span></div>
-   <select aria-label="${t.choose}" id="select-space">${spaces.map(id=>`<option value="${id}" ${id===initial?'selected':''}>${t[id]}</option>`).join('')}</select>
+   <select aria-label="${t.choose}" id="select-space">${itinerary.map(id=>`<option value="${id}" ${id===initial?'selected':''}>${t[id]}</option>`).join('')}</select>
    ${xbutton()}
   </div>
   <div class="tour-body">
@@ -263,17 +265,99 @@ function tour(initial,chosen,angle){
     <img class="tour-image" hidden alt="">
     <div class="view-modes">${modes.map(([mode,icon])=>`<button data-mode="${mode}" title="${t[mode]}" aria-label="${t[mode]}">${ic(icon)}<span>${t[mode]}</span></button>`).join('')}</div>
     <div class="toolbar">${toolbar.map(([fn,icon])=>`<button data-camera="${fn}" title="${t[fn]}" aria-label="${t[fn]}">${ic(icon)}</button>`).join('')}</div>
+    <div class="walk-tools" hidden>
+     <div class="walk-stick" role="group" aria-label="${t.movePad}" title="${t.movePad}">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="m43 17 7-6 7 6M43 83l7 6 7-6M17 43l-6 7 6 7M83 43l6 7-6 7" fill="none" stroke="currentColor" stroke-width="2"/></svg><i></i>
+     </div>
+     <div class="guide">
+      <button class="skip-stop" data-stop="-1" title="${t.prevRoom}" aria-label="${t.prevRoom}">${ic('ArrowLeft',18)}</button>
+      <button class="play-tour" data-guide></button>
+      <button class="skip-stop" data-stop="1" title="${t.nextRoom}" aria-label="${t.nextRoom}">${ic('ArrowRight',18)}</button>
+      <div class="route" aria-label="${t.guidedLabel}">${itinerary.map((v,i)=>`<button data-place="${i}" title="${t[v]}" aria-label="${t[v]}"><i></i></button>`).join('')}</div>
+     </div>
+    </div>
+    <div class="between" aria-hidden="true"><small></small><strong></strong></div>
     <p class="hint"></p>
    </div>
    <aside>
     <div class="details" aria-live="polite"></div>
     <div class="layout"></div>
-    <div class="tour-bottom"><button class="text-link share" data-share>${ic('Link',16)} ${t.link}</button><button class="btn" data-inquire="${initial}">${t.enquire} ${ic('ArrowUpRight')}</button><small>${t.modelNote}</small></div>
+    <div class="tour-bottom"><button class="text-link share" data-share>${ic('Link',16)} ${t.link}</button><button class="btn" data-inquire="${initial}">${t.enquire} ${ic('ArrowUpRight')}</button><small>${t.walkingNote}</small></div>
    </aside>
   </div>`,t.tour)
- let id=initial, mode=['plan','inside','model'].includes(angle)?angle:'model', layout=layouts[id].includes(chosen)?chosen:layouts[id][0], renderer=null, inactive=false, failed=false
+ let id=initial, mode=['plan','inside','model'].includes(angle)?angle:'inside', layout=layouts[id].includes(chosen)?chosen:layouts[id][0], renderer=null, inactive=false, failed=false
  const viewport=$('.viewport'), wait=$('.wait'), hint=$('.hint'), image=$('.tour-image')
  const spin=$('[data-camera="motion"]')
+ let playing=false, progressed=0, moved=false, travelID=0, pending=guided
+ const guide=$('[data-guide]'),stick=$('.walk-stick'),veil=$('.between')
+ function playback(){
+  const label=playing?t.pauseWalk:progressed>=1?t.again:progressed>0&&!moved?t.resumeWalk:t.startWalk
+  guide.innerHTML=ic(playing?'Pause':'Play',17)+'<span>'+label+'</span>'
+  guide.setAttribute('aria-pressed',String(playing))
+  guide.disabled=!renderer
+ }
+ function progress(value){
+  progressed=value
+  const n=itinerary.indexOf(id)
+  modal.querySelectorAll('[data-place]').forEach((el,i)=>{
+   el.style.setProperty('--played',i<n?1:i===n?value:0)
+   el.classList.toggle('here',n===i)
+  })
+ }
+ const events={
+  state(active,ratio){playing=active;progress(ratio);playback()},
+  progress,
+  manual(){
+   if(!moved){moved=true;playback()}
+  },
+  done(){
+   const next=itinerary.indexOf(id)+1
+   if(next<itinerary.length)changeStop(next,true)
+  }
+ }
+ function stopTravel(){
+  travelID++
+  pending=false
+  veil.classList.remove('covering')
+  if(playing)renderer?.walker.play(false)
+ }
+ const delay=ms=>new Promise(res=>setTimeout(res,ms))
+ async function changeStop(idx,autoplay){
+  stopTravel()
+  const token=travelID
+  const next=(idx+itinerary.length)%itinerary.length
+  const target=itinerary[next]
+  veil.querySelector('small').textContent=t.chapter+' '+pad(next+1)+' / '+pad(itinerary.length)
+  veil.querySelector('strong').textContent=t[target]
+  veil.classList.add('covering')
+  await delay(270)
+  if(inactive||token!==travelID)return
+  id=target;layout=layouts[id][0];mode='inside';moved=false
+  $('#select-space').value=id
+  renderer?.hide()
+  detail()
+  if(renderer)await Promise.race([renderer.loaded(),delay(2400)])
+  await delay(460)
+  if(inactive||token!==travelID)return
+  veil.classList.remove('covering')
+  if(autoplay)renderer?.walker.play(true)
+ }
+ function stickPosition(e){
+  if(!stick.hasPointerCapture(e.pointerId))return
+  const box=stick.getBoundingClientRect(),r=box.width*.35
+  const x=(e.clientX-box.left-box.width/2)/r,y=(e.clientY-box.top-box.height/2)/r
+  const m=Math.max(1,Math.hypot(x,y))
+  stick.firstElementChild.nextElementSibling.style.transform='translate('+r*x/m+'px,'+r*y/m+'px)'
+  renderer?.walker.stick(x/m,-y/m)
+ }
+ stick.onpointerdown=e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);stickPosition(e)}
+ stick.onpointermove=stickPosition
+ stick.onlostpointercapture=stick.onpointercancel=()=>{
+  stick.querySelector('i').style.transform=''
+  renderer?.walker.stick(0,0)
+ }
+ const onVisibility=()=>{if(document.hidden){renderer?.walker.releaseKeys();stopTravel()}}
+ document.addEventListener('visibilitychange',onVisibility)
  const syncSpin=()=>{
   spin.setAttribute('aria-pressed',String(!!renderer?.isSpinning()))
   spin.title=renderer?.isSpinning()?t.resetMotion:t.motion
@@ -294,7 +378,10 @@ function tour(initial,chosen,angle){
   image.hidden=!photographic&&!failed
   $('.toolbar').hidden=failed||(photographic&&!modal.classList.contains('immersive'))
   modal.querySelectorAll('.toolbar button:not([data-camera="fill"])').forEach(b=>b.hidden=photographic)
-  spin.hidden=photographic||mode==='plan'
+  spin.hidden=photographic||mode==='plan'||mode==='inside'
+  $('.walk-tools').hidden=mode!=='inside'||!renderer||failed
+  $('.stage').classList.toggle('first-person',mode==='inside'&&!failed)
+  if(photographic)renderer?.hide(true)
   if(failed){
    modal.querySelectorAll('[data-mode]').forEach(btn=>btn.hidden=btn.dataset.mode!=='plan'&&!(btn.dataset.mode==='photo'&&highlights[id]))
    if(!photographic){
@@ -309,20 +396,31 @@ function tour(initial,chosen,angle){
    image.alt=t[id+'Alt']
   }
   wait.hidden=photographic||failed||!!renderer
-  hint.textContent=photographic?t.livePhoto:failed?t.unavailable:mode==='inside'?t.look:mode==='plan'?t.plan:t.hint
-  if(renderer&&!photographic&&!failed)renderer.set(id, layout==='ceremony'?'theatre':layout, mode)
+  hint.textContent=photographic?t.livePhoto:failed?t.unavailable:mode==='inside'?(matchMedia('(pointer:coarse), (max-width:700px)').matches?t.touchWalk:t.look):mode==='plan'?t.plan:t.hint
+  if(renderer&&!photographic&&!failed){
+   renderer.set(id, layout==='ceremony'?'theatre':layout, mode)
+   if(!renderer.ready){
+    wait.hidden=false
+    Promise.race([renderer.loaded(),delay(3000)]).then(()=>{
+     if(inactive)return
+     renderer.ready=true
+     wait.hidden=true
+    })
+   }
+  }
   syncSpin()
  }
  const detail=()=>{
-  $('.details').innerHTML=`<span class="eyebrow">${id==='room'?t.hotel:t.eventsLabel}</span><h2>${t[id]}</h2><p>${t[id==='room'?'roomTour':id+'Text']}</p>`
+  $('.details').innerHTML=`<span class="eyebrow">${id==='room'||id==='arrival'?t.hotel:t.eventsLabel}</span><h2>${t[id]}</h2><p>${t[id==='room'?'roomTour':id+'Text']}</p>`
   $('.layout').innerHTML=(layouts[id].length<2?'':`<h4>${t.layout}</h4><div>${layouts[id].map(key=>`<button data-layout="${key}" aria-pressed="${layout===key}">${t[key]}</button>`).join('')}</div>`)
   const enquire=$('.tour-bottom [data-inquire]')
-  enquire.dataset.inquire=id
+  enquire.dataset.inquire=id==='arrival'?'':id
   enquire.dataset.preference=layout
-  enquire.innerHTML=(id==='room'?t.roomEnquire:t.enquireLayout)+ic('ArrowUpRight')
+  enquire.innerHTML=(id==='arrival'?t.arrivalEnquiry:id==='room'?t.roomEnquire:t.enquireLayout)+ic('ArrowUpRight')
   view()
  }
  $('#select-space').onchange=e=>{
+  stopTravel();moved=false
   id=e.target.value
   layout=layouts[id][0]
   detail()
@@ -330,9 +428,25 @@ function tour(initial,chosen,angle){
  modal.onclick=e=>{
   const btn=e.target.closest('button')
   if(!btn)return
+  if('stop' in btn.dataset||'place' in btn.dataset){
+   const idx='stop' in btn.dataset?itinerary.indexOf(id)+Number(btn.dataset.stop):Number(btn.dataset.place)
+   changeStop(idx,playing);return
+  }
+  if('guide' in btn.dataset){
+   pending=false
+   if(playing){stopTravel();return}
+   if(progressed>=1&&id==='room'){changeStop(0,true);return}
+   if(moved){renderer.action('reset');moved=false}
+   renderer.walker.play(true)
+   return
+  }
+  if(btn.dataset.layout||btn.dataset.mode){
+   stopTravel()
+   if(btn.dataset.layout||!['inside','photo'].includes(btn.dataset.mode))moved=false
+  }
   if(btn.dataset.layout){
    layout=btn.dataset.layout
-   if(mode==='photo')mode='model'
+   if(mode==='photo')mode='inside'
    detail()
    modal.querySelector('[data-layout="'+layout+'"]').focus({preventScroll:true})
   }else if(btn.dataset.mode){mode=btn.dataset.mode;view()}
@@ -358,6 +472,8 @@ function tour(initial,chosen,angle){
  }
  release=()=>{
   inactive=true
+  travelID++
+  document.removeEventListener('visibilitychange',onVisibility)
   renderer?.destroy()
   modal.onclick=null
   if(location.search.includes('tour=')&&location.protocol!=='file:')history.replaceState(null,'',location.pathname+location.hash)
@@ -365,8 +481,19 @@ function tour(initial,chosen,angle){
  detail()
  getEngine().then(({THREE,RoundedBoxGeometry,Reflector})=>{
   if(inactive)return
-  renderer=createViewer(viewport,t.scene,THREE,RoundedBoxGeometry,Reflector)
+  renderer=createViewer(viewport,t.scene,THREE,RoundedBoxGeometry,Reflector,events)
   view()
+  if(pending&&new URLSearchParams(location.search).get('tour')==='all'){
+   $('[data-camera="fill"]').click()
+  }
+  if(pending){
+   Promise.race([renderer.loaded(),delay(3000)]).then(()=>{
+    if(!inactive&&pending&&mode==='inside'&&!moved){
+     pending=false
+     renderer.walker.play(true)
+    }
+   })
+  }
  }).catch(error=>{
   if(inactive)return
   console.warn('3D unavailable',error)
@@ -423,4 +550,4 @@ page()
 if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
 
 const linkParams=new URLSearchParams(location.search)
-if(spaces.includes(linkParams.get('tour')))tour(linkParams.get('tour'),linkParams.get('layout'),linkParams.get('view'))
+if([...itinerary,'all'].includes(linkParams.get('tour')))tour(linkParams.get('tour'),linkParams.get('layout'),linkParams.get('view'))
