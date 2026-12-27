@@ -12,7 +12,7 @@ function createFinishes(T,renderer,redraw){
   for(let i=0;i<512*512;i++){
    const x=i%512,y=i>>9
    seed=seed*16807%2147483647
-   const v=154+26*Math.sin(y*1.571)+20*Math.cos(x*1.571)+(seed/2147483647-.5)*58+Math.sin(.049*y)*6+7*Math.sin(x*.036+Math.cos(y*.049))+3*Math.cos(y*.061+x*.044)
+   const v=154+14*Math.sin(y*1.571)+11*Math.cos(x*1.571)+(seed/2147483647-.5)*58+Math.sin(.049*y)*6+7*Math.sin(x*.036+Math.cos(y*.049))+3*Math.cos(y*.061+x*.044)
    bits.data.set([v,v,v,255],4*i)
   }
   ctx.putImageData(bits,0,0)
@@ -31,8 +31,8 @@ function createFinishes(T,renderer,redraw){
      const a=x*Math.PI/512
      ctx.lineTo(x,y+dy+28*Math.sin(a+k)+6*Math.sin(9*a+k)+2*Math.cos(a*23)+rnd()*2)
     }
-    ctx.strokeStyle=j%10?'#bca58916':'#eee1cd91'
-    ctx.lineWidth=j%10?rnd()*3:.9+rnd()*2;ctx.stroke()
+    ctx.strokeStyle=j%7?'#bca58924':'#eee1cddd'
+    ctx.lineWidth=j%10?rnd()*3:1.45+rnd()*1.85;ctx.stroke()
    }
   }
   return new T.CanvasTexture(c)

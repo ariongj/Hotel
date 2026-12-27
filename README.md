@@ -18,7 +18,7 @@ To walk independently, drag to look, use WASD or the directional pad to move, or
 
 [View the mobile venue planner](preview/tour.jpg)
 
-[Garden aisle](preview/garden.jpg) · [Indoor reception](preview/hall.jpg)
+[Garden aisle](preview/garden.jpg) · [Indoor reception](preview/hall.jpg) · [Meeting room](preview/meeting.jpg) · [Guest room](preview/guest.jpg)
 
 ## Direct tour links
 

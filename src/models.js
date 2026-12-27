@@ -42,7 +42,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   if(c===iron||c===0x272d34||c===0x181719)return 'metal'
   if(c===0x828f9c||c===0xe7d8c1||c===0xd5cdc1)return 'glass'
   if(c===0x25282a||c===0x374354||c===0x485462||c===0x26312e||c===0x302d29||c===0x685f50)return 'lacquer'
-  if(c===0x242425||c===0x363332)return 'onyx'
+  if(c===0x3b3b3d||c===0x363332)return 'onyx'
   if(c===0x758449)return 'lawn'
   if(s===7||s===8||c===0x981a1a||s===3||c===0x22211e||c===0x282626||c===0xede2d5||c===0x8c786b||c===0xe1c9b1||c===0xcfb7a2)return 'linen'
   if(c===0xe8d9c6)return 'marble'
@@ -201,8 +201,12 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   put(3.517,.691,-1.254,.319,1.03,2.27,0xc5ab89,3)
   for(const s of sides)put(3.106,.571,-1.254+s*1.023,1.085,.775,.22,0xc3a585,3)
   put(-2.072,.025,2.431,3.155,.04,3.93,0x363332)
-  put(-2.057,1.41,4.286,3.156,2.8,.079,0x242425,0,0,2)
-  put(-2.38,1.652,4.21,1.37,.813,.083,glow,0,0,2)
+  put(-2.057,1.41,4.286,3.156,2.8,.079,0x3b3b3d,0,0,2)
+  put(-2.38,1.652,4.21,1.367,.805,.084,iron,0,0,2)
+  for(const s of sides){
+   put(-2.38+s*.664,1.652,4.13,.02,.781,.007,glow,0,0,2)
+   put(-2.38,1.652+s*.381,4.13,1.33,.02,.007,glow,0,0,2)
+  }
   put(-2.38,1.652,4.156,1.314,.749,.041,0x555356,0,0,2)
   put(-2.38,.861,3.906,1.899,.16,.601,iron)
   put(-2.38,.444,3.91,1.874,.068,.589,iron)
@@ -358,7 +362,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   rod(-3.406,1.864,.732,.037,.241,iron)
   put(-3.318,.842,1.864,.207,.038,.036,iron)
   rod(-3.223,1.864,.815,.037,.065,iron)
-  put(-3.645,1.413,2.431,.075,2.84,3.91,0x242425,0,0,-1)
+  put(-3.645,1.413,2.431,.075,2.84,3.91,0x3b3b3d,0,0,-1)
   for(let j=0;j<5;j++)put(-3.601,1.407,.61+j*.784,.006,2.81,.008,0x716c6a,0,0,-1)
   put(3.02,.743,-1.631,.554,.51,.295,0xb4a08c,7,1.325,0,.22)
   put(3.02,.743,-.774,.551,.483,.305,0xcebaa3,7,1.70,0,-.24)
