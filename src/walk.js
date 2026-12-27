@@ -174,7 +174,7 @@ function destination(id,settings){
 }
 
 function createWalker(host,camera,T,request,events){
- const keys=new Set(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const quick=new Set(),keys=new Set(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const ray=new T.Raycaster(),point=new T.Vector3(),plane=new T.Plane(new T.Vector3(0,1,0),0)
  let active=false,x,z,yaw,pitch,place,can,settings,forward=0,side=0,pace=0,bob=0
  let path=[],auto=false,steer=true,travel=''
@@ -183,7 +183,7 @@ function createWalker(host,camera,T,request,events){
   if(travel){travel='';events.route('')}
   auto=false
  }
- function releaseKeys(){keys.clear();forward=side=0;stop()}
+ function releaseKeys(){quick.clear();keys.clear();forward=side=0;stop()}
  function set(id,layout,model,inside){
   active=inside
   releaseKeys()
@@ -211,7 +211,7 @@ function createWalker(host,camera,T,request,events){
  }
  function tick(dt){
   const oldX=x,oldZ=z
-  const k=code=>Number(keys.has(code))
+  const k=code=>Number(keys.has(code)||quick.has(code))
   yaw+=(k('ArrowRight')-k('ArrowLeft'))*dt*1.48
   if(path.length){
    const [tx,tz]=path[0],dx=tx-x,dz=tz-z,r=Math.hypot(dx,dz)
@@ -235,6 +235,7 @@ function createWalker(host,camera,T,request,events){
     if(can(x,z+dz/steps))z+=dz/steps
    }
   }
+  quick.clear()
   const moved=Math.hypot(x-oldX,z-oldZ)
   pace+=moved*8.4
   bob=reduced?0:T.MathUtils.lerp(bob,moved>.00002?.011:0,Math.min(1,dt*12))
@@ -249,7 +250,8 @@ function createWalker(host,camera,T,request,events){
   if(!active||e.ctrlKey||e.metaKey||e.altKey||!['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight'].includes(e.code))return
   if(e.target.tagName==='SELECT'&&e.code.startsWith('Arrow'))return
   e.preventDefault()
-  stop();keys.add(e.code);request()
+  if(keys.has(e.code))return
+  stop();keys.add(e.code);quick.add(e.code);request()
  }
  const keyup=e=>keys.delete(e.code)
  window.addEventListener('keydown',keydown)

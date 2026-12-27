@@ -71,24 +71,31 @@ function createFinishes(T,renderer,redraw){
   const settings=library[kind], tex=settings?texture(kind):null
   const mat=new T.MeshStandardMaterial({roughness:settings?.[1]??.64,map:tex,bumpMap:tex,bumpScale:settings?.[2]??0})
   const zone=id==='arrival'?0:id==='garden'?1:id==='grand'?2:id==='studio'?3:id==='lobby'?5:4
-  mat.customProgramCacheKey=()=>kind+'-'+zone
+  // Finish parameters vary per material, not per compiled GPU program.
+  mat.customProgramCacheKey=()=> 'finish-'+zone
   mat.onBeforeCompile=shader=>{
-   shader.vertexShader='varying vec3 vSite;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
+   const base=({oak:.24,onyx:.24,lawn:.38,parquet:.45,stucco:.71})[kind]??.61
+   shader.uniforms.finishParams={value:new T.Vector4(settings?.[0]||1,settings?.[3]||0,kind==='lawn'?.95:.3,base)}
+   shader.uniforms.projectionType={value:({parquet:1,oak:2,linen:3})[kind]||0}
+   const header='varying vec3 vSite; uniform vec4 finishParams;\n'
+   shader.vertexShader=header+'uniform int projectionType;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
     #include <uv_vertex>
     vSite=(instanceMatrix*vec4(position,1.)).xyz;
     #ifdef USE_MAP
       vec3 n=abs(mat3(instanceMatrix)* (normal/max(vec3(.00001),vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz)))));
       vec2 coord=n.y>n.z&&n.y>n.x?vSite.xz:(n.x>n.z?vSite.zy:vSite.xy);
-      ${kind==='parquet'?'coord=vSite.zx;':kind==='oak'?'if(n.y>n.x&&n.y>n.z&&length(instanceMatrix[2].xyz)>length(instanceMatrix[0].xyz))coord=vSite.zx;':kind==='linen'?'coord=uv*vec2(.92,.65);':''}
-      vMapUv=coord / ${(settings?.[0]||1).toFixed(3)};
+      if(projectionType==1)coord=vSite.zx;
+      if(projectionType==2&&n.y>n.x&&n.y>n.z&&length(instanceMatrix[2].xyz)>length(instanceMatrix[0].xyz))coord=vSite.zx;
+      if(projectionType==3)coord=uv*vec2(.92,.65);
+      vMapUv=coord/finishParams.x;
       vBumpMapUv=vMapUv;
     #endif
    `)
-   shader.fragmentShader='varying vec3 vSite;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   shader.fragmentShader=header+shader.fragmentShader.replace('#include <map_fragment>',`
     #ifdef USE_MAP
      vec3 surface=texture2D(map,vMapUv).rgb;
      float luminance=dot(surface,vec3(.33,.52,.15));
-     diffuseColor.rgb*=clamp(vec3(1.)+${(settings?.[3]||0).toFixed(2)}*(mix(vec3(luminance),surface,${kind==='lawn'?'0.95':'0.3'})-${kind==='oak'||kind==='onyx'?'0.24':kind==='lawn'?'0.38':kind==='parquet'?'0.45':kind==='stucco'?'0.71':'0.61'}),.28,2.55);
+     diffuseColor.rgb*=clamp(vec3(1.)+finishParams.y*(mix(vec3(luminance),surface,finishParams.z)-finishParams.w),.28,2.55);
     #endif
    `).replace('#include <opaque_fragment>',`
     vec3 p=vSite;

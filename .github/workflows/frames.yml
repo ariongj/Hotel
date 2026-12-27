@@ -1,0 +1,27 @@
+name: Walk rendering comparison
+on:
+  push:
+    branches: [global-hotel-site]
+    paths: ['tests/frames.mjs', '.github/workflows/frames.yml']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 851b3b5dc3f04565973115ace1235efaae774ef4
+          path: previous
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.56.1
+      - run: node tests/frames.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: walk-views
+          path: captures
+          retention-days: 7
