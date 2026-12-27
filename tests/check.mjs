@@ -53,6 +53,37 @@ function hold(code,done){
   throw Error(code+' blocked at '+x+','+z+','+yaw)
  }finally{listeners.keyup(e)}
 }
+
+// Check actual control response independently of the runner's GPU.
+let distanceAt30
+for(const hz of [30,60,120]){
+ const dt=1/hz
+ w.set('arrival','default',model,true);w.tick(0)
+ const initial=z
+ w.stick(.035,.025)
+ check(!w.tick(dt)&&z===initial&&x===0,'Joystick drift')
+ w.stick(0,1)
+ w.tick(dt)
+ const first=initial-z
+ check(first>0&&first<dt*1.05,'Abrupt initial speed')
+ for(let i=1;i<hz;i++)w.tick(dt)
+ const released=z
+ check(initial-released>2.28&&initial-released<2.30,'Incorrect walking speed')
+ w.stick(0,0)
+ for(let i=0;i<hz;i++)w.tick(dt)
+ check(!w.tick(dt)&&released-z>.02&&released-z<.06,'Braking or settling failed')
+ if(hz===30)distanceAt30=initial-z
+ check(Math.abs(distanceAt30-(initial-z))<.0001,'Frame-dependent movement')
+ const angle=yaw
+ w.turn(130,15)
+ for(let i=0;i<hz;i++)w.tick(dt)
+ check(Math.abs(yaw-angle+130*.0048)<.00001,'Drag input lost')
+ w.stick(0,1);w.tick(dt);listeners.blur()
+ const stopped=z
+ w.tick(dt)
+ check(z===stopped,'Continued after focus loss')
+}
+visited=[]
 w.set('arrival','default',model,true);w.tick(0)
 hold('KeyW',()=>z<=-36&&Math.abs(x)<.5)
 hold('KeyS',()=>z>=8.17&&Math.abs(x)<.5)

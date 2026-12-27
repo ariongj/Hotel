@@ -45,6 +45,7 @@ try {
    walker.tick=dt=>{
     const before=camera.position.z
     const moving=tick(dt)
+    window.walking=moving
     if(window.captureFirstStep&&camera.position.z!==before){
      window.firstStep=before-camera.position.z
      window.captureFirstStep=false
@@ -70,12 +71,13 @@ try {
  const firstStep=await page.evaluate(()=>window.firstStep)
  assert.ok(firstStep>0&&firstStep<=.042,'Unexpected first step after idle '+firstStep)
  console.log('Verified first step after idle', firstStep)
+ await page.waitForFunction(()=>window.walking===false)
  const before=await page.evaluate(()=>observedCamera.position.z)
  await page.mouse.move(...await page.locator('.walk-stick').evaluate(el=>{const b=el.getBoundingClientRect();return [b.x+b.width*.5,b.y+b.height*.22]}))
  await page.mouse.down()
  await page.waitForFunction(z=>observedCamera.position.z<z-.043,before)
  await page.mouse.up()
- await page.waitForTimeout(250)
+ await page.waitForFunction(()=>window.walking===false)
  const afterMovement=await page.evaluate(()=>observedCamera.position.z)
  await page.click('[data-mode="photo"]')
  await page.click('[data-mode="inside"]')

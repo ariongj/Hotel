@@ -343,7 +343,7 @@ function tour(initial,chosen,angle){
  }
  stick.onpointerdown=e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);stickPosition(e)}
  stick.onpointermove=stickPosition
- stick.onlostpointercapture=stick.onpointercancel=()=>{
+ stick.onpointerup=stick.onlostpointercapture=stick.onpointercancel=()=>{
   stick.querySelector('i').style.transform=''
   renderer?.walker.stick(0,0)
  }

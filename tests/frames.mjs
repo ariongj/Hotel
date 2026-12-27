@@ -30,7 +30,8 @@ try {
    const make=createWalker,engine=getEngine
    window.createWalker=(...args)=>{
     const walker=make(...args),step=walker.tick
-    walker.tick=()=>step(1/60)
+    window.walker=walker
+    walker.tick=dt=>step(dt===0?0:1/60)
     return walker
    }
    window.getEngine=async()=>{
@@ -53,7 +54,7 @@ try {
        const stats=this.info.render
        window.trace.push([Math.round(performance.now()-begin),stats.calls,stats.triangles,gl.drawingBufferWidth,gl.drawingBufferHeight])
        inFrame=false
-       if(window.trace.length===4)window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}))
+       if(window.trace.length===6)window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}))
       }
      }
     }
@@ -69,12 +70,13 @@ try {
    const samples=await page.evaluate(async()=>{
     window.trace=[]
     window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}))
-    while(window.trace.length<4)await new Promise(requestAnimationFrame)
-    const data=window.trace.slice(1,4)
+    while(window.trace.length<6)await new Promise(requestAnimationFrame)
+    const data=window.trace.slice(1,6)
+    window.walker.releaseKeys()
     window.trace=null
     return data
    })
-   const median=i=>samples.map(s=>s[i]).sort((a,b)=>a-b)[1]
+   const median=i=>samples.map(s=>s[i]).sort((a,b)=>a-b)[2]
    console.log('PROFILE',version,id,JSON.stringify({ms:median(0),calls:median(1),triangles:median(2),size:[median(3),median(4)]}))
    assert.ok(median(1)>0)
    await page.waitForTimeout(350)

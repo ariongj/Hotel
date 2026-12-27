@@ -279,9 +279,10 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  canvas.onpointermove=e=>{
   const last=points.get(e.pointerId)
   if(!last)return
+  if(down&&mode==='inside'&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<=4)return
+  down=null
   const prev=distance()
   points.set(e.pointerId,{x:e.clientX,y:e.clientY})
-  if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)down=null
   if(points.size===1)rotate(e.clientX-last.x,e.clientY-last.y)
   else if(prev>0)magnify(distance()/prev)
  }
