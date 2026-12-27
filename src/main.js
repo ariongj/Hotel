@@ -310,7 +310,12 @@ function tour(initial,chosen,angle){
  const stick=$('.walk-stick'),map=$('#walk-map'),mapButton=$('[data-map]'),end=$('[data-end]'),marker=$('[data-marker]')
  const choices=Object.fromEntries(itinerary.map(id=>[id,layouts[id][0]]))
  choices[id]=layout
+ let markerX=0,markerZ=0,markerYaw=0
+ function moveMarker(){
+  marker.setAttribute('transform','translate('+markerX+' '+markerZ+') rotate('+markerYaw*180/Math.PI+')')
+ }
  function openMap(open){
+  if(open)moveMarker()
   map.hidden=!open
   mapButton.setAttribute('aria-expanded',String(open))
  }
@@ -322,7 +327,8 @@ function tour(initial,chosen,angle){
    detail(false)
   },
   position(x,z,yaw){
-   marker.setAttribute('transform','translate('+x+' '+z+') rotate('+yaw*180/Math.PI+')')
+   markerX=x;markerZ=z;markerYaw=yaw
+   if(!map.hidden)moveMarker()
   },
   route(target){end.hidden=!target}
  }

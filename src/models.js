@@ -5,7 +5,9 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
  const w=arrival?10:garden?11:hall?8.8:room?3.75:4, d=arrival?9:garden?12:hall?9.6:room?4.5:5.5, h=arrival?8:garden?5.5:hall?4.15:3.1
  const cream=0xeadfcd, oak=0x9d6947, green=0x294032, gold=0xb99151, white=0xf8f4ed, iron=0x262824, gray=0xa8a19b, glow=0xffebbb, sides=[-1,1]
  const group=new T.Group(), batches=new Map(), walls=[],planters=[]
- const geo=[new T.BoxGeometry(),new T.CylinderGeometry(.5,.5,1,20),new T.SphereGeometry(.5,10,7),new RoundedBoxGeometry(1,1,1,2,.155),new T.IcosahedronGeometry(.5,1),new T.OctahedronGeometry(.5),new T.CylinderGeometry(.49,.517,1,96,3,true)]
+ const geo=[new T.BoxGeometry(),new T.CylinderGeometry(.5,.5,1,20),new T.SphereGeometry(.5,room?10:8,room?7:5),new RoundedBoxGeometry(1,1,1,room?2:1,.155),new T.IcosahedronGeometry(.5,0),new T.OctahedronGeometry(.5),new T.CylinderGeometry(.49,.517,1,96,3,true)]
+ // Thin stems and chair legs need fewer radial segments than tabletops.
+ const stem=new T.CylinderGeometry(.5,.5,1,8)
  const skirt=geo[6].attributes.position
  for(let j=0;j<skirt.count;j++){
   const x=skirt.getX(j),z=skirt.getZ(j),y=skirt.getY(j),a=Math.atan2(x,z)
@@ -54,7 +56,9 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
  }
  const tmp=new T.Object3D()
  function put(x,y,z,a,b,c,color,shape=0,r=0,side=0,tilt=0){
-  const light=color===glow,kind=finish(color,a,b,c,shape,y,side),key=[shape,side,kind].join()
+  const light=color===glow,kind=finish(color,a,b,c,shape,y,side)
+  if(shape===1&&a<.115)shape=9
+  const key=[shape,side,kind].join()
   if(!batches.has(key))batches.set(key,{side,shape,kind,light,list:[]})
   tmp.position.set(x,y,z)
   tmp.scale.set(a,b,c)
@@ -101,8 +105,9 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
    const px=x+size*f*Math.cos(angle),py=size*(1.76+.62*y),pz=z+size*f*Math.sin(angle)
    put(px,py,pz,.286*size,.34*size,.328*size,[0x24351c,0x354e22,0x45502c,0x263d17][i%4],4,angle)
    for(let k=0;k<20;k++){
-    const u=rand()*6.283,v=rand()-.5
-    put(px+size*.218*Math.sin(u),py+v*size*.504,pz+size*.218*Math.cos(u),.077*size,.014,.175*size,[0x5f772e,0x465b2b,0x7b893b,0x343f1c,0x36542a][k%5],5,u,0,rand()*2-1)
+    // Keep the random sequence stable for the rest of the property.
+    const u=rand()*6.283,v=rand()-.5,angle=rand()*2-1
+    if(k<10)put(px+size*.218*Math.sin(u),py+v*size*.504,pz+size*.218*Math.cos(u),.093*size,.014,.197*size,[0x5f772e,0x465b2b,0x7b893b,0x343f1c,0x36542a][k%5],5,u,0,angle)
    }
   }
  }
@@ -376,7 +381,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
   put(3.02,.743,-.774,.551,.483,.305,0xcebaa3,7,1.70,0,-.24)
   for(let j=-1;j<=1;j++)put(3.037,.55,-1.25+j*.652,.935,.19,.647,0xd7b796,3)
   if(Reflector){
-   const mirror=new Reflector(new T.PlaneGeometry(1.31,.744),{textureWidth:896,textureHeight:512,color:0xa6a3a0,multisample:0})
+   const mirror=new Reflector(new T.PlaneGeometry(1.31,.744),{textureWidth:640,textureHeight:384,color:0xa6a3a0,multisample:0})
    mirror.position.set(-2.38,1.652,4.131);mirror.rotation.y=Math.PI;group.add(mirror);walls.push([mirror,3])
   }
  }
@@ -417,7 +422,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
    }
   }
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
-  const sky=new T.Mesh(new T.SphereGeometry(connected?82:40,80,42),new T.MeshBasicMaterial({side:T.BackSide,map:tex,fog:false,toneMapped:false,depthWrite:false}))
+  const sky=new T.Mesh(new T.SphereGeometry(connected?82:40,48,26),new T.MeshBasicMaterial({side:T.BackSide,map:tex,fog:false,toneMapped:false,depthWrite:false}))
   sky.position.y=1.6;sky.renderOrder=-2;walk(sky)
   const ground=new T.Mesh(new T.CircleGeometry(connected?72:39,64),new T.MeshBasicMaterial({color:0x111e19}))
   ground.rotation.x=-Math.PI/2;ground.position.y=-.21;walk(ground)
@@ -547,7 +552,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
   put(0,.016,8.99,2.81,.047,6.018,0x101719)
   if(Reflector){
    const mirror=new Reflector(new T.PlaneGeometry(21.97,5.91),{
-    textureWidth:1024,textureHeight:768,clipBias:.003,color:0x747c7b,multisample:0
+    textureWidth:768,textureHeight:512,clipBias:.003,color:0x747c7b,multisample:0
    })
    mirror.rotation.x=-Math.PI/2
    mirror.position.set(0,.042,9.012)
@@ -669,20 +674,31 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
  const haloMap=new T.CanvasTexture(bulb)
  for(const {side,shape,list,light,kind} of batches.values()){
   const material=finishes.material(kind,id)
-  const mesh=new T.InstancedMesh(geo[shape],material,list.length)
+  const mesh=new T.InstancedMesh(shape===9?stem:geo[shape],material,list.length)
   list.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
-  mesh.castShadow=(!side||side===4||side===5)&&!light&&kind!=='glass'&&kind!=='lawn'
+  mesh.castShadow=(!side||side===4||side===5)&&!light&&shape!==5&&kind!=='glass'&&kind!=='lawn'
   mesh.receiveShadow=true
   group.add(mesh)
   if(side)walls.push([mesh,side])
-  if(light && (shape===2 || (shape===1&&side!==5))){
+  if(light && (shape===2 || ((shape===1||shape===9)&&side!==5))){
    const pts=new T.BufferGeometry().setFromPoints(list.map(([m])=>new T.Vector3().setFromMatrixPosition(m)))
    const lamps=new T.Points(pts,new T.PointsMaterial({size:room?1.27:side===4?1.29:side===5?.52:arrival?1.62:.845,map:haloMap,color:0xffcf8a,opacity:.6,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}))
    group.add(lamps)
    if(side)walls.push([lamps,side])
   }
  }
- return {group,planters,width:2*w,depth:2*d,height:h,updateCutaway(camera){
+ // Reuse the last projected reflection between updates during motion.
+ // A stationary camera always gets a final exact reflection.
+ let moving=false,time=0,last=-Infinity
+ for(const m of group.children.filter(o=>o.isReflector)){
+  const draw=m.onBeforeRender
+  m.onBeforeRender=function(...args){
+   if(moving&&time-last<43)return
+   last=time
+   draw.apply(this,args)
+  }
+ }
+ return {group,planters,motion(active,now){moving=active;time=now},width:2*w,depth:2*d,height:h,updateCutaway(camera){
   const {x,y,z}=camera.position
   for(const [mesh,side] of walls){
    if(side===5){mesh.visible=y<h+1;continue}

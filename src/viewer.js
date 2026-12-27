@@ -11,7 +11,38 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  renderer.shadowMap.enabled = true
  renderer.shadowMap.autoUpdate=false
  renderer.shadowMap.type = THREE.PCFSoftShadowMap
- renderer.setPixelRatio(Math.min(Math.max(1.25,devicePixelRatio||1),2))
+ // Keep still views sharp. Only the moving view adapts to a slow GPU.
+ let width=0,height=0,detailRatio=1,motionRatio=1,scale=1
+ let inputChanged=false,qualityTimer=0,samples=0,elapsedMs=0,continuing=false
+ function resolution(moving){
+  if(!width||!height)return
+  const ratio=moving?motionRatio*scale:detailRatio
+  if(renderer.getPixelRatio()!==ratio||canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio)){
+   renderer.setDrawingBufferSize(width,height,ratio)
+  }
+ }
+ function quality(moving,delta){
+  if(!moving){
+   if(!qualityTimer&&renderer.getPixelRatio()!==detailRatio){
+    qualityTimer=setTimeout(()=>{
+     qualityTimer=0
+     if(!disposed&&host.clientWidth){resolution(false);request()}
+    },175)
+   }
+   return
+  }
+  if(qualityTimer){clearTimeout(qualityTimer);qualityTimer=0}
+  if(continuing&&delta>0){
+   elapsedMs+=Math.min(delta,100)
+   if(++samples===12){
+    const average=elapsedMs/samples
+    if(average>29)scale=Math.max(.7,scale-.15)
+    else if(average<18)scale=Math.min(1,scale+.075)
+    elapsedMs=samples=0
+   }
+  }
+  resolution(true)
+ }
  const canvas=renderer.domElement
  canvas.tabIndex=0
  canvas.setAttribute('aria-label',label)
@@ -83,10 +114,17 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  const clamp=THREE.MathUtils.clamp
  let prev=0,down=null,walking=false,model, uid='', mode, theta, elevation, zoom, frame=0, disposed=false, rotating=false, lastFrame=0
  const target = new THREE.Vector3()
- function render(){
+ // The sun and all casters are static. A camera above the property lets Three
+ // update one shared shadow map without shading an extra full view of the rooms.
+ const bakeCamera=new THREE.PerspectiveCamera(30,1,.1,2)
+ bakeCamera.position.y=500
+ let bake=false
+ function render(time){
   frame=0
-  if(!model || disposed || !host.offsetWidth)return
-  const time=performance.now(),dt=Math.min(.095,Math.max(0,(time-prev)/1000))
+  if(!model||disposed||mode===null||!width||!height){continuing=false;return}
+  // An idle interval is not elapsed walking time.
+  const delta=continuing?Math.max(0,time-prev):1000/60
+  const dt=Math.min(.066,delta/1000)
   prev=time
   if(rotating){
    const now=performance.now()
@@ -112,9 +150,20 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   }
   if(mode!=='inside')camera.lookAt(target)
   camera.updateProjectionMatrix()
-  if(model.updateCutaway?.(camera))renderer.shadowMap.needsUpdate=true
+  if(bake&&model.connected){
+   model.showCasters()
+   renderer.shadowMap.needsUpdate=true
+   renderer.render(scene,bakeCamera)
+   bake=false
+  }
+  const moving=rotating||walking||inputChanged||!!points.size
+  inputChanged=false
+  quality(moving,delta)
+  model.updateCutaway?.(camera)
+  model.motion?.(moving,time)
   renderer.render(scene,camera)
-  if(rotating||walking)request()
+  continuing=rotating||walking
+  if(continuing||(moving&&!points.size))request()
  }
  function request(){
   if(!disposed&&!frame)frame=requestAnimationFrame(render)
@@ -122,10 +171,15 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  function resize(){
   const w=host.clientWidth,h=host.clientHeight
   if(w&&h){
-   // Retain fine edges on standard displays while capping work on large screens.
-   const dpr=Math.min(Math.max(1.25,devicePixelRatio||1),2,Math.max(1,Math.sqrt(3400000/(w*h))))
-   if(renderer.getPixelRatio()!==dpr)renderer.setPixelRatio(dpr)
-   renderer.setSize(w,h,false);camera.aspect=w/h;request()
+   if(w!==width||h!==height){
+    width=w;height=h
+    const native=devicePixelRatio||1
+    detailRatio=Math.min(Math.max(1.25,native),2,Math.sqrt(3400000/(w*h)))
+    motionRatio=Math.min(native,1.5,Math.sqrt(1250000/(w*h)))
+    resolution(false)
+    camera.aspect=w/h
+   }
+   request()
   }
  }
  const ro=new ResizeObserver(resize)
@@ -137,7 +191,8 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   zoom=1
   const [id,layout]=uid.split('/')
   walker.set(id,layout,model,mode==='inside')
-  prev=performance.now()
+  if(mode==='inside')walker.tick(0)
+  continuing=false
   if(!model.connected)renderer.shadowMap.needsUpdate=true
   request()
  }
@@ -162,6 +217,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   const changed=uid!==id+'/'+layout,inside=next==='inside'
   const seating=settings[id]!==layout
   if(inside!==!!model?.connected||changed){
+   const sameWorld=inside&&model?.connected&&!seating
    if(model?.connected)scene.remove(model.group)
    else releaseGroup(model)
    if(seating&&hotel){releaseGroup(hotel);hotel=null}
@@ -181,7 +237,10 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
    const dim=inside?35:Math.max(model.width,model.depth)*.78
    Object.assign(sun.shadow.camera,{left:-dim,right:dim,top:dim,bottom:-dim,near:.5,far:inside?100:65})
    sun.shadow.camera.updateProjectionMatrix()
-   renderer.shadowMap.needsUpdate=true
+   if(!sameWorld){
+    bake=inside
+    renderer.shadowMap.needsUpdate=true
+   }
   }
   if(next!==mode){
    mode=next
@@ -190,7 +249,8 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   canvas.style.cursor=mode==='plan'?'default':'grab'
   resize()
  }
-  function rotate(dx,dy){
+ function rotate(dx,dy){
+  inputChanged=true
   rotating=false
   if(mode==='inside'){walker.turn(dx,dy);return}
   if(mode==='plan')return
@@ -199,6 +259,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   request()
  }
  function magnify(f){
+  inputChanged=true
   zoom=clamp(zoom*f,.72,mode==='inside'?2.3:2.6)
   request()
  }
@@ -228,6 +289,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   if(down&&e.type==='pointerup'&&mode==='inside')walker.tap(e)
   down=null
   points.delete(e.pointerId)
+  request()
   canvas.style.cursor=mode==='plan'?'default':'grab'
  }
  canvas.addEventListener('wheel',e=>{
@@ -249,6 +311,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  }
  return {set,action,walker,loaded:finishes.loaded,hide(keepPosition=false){walker.pause();if(!keepPosition)mode=null;rotating=false},isSpinning:()=>rotating,destroy(){
   disposed=true
+  clearTimeout(qualityTimer)
   walker.destroy();finishes.destroy()
   ro.disconnect();cancelAnimationFrame(frame)
   if(hotel!==model)releaseGroup(hotel)

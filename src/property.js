@@ -1,5 +1,5 @@
 // The shared gallery, entrance and five moving pairs of pocket doors.
-function buildGallery(T,finishes,group){
+function buildGallery(T,finishes,group,decor,openings){
  const brass=0xb49760,ink=0x202321,wood=0x513527,marble=0xe6d7c4,lamp=0xffdfab
  const batches=new Map(),matrix=new T.Matrix4()
  function box(x,y,z,w,h,d,color,finish){
@@ -80,10 +80,10 @@ function buildGallery(T,finishes,group){
  for(const [z,title,meta] of [[-12,t.garden+'   ↑','GLOBAL    /    EVENTS'],[-14.1,t.studio+'   →','01    /    EVENTS'],[-19.1,'←   '+t.grand,'02    /    EVENTS'],[-24.1,t.room+'   →','03    /    HOTEL']]){
   for(const s of [-1,1])box(s*.728,3.303,z,.014,.31,.014,brass)
   box(0,2.997,z,1.94,.377,.043,wood)
-  plate(group,0,3,z+.023,0,1.937,.376,title,meta)
-  plate(group,0,3,z-.023,Math.PI,1.937,.376,t.arrival+'   ↑')
+  plate(decor,0,3,z+.023,0,1.937,.376,title,meta)
+  plate(decor,0,3,z-.023,Math.PI,1.937,.376,t.arrival+'   ↑')
  }
- artwork(T,group,box)
+ artwork(T,decor,box)
  for(const [kind,list] of batches){
   const mesh=new T.InstancedMesh(unit,finishes.material(kind,'lobby'),list.length)
   list.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
@@ -94,19 +94,20 @@ function buildGallery(T,finishes,group){
  const walnut=new T.MeshStandardMaterial({color:0x5a3421,roughness:.42})
  const smoked=new T.MeshStandardMaterial({color:0x374446,metalness:.62,roughness:.16,envMapIntensity:1.6})
  const moves={}
- function solid(parent,x,y,z,w,h,d,mat){
-  const m=new T.Mesh(unit,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m)
- }
  for(const [id,door] of entryPairs){
   const {x,z,r,h,a}=door
   const root=new T.Group()
-  root.position.set(x,.36,z);root.rotation.y=a;group.add(root)
-  const panels=[]
+  root.position.set(x,.36,z);root.rotation.y=a;openings.add(root)
+  // A door uses three batches. Only the sliding offsets change as we approach.
+  const parts=new Map()
+  function solid(side,px,py,pz,w,height,d,mat){
+   if(!parts.has(mat))parts.set(mat,[])
+   parts.get(mat).push({base:px,side,matrix:new T.Matrix4().makeScale(w,height,d).setPosition(px,py,pz)})
+  }
   for(const side of [-1,1]){
-   solid(root,side*(r+.041),h/2,0,.091,h,.281,frame)
-   solid(root,side*(r+.004),h/2,0,.024,h,.286,gold)
-   const leaf=new T.Group()
-   root.add(leaf);panels.push(leaf)
+   solid(0,side*(r+.041),h/2,0,.091,h,.281,frame)
+   solid(0,side*(r+.004),h/2,0,.024,h,.286,gold)
+   const leaf=side
    solid(leaf,0,h*.5,0,r,h,.049,frame)
    solid(leaf,0,h*.5,0,r-.098,h-.138,.055,id==='room'?walnut:smoked)
    for(const j of [-1,1]){
@@ -115,19 +116,36 @@ function buildGallery(T,finishes,group){
     solid(leaf,-side*(r*.5-.146),1.198,j*.054,.037,.643,.055,gold)
    }
   }
-  solid(root,0,h+.042,0,r*2+.17,.105,.276,frame)
-  solid(root,0,.007,0,r*2,.016,.253,gold)
+  solid(0,0,h+.042,0,r*2+.17,.105,.276,frame)
+  solid(0,0,.007,0,r*2,.016,.253,gold)
   const inside=id==='garden'?1:-1
   plate(root,0,h+.279,inside*.163,inside===1?0:Math.PI,Math.min(2*r,1.87),.296,t[id])
   if(id!=='arrival')plate(root,0,h+.279,-inside*.165,inside===1?Math.PI:0,Math.min(2*r,1.87),.296,t.lobby)
-  moves[id]=(px,pz)=>{
+  const panels=[]
+  for(const [mat,items] of parts){
+   const mesh=new T.InstancedMesh(unit,mat,items.length)
+   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+   items.forEach(({matrix},i)=>mesh.setMatrixAt(i,matrix))
+   mesh.boundingSphere=new T.Sphere(new T.Vector3(0,h/2,0),Math.hypot(2*r+.15,h/2+.16))
+   root.add(mesh)
+   panels.push({mesh,items})
+  }
+  let lastSlide=-1
+  const limits=new T.Box3().setFromCenterAndSize(new T.Vector3(x,.36+h/2,z),new T.Vector3(a?.41:2*r+.2,h+.25,a?2*r+.2:.41))
+  moves[id]=(px,pz,visible,frustum,current)=>{
    const across=a?pz-z:px-x,depth=a?px-x:pz-z
    const dist=Math.hypot(Math.max(0,Math.abs(across)-r+.12),depth)
    const u=Math.min(1,Math.max(0,(3.12-dist)/2.16))
    const slide=r*.5+(r+.04)*u*u*(3-2*u)
-   panels[0].position.x=-slide
-   panels[1].position.x=slide
-   return dist
+   root.visible=visible||current===id
+   if(root.visible&&lastSlide!==slide){
+    for(const {mesh,items} of panels){
+     for(let i=0;i<items.length;i++)mesh.instanceMatrix.array[i*16+12]=items[i].base+items[i].side*slide
+     mesh.instanceMatrix.needsUpdate=true
+    }
+    lastSlide=slide
+   }
+   return root.visible&&u>0&&(dist<.6||frustum.intersectsBox(limits))
   }
  }
  return moves
@@ -195,11 +213,15 @@ function artwork(T,group,box){
 
 // A single scene graph stays mounted. Cull rooms only behind closed, opaque doors.
 function createProperty(T,RoundedBoxGeometry,Reflector,finishes,settings){
- const group=new T.Group(),areas={},planters=[]
- const moves=buildGallery(T,finishes,group)
+ const group=new T.Group(),areas={},planters=[],mirrors=[]
+ const gallery=new T.Group(),decor=new T.Group(),openings=new T.Group()
+ group.add(gallery,decor,openings)
+ const moves=buildGallery(T,finishes,gallery,decor,openings)
+ const frustum=new T.Frustum(),viewProjection=new T.Matrix4()
  for(const [id] of entryPairs){
   const p=property[id]
   const room=createModel(id,settings[id]==='ceremony'?'theatre':settings[id],T,RoundedBoxGeometry,Reflector,finishes,true)
+  if(id==='garden'||id==='room')mirrors.push(room)
   if(id==='arrival')planters.push(...room.planters)
   room.group.position.set(p.x,id==='arrival'?0:.36,p.z)
   room.group.rotation.y=p.yaw
@@ -210,16 +232,20 @@ function createProperty(T,RoundedBoxGeometry,Reflector,finishes,settings){
   for(const light of room.group.children.filter(o=>o.isLight))group.attach(light)
  }
  return {group,settings,planters,connected:true,width:34,depth:66,height:8,
+  motion(active,time){for(const room of mirrors)room.motion(active,time)},
+  showCasters(){
+   for(const area of Object.values(areas))area.visible=true
+  },
   updateCutaway(camera){
    const {x,z}=camera.position,current=zoneAt(x,z)
-   let changed=false
+   camera.updateMatrixWorld()
+   frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+   const lobby=current==='lobby'||moves[current](x,z,true,frustum,current)
+   gallery.visible=lobby||current==='garden'||current==='arrival'
+   decor.visible=lobby
    for(const [id] of entryPairs){
-    const distance=moves[id](x,z)
-    const visible=current===id||distance<3.76
-    if(areas[id].visible!==visible)changed=true
-    areas[id].visible=visible
+    areas[id].visible=id===current||moves[id](x,z,lobby,frustum,current)
    }
-   return changed
   }
  }
 }
