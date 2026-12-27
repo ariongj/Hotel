@@ -2,6 +2,8 @@
 
 A bilingual website and interactive venue planner for Prishtina, Kosovo.
 
+[Open the published website](https://ariongj.github.io/Hotel/)
+
 ## Preview
 
 [Download the single-file preview](https://github.com/ariongj/Hotel/raw/refs/heads/global-hotel-site/Global-Hotel.zip) and extract the HTML file. Open it with an internet connection. It loads the images from this project. For the full source and a local copy of every image, use the ZIP option below.
@@ -14,10 +16,14 @@ Select **Explore in 3D**. Switch rooms with the menu and choose the seating layo
 
 [View the mobile venue planner](preview/tour.jpg)
 
-## What needs confirmation
+## Photography and 3D views
 
-- The exterior, indoor photographs and visual identity were studied using the [hotel Facebook page](https://www.facebook.com/p/Global-Hotel-61579776927993/) and [official Instagram account](https://www.instagram.com/globaleventsks/). See the [facade](https://www.instagram.com/p/DgR5Gm9vbdB/), [arrival](https://www.instagram.com/p/DfAUM5tRdND/), [private event](https://www.instagram.com/p/DharD_VvI3S/) and [hall](https://www.instagram.com/p/DecK5OwgnMV/) references.
-- The images are AI-generated architectural concepts. The original photos remain on the hotel's accounts. The workshop furniture, garden arrangement and bedroom are illustrative. The space names describe their use.
-- Ask the hotel for measured plans with doors, columns and ceiling heights, capacities, room types, current contact details and approved photography before launch. Dimensions and chair counts in the models are illustrative only. No live availability or prices are given.
-- The enquiry form creates an editable draft in the visitor's SMS app or copies the enquiry to their clipboard. It does not send data automatically, save details or reserve a room. The two phone numbers come from the Instagram profile.
-- This branch contains static source files. No hosting or production deployment is configured.
+The opening photograph comes from [Global Hotel’s wedding film](https://www.facebook.com/reel/1758114325830566). The [hotel](https://www.facebook.com/p/Global-Hotel-61579776927993/) and [Global Events](https://www.instagram.com/globaleventsks/) posts are linked from the gallery. The wordmark comes from the hotel’s public profile. The photographs and branding belong to their respective owners.
+
+The interactive views interpret the furniture, finishes and lighting shown in the venue photographs. Check dimensions, seating capacities and room categories with the hotel. The purpose of the layouts is to help plan a visit. Visitors can share a link to a particular layout.
+
+The enquiry form opens a text message draft or lets the visitor copy it. Sending the enquiry and confirming a reservation are separate steps. No enquiry data is stored on a server. The two phone numbers come from the Global Events profile.
+
+## Technical notes
+
+The site is served from the root of the `gh-pages` branch. The editable source is on `global-hotel-site`. Run `node tests/check.mjs` for source and asset checks. The browser tests use Chrome with `playwright-core@1.56.1` and save example screens in `captures/`. The downloadable HTML version loads images from the repository.

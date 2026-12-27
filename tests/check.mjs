@@ -17,11 +17,13 @@ for(const [id,values] of Object.entries(layouts)){
 }
 const data=vm.runInContext('languages',context)
 assert.deepEqual(Object.keys(data.en).sort(),Object.keys(data.sq).sort())
-for(const key of ['hotel','studio','garden','grand','room','salon']){
- const data=fs.readFileSync('images/'+key+'.png')
- assert.equal(data.subarray(1,4).toString(),'PNG')
- assert.ok(data.readUInt32BE(16)>1000)
+const photos=vm.runInContext("new Set([...gallery.map(photo=>photo[0]),...slides,...Object.values(highlights),'logo'])",context)
+for(const key of photos){
+ const jpg=fs.readFileSync('images/'+key+'.jpg')
+ assert.equal(jpg.readUInt16BE(0),0xffd8)
+ assert.ok(jpg.length>4500)
 }
+assert.equal(vm.runInContext('slides.every((key,i)=>gallery[i][0]===key&&venues.includes(slideTours[i]))',context),true)
 console.log('Source, translations, image headers, and seven floor plans checked.')
 
 const bundle=fs.readFileSync('Global-Hotel.zip')

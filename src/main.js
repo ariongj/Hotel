@@ -5,22 +5,57 @@ try { lang = localStorage.getItem('global-lang')==='sq' ? 'sq' : 'en' } catch {}
 let t = languages[lang], index = 0, galleryIndex=0, list=false, release, opener
 const outside = 'target="_blank" rel="noopener noreferrer"'
 const pad = n => String(n).padStart(2,'0')
-const logo = '<span class="logo">Global<small>HOTEL &amp; EVENTS</small></span>'
+const logo = '<span class="mark"><img src="images/logo.jpg" alt="Global Hotel"></span>'
 const call = phone => '<a class="phone" href="tel:'+phone.replaceAll(' ','')+'">'+ic('Phone',16)+phone+'</a>'
 const socials = () => `<div class="socials"><a href="${instagram}" ${outside} aria-label="Instagram">${ic('Instagram',21)}</a>
   <a href="${facebook}" ${outside} aria-label="Facebook">${ic('Facebook',21)}</a></div>`
 const xbutton = () => `<button class="circle close" data-close aria-label="${t.close}">${ic('X',22)}</button>`
 const arrow = (action,step) => `<button class="circle" data-${action}="${step}" aria-label="${step>0?t.next:t.previous}">${ic(step>0?'ArrowRight':'ArrowLeft',21)}</button>`
-const cover = id => `<img src="images/${id}.png" alt="${t[id+'Alt']}" loading="lazy" decoding="async">`
-const venue = id => `<article class="venue">
+const cover = id => highlights[id]
+ ? `<img class="${highlights[id]}" src="images/${highlights[id]}.jpg" alt="${t[id+'Alt']}" loading="lazy" decoding="async">`
+ : `<span class="model-preview" data-model="${id}">${drawPlan(id,layouts[id][0],t[id])}</span>`
+const venue = id => `<article class="venue ${id}">
     <button data-tour="${id}" class="venue-img" aria-label="${t.view} · ${t[id]}">
-      ${cover(id)}<span class="badge">${ic('Box',18)} 3D</span>
+      ${cover(id)}<span class="badge">${ic('Box',18)} ${highlights[id]?t.tour:t.model}</span>
     </button>
     <div class="venue-copy"><h3><button data-tour="${id}">${t[id]}</button></h3><p>${t[id+'Caption']}</p><p class="more">${t[id+'Text']}</p></div>
     <button class="circle venue-go" data-tour="${id}" aria-label="${t.view} · ${t[id]}">${ic('ArrowUpRight',24)}</button>
  </article>`
 const nav = () => ['home','spaces','rooms','gallery','contact'].map(key=>`<a href="#${key}">${t[key]}</a>`).join('')
+let timer,observer,previews=[]
+function play(enabled){
+ clearInterval(timer)
+ timer=enabled?setInterval(()=>{if(!document.hidden&&!modal.open&&scrollY<innerHeight*.45)moveSlide(1)},6500):0
+ const ctrl=$('[data-auto]')
+ if(ctrl){
+  ctrl.setAttribute('aria-label',timer?t.stop:t.auto)
+  ctrl.innerHTML=ic(timer?'Pause':'Play',14)
+ }
+}
+// Only build these models once their section is close to the viewport.
+function preparePreviews(){
+ observer?.disconnect()
+ previews.forEach(p=>p.destroy())
+ previews=[]
+ observer=new IntersectionObserver(entries=>{
+  for(const entry of entries)if(entry.isIntersecting){
+   const host=entry.target, id=host.dataset.model
+   observer.unobserve(host)
+   getEngine().then(({THREE,RoundedBoxGeometry})=>{
+    if(!host.isConnected)return
+    const view=createViewer(host,t.scene,THREE,RoundedBoxGeometry)
+    previews.push(view)
+    host.querySelector('canvas').tabIndex=-1
+    view.set(id,layouts[id][0],id==='studio'?'inside':'model')
+    if(id==='room')view.action('zoomIn')
+    host.querySelector('svg')?.remove()
+   }).catch(()=>{host.querySelector('canvas')?.remove()})
+  }
+ },{rootMargin:'350px'})
+ document.querySelectorAll('.model-preview').forEach(e=>observer.observe(e))
+}
 function page(){
+ play(false)
  document.documentElement.lang=lang
  site.innerHTML=`
   <a href="#spaces" class="skip">${t.skip}</a>
@@ -40,24 +75,34 @@ function page(){
    <nav class="mobile" hidden>${nav()}<button class="btn" data-inquire="">${t.enquire}${ic('ArrowUpRight')}</button></nav>
   </header>
   <main>
-   <section id="home" aria-label="${t.heroLabel}">
-    <div class="scenes">${slides.map((id,i)=>`<img class="scene ${id} ${i===index?'shown':''}" src="images/${id}.png" alt="${i?t[id+'Alt']:t.heroAlt}" aria-hidden="${i!==index}" fetchpriority="${i===index?'high':'low'}">`).join('')}</div>
+  <section id="home" aria-label="${t.heroLabel}">
     <div class="wrap hero">
-      <div class="intro">
-        <span class="eyebrow">${t.city}</span>
-        <h1>Global Hotel<br><em>&amp; Events</em></h1>
-        <div class="hero-links">
-          <button class="btn ivory" data-tour="${index?slides[index]:'garden'}">${ic('Box',21)} ${t.explore}</button>
-          <a href="#spaces">${t.discover} ${ic('ArrowDown',17)}</a>
-        </div>
+     <div class="intro">
+      <span class="eyebrow">${t.city}</span>
+      <h1>Global Hotel<br><em>&amp; Events</em></h1>
+      <p class="motto">${t.motto}</p>
+      <div class="hero-links">
+       <button class="btn ivory" data-tour="${slideTours[index]}">${ic('Box',21)} ${t.explore}</button>
+       <button data-inquire="" class="gold-link">${ic('Calendar',18)} ${t.planVisit}</button>
       </div>
-      <div class="hero-foot">
-        <div class="counter"><span class="current">${pad(index+1)}</span><div class="track"><span style="width:${(index+1)/slides.length*100}%"></span></div><span>${pad(slides.length)}</span></div>
-        <div class="slider">
-          <div class="slide-description" aria-live="polite"><span>${index?t[slides[index]]:t.exterior}</span><small>${t.concept}</small></div>
-          ${arrow('slide',-1)}${arrow('slide',1)}
-        </div>
+     </div>
+     <div class="feature">
+      <div class="portal">
+       <button class="scenes" data-image="${index}" aria-label="${t.choosePhoto}">
+        ${slides.map((id,i)=>`<img class="scene ${id} ${i===index?'shown':''}" src="images/${id}.jpg" alt="${gallery[i][lang==='en'?2:3]}" aria-hidden="${i!==index}" fetchpriority="${i===index?'high':'low'}">`).join('')}
+       </button>
+       <div class="photo-credit" aria-live="polite"><span>${gallery[index][lang==='en'?2:3]}</span>${ic('Expand',16)}</div>
+       <a class="film" href="${reel}" ${outside} aria-label="${t.film}">
+        <svg viewBox="0 0 110 110" aria-hidden="true"><defs><path id="seal" d="M55 55 m-40 0a40 40 0 1 1 80 0a40 40 0 1 1 -80 0"/></defs><text><textPath href="#seal" textLength="248">${t.seal}</textPath></text></svg>
+        <span>${ic('Play',24)}</span>
+       </a>
       </div>
+     </div>
+     <div class="hero-foot">
+      <div class="slider">${arrow('slide',-1)}${arrow('slide',1)}</div>
+      <div class="counter"><span class="current">${pad(index+1)}</span><div class="track"><span style="width:${(index+1)/slides.length*100}%"></span></div><span>${pad(slides.length)}</span></div>
+      <button class="autoplay" aria-label="${t.auto}" data-auto>${ic('Play',14)}</button>
+     </div>
     </div>
    </section>
    <section id="spaces" class="wrap block">
@@ -68,7 +113,7 @@ function page(){
    </section>
    <section id="rooms">
     <div class="wrap stay">
-     <button data-tour="room" aria-label="${t.guestroom} · ${t.view}" class="room-image"><img src="images/room.png" alt="${t.roomAlt}" loading="lazy"><span class="badge">${ic('Box')} 3D</span></button>
+     <button data-tour="room" aria-label="${t.guestroom} · ${t.view}" class="room-image">${cover('room')}<span class="badge">${ic('Box')} ${t.model}</span><span class="room-label">${t.stayView} ${ic('Expand',17)}</span></button>
      <div class="stay-copy"><span class="eyebrow">${t.hotel}</span><h2>${t.stayHeading}</h2><p>${t.roomText}</p>
       <div><button data-tour="room" class="btn ivory">${ic('Box',20)}${t.explore}</button><button class="text-link" data-inquire="room">${t.roomEnquire} ${ic('ArrowUpRight')}</button></div>
      </div>
@@ -77,7 +122,7 @@ function page(){
    <section id="gallery" class="block wrap">
     <div class="section-top"><div><span class="eyebrow">${t.journal}</span><h2>${t.galleryHeading}</h2></div>
     <a href="${instagram}" ${outside} class="text-link">${ic('Instagram',20)} @globaleventsks ${ic('ArrowUpRight',17)}</a></div>
-    <div class="gallery-grid">${gallery.map(([n,_,en,sq],i)=>`<button data-image="${i}" aria-label="${lang==='en'?en:sq}"><img loading="lazy" src="images/${n}.png" alt="${lang==='en'?en:sq}"><span>${ic('Expand')}</span></button>`).join('')}</div>
+    <div class="gallery-grid">${gallery.map(([n,_,en,sq],i)=>`<button data-image="${i}" aria-label="${lang==='en'?en:sq}"><img loading="lazy" class="${n}" src="images/${n}.jpg" alt="${lang==='en'?en:sq}"><span>${ic('Expand')}</span></button>`).join('')}</div>
     <p class="note">${t.galleryCopy}</p>
    </section>
    <section id="contact">
@@ -90,6 +135,7 @@ function page(){
   <footer><div class="wrap"><a href="#home" aria-label="Global Hotel & Events">${logo}</a>
    <small>© ${new Date().getFullYear()} Global Hotel & Events</small>${socials()}<a href="#home" class="circle" aria-label="${t.back}">${ic('ArrowUp')}</a>
   </div></footer>`
+ preparePreviews()
  scrollHeader()
 }
 function moveSlide(step){
@@ -97,8 +143,9 @@ function moveSlide(step){
  document.querySelectorAll('.scene').forEach((el,i)=>{el.classList.toggle('shown',i===index);el.setAttribute('aria-hidden',String(i!==index))})
  $('.track span').style.width=(index+1)/slides.length*100+'%'
  $('.current').textContent=pad(index+1)
- $('.slide-description span').textContent=index?t[slides[index]]:t.exterior
- $('.hero-links button').dataset.tour=index?slides[index]:'garden'
+ $('.photo-credit span').textContent=gallery[index][lang==='en'?2:3]
+ $('.scenes').dataset.image=index
+ $('.hero-links button').dataset.tour=slideTours[index]
 }
 function menus(which=''){
  $('header').classList.toggle('open',which==='menu')
@@ -116,6 +163,7 @@ function scrollHeader(){
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+id))
 }
 function show(type,html,label){
+ play(false)
  if(modal.open) cleanup()
  else opener=document.activeElement
  modal.className=type
@@ -145,7 +193,7 @@ function photo(i){
  galleryIndex=(i+gallery.length)%gallery.length
  const [n,id,a,b]=gallery[galleryIndex], label=lang==='en'?a:b
  show('lightbox',`${xbutton()}<figure>
-  <img src="images/${n}.png" alt="${label}"><figcaption>${label} · ${t.concept}<a class="text-link" href="${id?'https://www.instagram.com/p/'+id+'/':instagram}" ${outside}>${id?t.post:'Instagram'}${ic('ArrowUpRight')}</a></figcaption>
+  <img src="images/${n}.jpg" alt="${label}"><figcaption>${label}<a class="text-link" href="${id==='reel'?reel:'https://www.instagram.com/p/'+id+'/'}" ${outside}>${id==='reel'?t.film:t.post}${ic('ArrowUpRight')}</a></figcaption>
   </figure><div class="photo-controls">${arrow('photo',-1)} <span>${pad(galleryIndex+1)} / ${pad(gallery.length)}</span> ${arrow('photo',1)}</div>`,label)
 }
 function inquiry(id='',draft={}){
@@ -160,14 +208,25 @@ function inquiry(id='',draft={}){
      <label>${t.guests}<input type="number" name="guests" min="1" step="1" placeholder="${t.optional}" value="${draft.guests||''}"></label>
      <label class="nights" ${id==='room'?'':'hidden'}>${t.nights}<input type="number" name="nights" min="1" step="1" value="${draft.nights||1}"></label>
    </div>
+   <div class="fields preferences">
+     <label>${t.occasion}<select name="activity"><option value="">${t.optional}</option>${t.activities.map((a,i)=>`<option value="${i}" ${draft.activity===String(i)?'selected':''}>${a}</option>`).join('')}</select></label>
+     <label>${t.sit}<select name="layout"></select></label>
+   </div>
+   <label>${t.note}<textarea name="note" rows="2" maxlength="480" placeholder="${t.noteExample}"></textarea></label>
    <button class="btn" type="submit">${t.compose}${ic('ArrowRight')}</button>
   </form>
   <div class="also"><a class="text-link" href="${directions}" ${outside}>${ic('MapPin',16)}${t.directions} ${ic('ArrowUpRight',15)}</a>${socials()}</div>`,t.reach)
  const form=modal.querySelector('form')
+ form.elements.note.value=draft.note||''
  const updateNights=()=>{
   const hide=form.elements.space.value!=='room'
   $('.nights').hidden=hide
   form.elements.nights.disabled=hide
+  const space=form.elements.space.value, choices=venues.includes(space)?layouts[space]:[]
+  $('.preferences').hidden=!choices.length
+  form.elements.activity.disabled=form.elements.layout.disabled=!choices.length
+  form.elements.layout.replaceChildren(new Option(t.optional,''),...choices.map(key=>new Option(t[key],key)))
+  form.elements.layout.value=space===id&&choices.includes(draft.layout)?draft.layout:''
  }
  form.elements.space.onchange=updateNights
  updateNights()
@@ -179,8 +238,11 @@ function inquiry(id='',draft={}){
   if(d.guests)message+=' '+t.for+' '+d.guests+' '+(d.guests==='1'?(lang==='en'?'guest':'mysafir'):t.people)
   if(d.nights)message+=', '+d.nights+' '+(d.nights==='1'?(lang==='en'?'night':'natë'):t.stay)
   message+='?'
+  if(d.activity)message+='\n'+t.occasion+' — '+t.activities[d.activity]
+  if(d.layout)message+='\n'+t.sit+' — '+t[d.layout]
+  if(d.note?.trim())message+='\n'+d.note.trim()
   show('inquiry',`${xbutton()}<span class="eyebrow">${t.hotel}</span><h2>${t.prepared}</h2><p>${t.messageInfo}</p>
-   <textarea readonly aria-label="${t.compose}" rows="4"></textarea>
+   <textarea readonly aria-label="${t.compose}" rows="6"></textarea>
    <div class="send"><a class="btn" href="sms:+38344817817?body=${encodeURIComponent(message)}">${ic('MessageSquare')}${t.sms}</a>
    <button class="btn outline" data-copy>${ic('Copy')}${t.copy}</button></div>
    <p aria-live="polite" class="feedback"></p>
@@ -195,9 +257,9 @@ function inquiry(id='',draft={}){
  }
 }
 
-function tour(initial){
+function tour(initial,chosen,angle){
  const modes=[['model','Box'],['plan','Layers3'],['inside','Eye'],['photo','Image']]
- const toolbar=[['zoomIn','Plus'],['zoomOut','Minus'],['reset','RotateCcw']]
+ const toolbar=[['zoomIn','Plus'],['zoomOut','Minus'],['motion','Spin'],['reset','RotateCcw'],['fill','Expand']]
  show('tour',`<div class="tour-head">
    <div>${ic('Box',22)} <span>${t.tour}</span></div>
    <select aria-label="${t.choose}" id="select-space">${spaces.map(id=>`<option value="${id}" ${id===initial?'selected':''}>${t[id]}</option>`).join('')}</select>
@@ -215,19 +277,33 @@ function tour(initial){
    <aside>
     <div class="details" aria-live="polite"></div>
     <div class="layout"></div>
-    <div class="tour-bottom"><button class="btn" data-inquire="${initial}">${t.enquire} ${ic('ArrowUpRight')}</button><small>${t.modelNote}</small></div>
+    <div class="tour-bottom"><button class="text-link share" data-share>${ic('Link',16)} ${t.link}</button><button class="btn" data-inquire="${initial}">${t.enquire} ${ic('ArrowUpRight')}</button><small>${t.modelNote}</small></div>
    </aside>
   </div>`,t.tour)
- let id=initial, mode='model', layout=layouts[id][0], renderer=null, inactive=false, failed=false
+ let id=initial, mode=['plan','inside','model'].includes(angle)?angle:'model', layout=layouts[id].includes(chosen)?chosen:layouts[id][0], renderer=null, inactive=false, failed=false
  const viewport=$('.viewport'), wait=$('.wait'), hint=$('.hint'), image=$('.tour-image')
+ const spin=$('[data-camera="motion"]')
+ const syncSpin=()=>{
+  spin.setAttribute('aria-pressed',String(!!renderer?.isSpinning()))
+  spin.title=renderer?.isSpinning()?t.resetMotion:t.motion
+  spin.setAttribute('aria-label',spin.title)
+ }
+ viewport.addEventListener('pointerdown',syncSpin)
+ viewport.addEventListener('keydown',syncSpin)
  const view=()=>{
+  if(mode==='photo'&&!highlights[id])mode='model'
+  if(failed&&mode!=='photo')mode='plan'
+  if((mode==='photo'||mode==='plan')&&renderer?.isSpinning())renderer.action('spin')
   modal.querySelectorAll('[data-mode]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.mode===mode)))
   const photographic=mode==='photo'
+  $('[data-mode="photo"]').hidden=!highlights[id]
+  spin.hidden=mode==='plan'
+  $('.share').hidden=photographic||location.protocol==='file:'
   viewport.hidden=photographic||failed
   image.hidden=!photographic&&!failed
   $('.toolbar').hidden=photographic||failed
   if(failed){
-   modal.querySelectorAll('[data-mode]').forEach(btn=>btn.hidden=!['photo','plan'].includes(btn.dataset.mode))
+   modal.querySelectorAll('[data-mode]').forEach(btn=>btn.hidden=btn.dataset.mode!=='plan'&&!(btn.dataset.mode==='photo'&&highlights[id]))
    if(!photographic){
     viewport.hidden=false
     image.hidden=true
@@ -236,17 +312,21 @@ function tour(initial){
    }
   }
   if(!image.hidden){
-   image.src='images/'+id+'.png'
+   image.src='images/'+highlights[id]+'.jpg'
    image.alt=t[id+'Alt']
   }
   wait.hidden=photographic||failed||!!renderer
-  hint.textContent=photographic?t.renderNote:failed?t.unavailable:mode==='inside'?t.look:mode==='plan'?t.plan:t.hint
+  hint.textContent=photographic?t.livePhoto:failed?t.unavailable:mode==='inside'?t.look:mode==='plan'?t.plan:t.hint
   if(renderer&&!photographic&&!failed)renderer.set(id, layout==='ceremony'?'theatre':layout, mode)
+  syncSpin()
  }
  const detail=()=>{
   $('.details').innerHTML=`<span class="eyebrow">${id==='room'?t.hotel:t.eventsLabel}</span><h2>${t[id]}</h2><p>${t[id==='room'?'roomTour':id+'Text']}</p>`
   $('.layout').innerHTML=(layouts[id].length<2?'':`<h4>${t.layout}</h4><div>${layouts[id].map(key=>`<button data-layout="${key}" aria-pressed="${layout===key}">${t[key]}</button>`).join('')}</div>`)
-  $('.tour-bottom button').dataset.inquire=id
+  const enquire=$('.tour-bottom [data-inquire]')
+  enquire.dataset.inquire=id
+  enquire.dataset.preference=layout
+  enquire.innerHTML=(id==='room'?t.roomEnquire:t.enquireLayout)+ic('ArrowUpRight')
   view()
  }
  $('#select-space').onchange=e=>{
@@ -263,9 +343,31 @@ function tour(initial){
    detail()
    modal.querySelector('[data-layout="'+layout+'"]').focus({preventScroll:true})
   }else if(btn.dataset.mode){mode=btn.dataset.mode;view()}
-  else if(btn.dataset.camera) renderer?.action(btn.dataset.camera)
+  else if('share' in btn.dataset){
+   const url=new URL(location.href)
+   url.hash=id==='room'?'rooms':'spaces'
+   url.search=new URLSearchParams({tour:id,layout,view:mode}).toString()
+   Promise.resolve().then(()=>navigator.clipboard.writeText(url.href)).then(()=>{
+    btn.innerHTML=ic('Check',16)+t.linkCopied
+    setTimeout(()=>{btn.innerHTML=ic('Link',16)+t.link},1800)
+   }).catch(()=>window.prompt(t.link,url.href))
+  }else if(btn.dataset.camera==='fill'){
+   const expanded=modal.classList.toggle('immersive')
+   btn.innerHTML=ic(expanded?'Shrink':'Expand')
+   btn.title=expanded?t.shrink:t.fill
+   btn.setAttribute('aria-label',btn.title)
+   modal.scrollTop=0
+  }else if(btn.dataset.camera){
+   renderer?.action(btn===spin?'spin':btn.dataset.camera)
+   syncSpin()
+  }
  }
- release=()=>{inactive=true;renderer?.destroy();modal.onclick=null}
+ release=()=>{
+  inactive=true
+  renderer?.destroy()
+  modal.onclick=null
+  if(location.search.includes('tour=')&&location.protocol!=='file:')history.replaceState(null,'',location.pathname+location.hash)
+ }
  detail()
  getEngine().then(({THREE,RoundedBoxGeometry})=>{
   if(inactive)return
@@ -291,14 +393,15 @@ document.addEventListener('click', e=>{
   page()
  }else if('close' in d)modal.close()
  else if('tour' in d)tour(d.tour)
- else if('slide' in d)moveSlide(Number(d.slide))
+ else if('slide' in d){play(false);moveSlide(Number(d.slide))}
+ else if('auto' in d)play(!timer)
  else if('view' in d){
   list=d.view==='list'
   $('.venues').classList.toggle('rows',list)
   document.querySelectorAll('[data-view]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn===el)))
  }else if('image' in d)photo(+d.image)
  else if('photo' in d)photo(galleryIndex+Number(d.photo))
- else if('inquire' in d)inquiry(d.inquire)
+ else if('inquire' in d)inquiry(d.inquire,{layout:d.preference})
 })
 window.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!modal.open)menus()
@@ -323,3 +426,6 @@ document.addEventListener('touchend',e=>{
 window.addEventListener('scroll',scrollHeader,{passive:true})
 page()
 if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
+
+const linkParams=new URLSearchParams(location.search)
+if(spaces.includes(linkParams.get('tour')))tour(linkParams.get('tour'),linkParams.get('layout'),linkParams.get('view'))

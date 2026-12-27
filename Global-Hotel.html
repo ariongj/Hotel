@@ -3,13 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#1e3223" />
+    <meta name="theme-color" content="#112820" />
     <meta name="description" content="Explore the garden, conference hall, meeting room and accommodation at Global Hotel & Events in Prishtina, Kosovo. View seating layouts in 3D and contact the hotel." />
+    <meta property="og:title" content="Global Hotel &amp; Events — Prishtina" />
+    <meta property="og:image" content="https://ariongj.github.io/Hotel/images/garden.jpg" />
+    <meta property="og:url" content="https://ariongj.github.io/Hotel/" />
+    <meta property="og:description" content="Explore the event garden, indoor venues and guest room in 3D." />
     <title>Global Hotel &amp; Events — Prishtina, Kosovo</title>
     
-    <link rel="preload" href="https://raw.githubusercontent.com/ariongj/Hotel/a641516b0650093018ff59119e32b200dbbb6486/images/hotel.png" as="image" fetchpriority="high" />
+    <link rel="preload" href="https://raw.githubusercontent.com/ariongj/Hotel/global-hotel-site/images/garden.jpg" as="image" fetchpriority="high" />
     <style>*{box-sizing:border-box}
-:root{--ink:#1c3326;--pine:#1c3326;--paper:#faf8f3;--gold:#ad875a;--line:#dcdcd3;--serif:'Cormorant Garamond',Georgia,serif;--sans:'DM Sans',Arial,sans-serif;--gutter:clamp(24px,6.1vw,120px);--bar:100px;font-family:var(--sans);color:var(--ink);background:var(--paper);font-synthesis:none;scroll-behavior:smooth;scroll-padding-top:76px}
+:root{--ink:#142e24;--pine:#142e24;--paper:#faf7ef;--gold:#ad875a;--line:#dcdcd3;--serif:'Cormorant Garamond',Georgia,serif;--sans:'DM Sans',Arial,sans-serif;--gutter:clamp(24px,6.1vw,120px);--bar:100px;font-family:var(--sans);color:var(--ink);background:var(--paper);font-synthesis:none;scroll-behavior:smooth;scroll-padding-top:76px}
 *::selection{background:#b8c8ae;color:#17261b}
 body,h1,h2,h3,h4,p,figure{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -28,16 +32,16 @@ a,button{transition:color .25s,background-color .25s,border-color .25s,opacity .
 header{position:fixed;inset:0 0 auto;z-index:10;color:white;transition:background .3s,color .3s;border-bottom:1px solid #fff3}
 .bar,.section-top,.hero-foot,.actions,.slider,.counter,.hero-links,.also,.socials,.tour-head,.photo-controls,.switch-view,.view-modes,.toolbar,.direct{display:flex;align-items:center}
 .bar{justify-content:space-between;height:var(--bar);transition:height .3s}
-.logo{display:inline-block;font:normal 52px/.86 'Instrument Serif',Georgia,serif;letter-spacing:-.055em;text-align:center}
-.logo small{display:block;margin-top:8px;font:500 8px/1 var(--sans);letter-spacing:.28em;padding-left:.28em}
+
+
 .desktop{display:flex;gap:clamp(20px,2.6vw,52px);margin-left:6.5vw;font-size:14px;font-weight:470}
 .desktop a{position:relative;min-height:44px}
 .desktop a:after{content:"";position:absolute;inset:auto 0 3px;background:currentColor;height:1px;transform:scaleX(0);transition:transform .3s;transform-origin:left}
 .desktop :is(a.active,a:hover):after{transform:scaleX(1)}
 header.scrolled,header.open{background:var(--paper);color:var(--ink);border-color:var(--line)}
 header.scrolled .bar{height:76px}
-header.scrolled .logo{font-size:42px}
-header.scrolled .logo small{font-size:7px}
+
+
 .actions{gap:clamp(18px,2.2vw,42px)}
 .language{position:relative}
 [data-language]{font-size:13px;gap:7px;min-height:44px;font-weight:500}
@@ -53,37 +57,66 @@ header.scrolled .logo small{font-size:7px}
 .ivory:hover{background:#eae2d4}
 :is(.scrolled,.open) .head-cta{border-color:var(--pine)}
 :is(.scrolled,.open) .head-cta:hover,.btn.outline:hover{background:var(--pine);color:white}
-#home{position:relative;isolation:isolate;background:#38332a;color:#fffdf7}
-.scenes,.scenes:after,.scene{position:absolute;inset:0}
-.scenes{z-index:-1;overflow:hidden}
-.scene{opacity:0;transition:opacity .72s ease;object-position:50% 53%}
-.scene.shown{opacity:1}
-.scenes:after{content:'';background:linear-gradient(180deg,rgba(8,12,8,.5),rgba(10,10,6,.08) 28%,transparent 68%,rgba(9,15,8,.57)),linear-gradient(90deg,rgba(9,17,11,.63),rgba(10,15,10,.45) 30%,rgba(16,17,10,.04) 68%)}
-.hero{height:clamp(663px,81svh,990px);position:relative;display:flex;align-items:center;padding:calc(var(--bar) + 12px) 0 83px}
-.intro{padding-left:.04em}
-.eyebrow{display:flex;align-items:center;gap:15px;color:#946f42;font:600 11px/1.4 var(--sans);text-transform:uppercase;letter-spacing:.22em}
+#home{
+ --cream:#fbf6ea;
+ --champagne:#e0be88;
+ position:relative;isolation:isolate;overflow:hidden;color:var(--cream);
+ background:radial-gradient(75% 98% at 66% 100%,#2b4537,transparent 91%),radial-gradient(50% 100% at 100% 0%,#223c31,transparent),linear-gradient(115deg,#0c211b,#152d24 54%,#10251d)
+}
+.mark{position:relative;display:block;overflow:hidden;width:133px;aspect-ratio:2.7;mix-blend-mode:screen}
+.mark img{position:absolute;top:50%;left:50%;width:181%;height:auto;transform:translate(-50%,-50%);filter:grayscale(1) contrast(2)}
+:is(.scrolled,.open) .mark{mix-blend-mode:multiply}
+:is(.scrolled,.open) .mark img{filter:grayscale(1) contrast(2) invert(1)}
+header.scrolled .mark{width:114px}
+.hero{position:relative;display:flex;align-items:center;height:clamp(745px,94svh,1030px);padding:var(--bar) 0 64px}
+.intro{position:relative;width:51%;z-index:1;pointer-events:none}
+.intro>*{pointer-events:auto;width:max-content;max-width:100%}
+.eyebrow{display:flex;align-items:center;gap:15px;color:#886237;font:600 11px/1.4 var(--sans);text-transform:uppercase;letter-spacing:.23em}
 .eyebrow:before{content:"";display:block;width:42px;height:1px;background:var(--gold)}
-.hero .eyebrow,#rooms .eyebrow{color:#f6e4bf}
-.hero .eyebrow:before,#rooms .eyebrow:before{background:#e8c68a}
+.hero .eyebrow,#rooms .eyebrow{color:#dfc494}
+.hero .eyebrow:before,#rooms .eyebrow:before{background:currentColor}
 h1,h2,h3{font-family:var(--serif);font-weight:460}
-h1{margin:26px 0 38px -.046em;font-size:clamp(92px,min(8.45vw,13.4vh),164px);line-height:.88;letter-spacing:-.055em}
+h1{margin:29px 0 0 -.04em;font-size:clamp(65px,min(8.18vw,13.7vh),154px);white-space:nowrap;line-height:.91;letter-spacing:-.055em;font-weight:420}
 em{font-weight:430}
-h1 em{display:inline-block;letter-spacing:-.055em;line-height:.99}
-.hero-links{gap:32px}
-.hero-links a,.text-link{font-size:14px;gap:12px;font-weight:500;padding-block:7px}
-.hero-links a svg,.text-link svg,.btn svg{transition:transform .25s}
-.hero-links a:hover svg{transform:translateY(4px)}
+h1 em{display:inline-block;color:var(--champagne);letter-spacing:-.046em;line-height:1}
+.motto{font-size:clamp(16px,1.2vw,21px);letter-spacing:.025em;margin:24px 0 35px;color:#f6f1e5d6}
+.hero-links{gap:clamp(20px,2.4vw,46px)}
+.hero-links .btn{border-radius:2px;background:#f6edda;min-height:57px;padding:0 28px}
+.hero-links .btn:hover{background:#e5c48f}
+.gold-link,.text-link{font-size:14px;gap:10px;font-weight:500;padding-block:7px}
+.gold-link{position:relative;min-height:44px;color:#f9ecd8}
+.gold-link svg{color:var(--champagne)}
+.gold-link:after{content:'';position:absolute;inset:auto 0 0;height:1px;background:#d6b47b91;transform-origin:left;transition:transform .25s}
+.gold-link:hover:after{transform:scaleX(.55)}
+.text-link svg,.btn svg{transition:transform .25s}
 .text-link:hover svg:last-child,.head-cta:hover svg{transform:translate(2px,-2px)}
-.hero-foot{position:absolute;bottom:clamp(28px,4.5vh,58px);left:0;right:0;justify-content:space-between}
-.counter{gap:14px;font-size:13px;font-weight:500;letter-spacing:.07em;font-variant-numeric:tabular-nums}
-.counter>span:last-child{opacity:.73}
-.track{height:1px;width:clamp(80px,8.8vw,172px);background:#fff6}
-.track span{display:block;height:2px;margin-top:-.5px;transition:width .45s;background:#fff}
-.circle{flex-shrink:0;border:1px solid #ffffffab;border-radius:100%;height:48px;width:48px}
+.feature{position:absolute;inset:calc(var(--bar) + clamp(52px,6.7vh,90px)) 1.15% 0 52%;display:flex}
+.portal{flex:1;position:relative;--arch:50% 50% 0 0 / min(20.6vw,49%) min(20.6vw,49%) 0 0;border-radius:var(--arch)}
+.portal:before,.portal:after{content:"";position:absolute;border:1px solid #d6b47b9c;border-bottom:0;border-radius:inherit;inset:-13px -13px 0;pointer-events:none}
+.portal:after{inset:9px 9px 0;border-color:#fff8e285}
+.scenes,.scenes:after,.scene{position:absolute;inset:0}
+.scenes{width:100%;height:100%;overflow:hidden;border-radius:inherit;background:#6b5435;cursor:zoom-in}
+.scene{opacity:0;transition:opacity .85s ease,transform 1.1s ease;object-position:center 57%}
+.scene.shown{opacity:1}
+.scene.post4,.scene.post5{transform:scale(1.4);object-position:50% 56%}
+.scene.post1,.scene.post0{object-position:50% 68%}
+.scenes:after{content:'';background:linear-gradient(transparent 76%,#141711ab)}
+.photo-credit{position:absolute;display:flex;align-items:center;gap:14px;bottom:30px;right:30px;color:white;pointer-events:none;font-size:13px;letter-spacing:.025em}
+.film{position:absolute;left:0;bottom:13%;width:clamp(108px,9vw,152px);aspect-ratio:1;border-radius:50%;color:var(--champagne);background:#152e25;transform:translateX(-50%);z-index:2;border:1px solid #bf9a61;box-shadow:0 5px 26px #0e1a1440}
+.film>svg{position:absolute;inset:0;width:100%;height:100%;fill:currentColor;font:500 8.8px var(--sans);letter-spacing:.14em;animation:revolve 38s linear infinite}
+.film span{display:grid;place-items:center;width:49%;aspect-ratio:1;border:1px solid #e5c89699;border-radius:50%;transition:background .3s,color .3s}
+.film:hover span{background:var(--champagne);color:#152e25}
+.film:hover>svg{animation-play-state:paused}
+@keyframes revolve{to{transform:rotate(360deg)}}
+.hero-foot{position:absolute;bottom:clamp(36px,5vh,68px);left:0;gap:24px}
+.counter{gap:14px;font-size:13px;font-weight:500;letter-spacing:.075em;font-variant-numeric:tabular-nums}
+.counter>span:last-child{opacity:.65}
+.track{height:1px;width:clamp(76px,8vw,172px);background:#fff5}
+.track span{display:block;height:2px;margin-top:-.5px;transition:width .45s;background:var(--champagne)}
+.circle{flex-shrink:0;border:1px solid #ffffff91;border-radius:100%;height:46px;width:46px}
 .circle:hover{color:var(--ink);background:var(--paper);border-color:var(--paper)}
 .slider{gap:12px}
-.slide-description{display:grid;text-align:right;gap:3px;margin-right:12px;font-size:14px;line-height:1.25;font-weight:500;letter-spacing:.015em}
-.slide-description small{font-size:11px;font-weight:400;opacity:.86}
+.autoplay{width:36px;height:40px;margin-left:-16px;color:#f3dbb5}
 .block{padding-block:clamp(65px,6.3vw,118px) clamp(75px,7.2vw,140px)}
 .section-top{justify-content:space-between;align-items:end;gap:24px;margin-bottom:36px}
 h2{font-size:clamp(54px,5.15vw,96px);letter-spacing:-.05em;line-height:1.04}
@@ -95,7 +128,7 @@ h2{font-size:clamp(54px,5.15vw,96px);letter-spacing:-.05em;line-height:1.04}
 .venues{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(20px,2.2vw,46px)}
 .venue{display:grid;grid-template-columns:1fr auto;row-gap:22px;align-items:center;column-gap:14px}
 .venue-img,.room-image,.gallery-grid button{overflow:hidden;position:relative;width:100%;border-radius:3px}
-.venue-img{aspect-ratio:1.24;grid-column:1/-1}
+.venue-img{aspect-ratio:.97;grid-column:1/-1}
 .venue-img img,.room-image img,.gallery-grid img{transition:transform .7s}
 .venue:hover img,.room-image:hover img,.gallery-grid button:hover img{transform:scale(1.045)}
 .badge{display:flex;align-items:center;gap:7px;position:absolute;top:18px;right:18px;border-radius:3px;background:#14201473;backdrop-filter:blur(9px);border:1px solid #fff6;color:white;font-weight:500;padding:8px 12px;font-size:13px}
@@ -116,8 +149,8 @@ p{color:#62685f;line-height:1.65;font-size:16px}
 .room-image{aspect-ratio:1.38}
 .stay-copy p{color:#f0eee3c9;max-width:460px;margin:24px 0 32px}
 .stay-copy>div{display:flex;flex-wrap:wrap;gap:18px 28px}
-.gallery-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
-.gallery-grid button{aspect-ratio:4/5}
+.gallery-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,1.4vw,26px)}
+.gallery-grid button{aspect-ratio:1.03}
 .gallery-grid span{position:absolute;inset:auto 12px 12px auto;color:white;background:#15241555;backdrop-filter:blur(12px);padding:10px;border-radius:50%}
 .note{font-size:13px;margin-top:18px}
 #contact{background:#efece2}
@@ -188,8 +221,8 @@ figcaption,.photo-controls{display:flex;justify-content:center;align-items:cente
 @media(max-width:1100px){
  :root{--gutter:5vw;--bar:88px}
  .desktop{margin-left:2vw;gap:2vw;font-size:13px}
- .logo{font-size:45px}
- .logo small{font-size:7px}
+
+
  .head-cta{padding:0 14px}
  .hero{height:78svh;min-height:600px;max-height:790px}
  .hero-links{gap:22px}
@@ -207,7 +240,7 @@ figcaption,.photo-controls{display:flex;justify-content:center;align-items:cente
  .mobile:not([hidden]){display:flex;flex-direction:column;padding:12px var(--gutter) 32px;max-height:calc(100dvh - 84px);overflow:auto;gap:12px;background:var(--paper)}
  .mobile a{font:500 30px/1.45 var(--serif);justify-content:flex-start;border-bottom:1px solid var(--line)}
  .mobile .btn{align-self:flex-start}
- .scene.hotel{object-position:60% center}
+
  .venues{gap:16px}
  .venue{column-gap:5px}
  .venue-copy p{font-size:12px}
@@ -227,12 +260,12 @@ figcaption,.photo-controls{display:flex;justify-content:center;align-items:cente
 }
 @media(max-width:700px){
  :root{--gutter:6vw;--bar:80px;scroll-padding-top:66px}
- .logo{font-size:41px}.logo small{margin-top:6px;font-size:6.5px}
+
  header.scrolled .bar{height:67px}
  .actions{gap:18px}
  .head-cta{display:none}
  .hero{height:81svh;min-height:560px;max-height:760px;padding:88px 0 74px}
- .scene.hotel{object-position:64% 50%}
+
  .scenes:after{background:linear-gradient(180deg,#0a0e0f73,transparent 30%,#09140a20 65%,#05110ac2),linear-gradient(90deg,#0c160fb3,#12180d2b)}
  h1{font-size:clamp(60px,15.2vw,97px);margin:23px 0 29px}
  .eyebrow{font-size:10px;letter-spacing:.19em;gap:11px}.eyebrow:before{width:32px}
@@ -244,8 +277,8 @@ figcaption,.photo-controls{display:flex;justify-content:center;align-items:cente
  .track{width:52px}
  .slider{gap:8px}
  .slider .circle{width:39px;height:39px}
- .slide-description{font-size:12px;margin-right:4px;max-width:114px}
- .slide-description small{font-size:10px}
+
+
  h2{font-size:clamp(42px,9.8vw,62px)}
  .section-top{gap:10px;margin-bottom:24px}
  .eyebrow+h2{margin-top:10px}
@@ -258,7 +291,7 @@ figcaption,.photo-controls{display:flex;justify-content:center;align-items:cente
  h3{font-size:33px}
  .venue-copy p{font-size:13px;padding-top:5px}
  .venue-go{width:40px;height:40px}
- .venue-img{aspect-ratio:1.43}
+ .venue-img{aspect-ratio:1.2}
  .rows .venue{grid-template-columns:26% 1fr auto;gap:13px;padding:18px 0}
  .rows .more,.rows .badge{display:none}
  .rows .venue-img{aspect-ratio:1}
@@ -273,7 +306,7 @@ figcaption,.photo-controls{display:flex;justify-content:center;align-items:cente
  .stay-copy .btn{padding:0 14px}
  #gallery .section-top{align-items:start;flex-direction:column;gap:6px;margin-bottom:18px}
  .gallery-grid{grid-template-columns:repeat(2,1fr)}
- .gallery-grid button:nth-child(3){aspect-ratio:2/1;grid-column:1/-1}
+ .gallery-grid button{aspect-ratio:.8}
  .gallery-grid span{bottom:6px;right:6px;padding:8px}
  .contact{grid-template-columns:1fr;padding:48px 0;gap:24px}
  .contact p{font-size:15px}
@@ -318,7 +351,7 @@ figcaption,.photo-controls{display:flex;justify-content:center;align-items:cente
  .hero-links{gap:14px}.hero-links .btn{padding:0 12px}
  .hero-links a,.hero-links .btn{font-size:12px}
  .track{width:32px}.counter{gap:6px}
- .slide-description{max-width:90px}
+
  h2{font-size:37px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -327,8 +360,103 @@ figcaption,.photo-controls{display:flex;justify-content:center;align-items:cente
 }
 .viewport>svg{height:100%;width:100%;padding:76px 16px 55px}
 
-.slide-description,.hero-links a{text-shadow:0 1px 5px #0d1c14aa}
+
 @media (max-width:700px){.viewport canvas{max-height:100%}.toolbar{border:1px solid #e6e2d6}}
+
+header{color:#fbf7ef;border-color:#e4d0af40}
+header:not(.scrolled,.open) .head-cta{border-color:#e0c698c4;color:#f5e5c9}
+header:not(.scrolled,.open) .head-cta:hover{background:#f5e5c9;color:var(--ink)}
+.desktop a:after{background:#dbb985}
+.model-preview{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,#fffbf0,#dcd4c7)}
+.model-preview svg,.model-preview canvas{width:100%;height:100%;display:block}
+.model-preview svg{padding:30px}
+.room-label{position:absolute;display:flex;align-items:center;gap:12px;right:22px;bottom:20px;color:var(--ink);font-size:13px}
+.venue-img img,.gallery-grid img,.room-image img{position:absolute;inset:0;object-position:center 59%}
+.venue-img .post4,.gallery-grid :is(.post4,.post5){transform:scale(1.28)}
+.venue:hover .post4,.gallery-grid button:hover :is(.post4,.post5){transform:scale(1.33)}
+.gallery-grid :is(.post1,.post0){object-position:center 67%}
+.gallery-grid button span{transition:transform .3s}
+.gallery-grid button:hover span{transform:scale(1.12)}
+:is(.venue-img,.room-image,.gallery-grid button){border-radius:2px}
+.venue-img .badge{background:#0f211ac9;border-color:#f7e6cc87}
+.stay-copy h2 em{color:#e0be88}
+.stay-copy .text-link{color:#f5e5c9}
+#rooms{background:radial-gradient(ellipse at bottom left,#294c3c,#112920 76%)}
+#contact{background:#f0ebdf;border-top:1px solid #e6decd}
+footer .mark{width:120px}
+.inquiry form textarea{margin:0}
+.inquiry select{padding-right:4px}
+.toolbar button[aria-pressed=true]{color:#ffedd5;background:var(--pine)}
+.tour-image{object-fit:contain;background:#13251d}
+.tour-bottom .btn{white-space:normal;padding-inline:12px}
+.tour-bottom .share{justify-self:start}
+.tour.immersive{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+.immersive .tour-body{grid-template-columns:100%}
+.immersive aside{display:none}
+.immersive .stage{min-height:0;height:calc(100dvh - 78px)}
+@media(max-width:1100px){
+ .hero{height:clamp(655px,88svh,850px);padding-bottom:66px}
+ .hero-links{gap:20px}
+ .hero-links .btn{min-height:51px;padding:0 17px;gap:10px;font-size:13px}
+ .gold-link{font-size:13px}
+ .portal:before{inset:-10px -10px 0}
+ .film{width:98px}
+ .mark{width:114px}
+}
+@media(max-width:930px){
+ .hero{height:clamp(645px,78svh,750px)}
+ h1{font-size:8.4vw}
+ .hero-links{gap:17px;flex-wrap:wrap}
+ .film{width:85px;bottom:11%}
+ .hero-foot{gap:16px}
+ .hero-foot .circle{width:40px;height:40px}
+ .gold-link{gap:7px}
+ .gold-link svg{display:none}
+ .immersive .stage{height:calc(100dvh - 64px)}
+}
+@media(max-width:700px){
+ :root{--bar:72px}
+ .mark,header.scrolled .mark{width:103px}
+ .hero{display:flex;flex-direction:column;padding:calc(var(--bar) + 36px) 0 0;min-height:0;height:auto;max-height:none}
+ .intro{align-items:center;width:100%;display:flex;flex-direction:column;text-align:center}
+ .hero .eyebrow{font-size:10px;gap:12px}
+ .hero .eyebrow:after{content:'';width:32px;height:1px;background:currentColor}
+ h1{font-size:clamp(53px,15.6vw,94px);margin:20px 0 0;line-height:.92}
+ .motto{font-size:15px;margin:12px 0 20px}
+ .hero-links{gap:20px;justify-content:center}
+ .hero-links .btn{min-height:47px;padding-inline:16px;gap:9px}
+ .hero-links .gold-link{min-height:38px}
+ .feature{position:relative;inset:auto;flex:0 0 auto;width:94%;height:clamp(362px,103vw,520px);margin:43px 0 0}
+ .portal{--arch:50% 50% 0 0 / min(42vw,50%) min(42vw,50%) 0 0}
+ .portal:before{inset:-8px -8px 0}
+ .portal:after{inset:6px 6px 0}
+ .scene.hotel,.scene{object-position:center 53%}
+ .scene.post4{transform:scale(1.39)}
+ .scenes:after{background:linear-gradient(transparent 62%,#0b1514ba)}
+ .film{left:auto;right:-4%;top:9%;bottom:auto;width:82px;transform:none}
+ .film span svg{width:18px}
+ .photo-credit{display:none}
+ .hero-foot{position:absolute;bottom:18px;left:9%;right:7%;gap:14px;justify-content:space-between}
+ .counter{flex:1;gap:10px;font-size:12px}
+ .counter .track{width:auto;flex:1;max-width:150px}
+ .hero-foot .circle{width:38px;height:38px;background:#102a2042;color:#fff}
+ .hero-foot .circle svg{width:17px}
+ .slider{gap:8px}
+ .autoplay{margin-left:-10px}
+ .immersive .stage{height:calc(100dvh - 62px)}
+ .tour-bottom{gap:11px}
+ .share{font-size:13px}
+ .room-label{font-size:12px;bottom:14px;right:14px}
+ .fields.preferences{grid-template-columns:1fr 1fr}
+}
+@media(max-width:370px){
+ .hero-links .btn{padding-inline:12px;font-size:12px}
+ .hero-links{gap:11px}
+ .gold-link{font-size:12px}
+ .hero{padding-top:calc(var(--bar) + 23px)}
+ .hero-foot{left:8%;right:4%;gap:10px}
+ .feature{margin-top:32px}
+}
 </style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -347,19 +475,22 @@ const directions = 'https://www.google.com/maps/search/?api=1&query=Global+Event
 const phones = ['+383 44 817 817', '+383 49 455 865']
 const venues = ['garden', 'grand', 'studio']
 const spaces = [...venues, 'room']
-const slides = ['hotel', ...spaces]
+const slides = ['garden','post1','post4','post0','post3']
+const slideTours = ['garden','grand','grand','grand','garden']
+const highlights = {grand:'post4',garden:'garden'}
 const layouts = {
   garden: ['banquet', 'ceremony'],
-  grand: ['theatre', 'banquet'],
+  grand: ['banquet', 'theatre'],
   studio: ['boardroom', 'classroom'],
   room: ['default']
 }
 const gallery = [
- ['salon','DharD_VvI3S','Private dinner','Darkë private'],
- ['grand','DecK5OwgnMV','Celebrations','Festa'],
- ['hotel','DfAUM5tRdND','Hotel entrance','Hyrja e hotelit'],
- ['studio','DhOHLs3PRuM','A gathering space','Takime'],
- ['garden','','Garden reception','Pritje në kopsht']
+ ['garden','reel','The garden at golden hour','Kopshti në perëndim'],
+ ['post1','DhOHLs3PRuM','A candlelit dinner','Darkë nën dritën e qirinjve'],
+ ['post4','De4Vv6vAv_w','The banquet setting','Salla e banketit'],
+ ['post0','DharD_VvI3S','A private reception','Pritje private'],
+ ['post3','DfAUM5tRdND','The garden entrance','Hyrja në kopsht'],
+ ['post5','DecK5OwgnMV','The event hall','Salla e eventeve']
 ]
 
 const languages = {
@@ -369,10 +500,10 @@ const languages = {
   enquire:'Enquire now', discover:'Discover spaces', explore:'Explore in 3D', exterior:'Hotel exterior', concept:'Concept view',
   heroLabel:'Global Hotel and Events in Prishtina', heroAlt:'A view of the hotel entrance and garden at sunset',
   eventsLabel:'Global Events', eventHeading:'Our event <em>spaces</em>', grid:'Grid', list:'List',
-  hotel:'Global Hotel', stayHeading:'Stay at <em>Global</em>', roomText:'Stay close to the celebration or settle in after a day of meetings. Explore a sample guest room, then ask our team about rooms and rates for your dates.',
+  hotel:'Global Hotel', stayHeading:'Stay at <em>Global</em>', roomText:'Step inside a guest room with a walnut writing desk, a soft upholstered headboard and a glass-enclosed bathroom. Ask about rooms for your stay or for guests joining your celebration.',
   roomEnquire:'Enquire about a stay', guestroom:'Guest room',
-  journal:'The gallery', galleryHeading:'A closer <em>look</em>', post:'View hotel photos', galleryLink:'Follow on Instagram',
-  galleryCopy:'These images and 3D layouts are illustrations. See the hotel’s own photos on Instagram.',
+  journal:'The gallery', galleryHeading:'A closer <em>look</em>', post:'View original post', galleryLink:'Follow on Instagram',
+  galleryCopy:'Photography by Global Hotel & Events. Select a photograph to see the original post.',
   contactHeading:'Plan your <em>visit</em>', contactCopy:'Call us to arrange a visit, discuss an event or check room availability.',
   directions:'Get directions', call:'Call', back:'Back to top', contactTitle:'Get in <em>touch</em>', reach:'Contact the hotel',
   intro:'Tell us what you have in mind. Our team will confirm availability and pricing directly with you.',
@@ -385,14 +516,14 @@ const languages = {
   studioText:'Gather around one table for a team meeting or try rows of desks for a training session.',
   grandText:'Compare a presentation layout with round tables set for a small wedding or private celebration.',
   gardenText:'Picture the garden with tables set for dinner or an open aisle between rows of chairs for a ceremony.',
-  gardenAlt:'Garden reception tables with floral arrangements and evening lights',
+  gardenAlt:'Wedding tables in the courtyard under steel trusses and strings of lights',
   grandAlt:'Round tables with black linens and grey upholstered chairs between illuminated columns',
-  studioAlt:'A conference table in a light meeting room with a wood-panelled wall',
+  studioAlt:'A long white table and slatted walnut wall at a private event',
   roomAlt:'A guest room concept with a double bed, soft lighting and natural wood',
   roomTour:'A sample bedroom arrangement. Please contact us to confirm the room type and furnishings for your stay.',
   gardenTour:'The garden layout and decoration are illustrative. Ask us about outdoor arrangements for your date.',
   banquet:'Banquet', ceremony:'Ceremony', theatre:'Theatre', boardroom:'Boardroom', classroom:'Classroom',
-  layout:'Seating layout', tour:'3D tour', view:'View in 3D', choose:'Select a space', model:'3D model', inside:'Inside', photo:'Image', plan:'Top view', look:'Drag to look around', hint:'Drag to rotate · Scroll or pinch to zoom',
+  layout:'Seating layout', tour:'3D tour', view:'View in 3D', choose:'Select a space', model:'3D model', inside:'Inside', photo:'Photo', plan:'Top view', look:'Drag to look around', hint:'Drag to rotate · Scroll or pinch to zoom',
   reset:'Reset view', zoomIn:'Zoom in', zoomOut:'Zoom out', rotate:'Rotate view', modelNote:'Concept model · Dimensions and seating are approximate.',
   loading:'Preparing the room…', unavailable:'3D needs internet and WebGL. Compare seating plans here.', scene:'Interactive architectural model. Use arrow keys to rotate, plus and minus to zoom, or 0 to reset.', 
   renderNote:'Concept image', chooseDate:'Choose today or a future date.'
@@ -403,10 +534,10 @@ const languages = {
   enquire:'Na kontaktoni', discover:'Shih hapësirat', explore:'Eksploro në 3D', exterior:'Hyrja e hotelit', concept:'Vizualizim',
   heroLabel:'Global Hotel dhe Events në Prishtinë', heroAlt:'Pamje e hyrjes dhe kopshtit të hotelit në perëndim të diellit',
   eventsLabel:'Global Events', eventHeading:'Hapësirat <em>tona</em>', grid:'Rrjetë', list:'Listë',
-  hotel:'Global Hotel', stayHeading:'Qëndro në <em>Global</em>', roomText:'Qëndro pranë festës ose pusho pas një dite me takime. Eksploro një dhomë shembull dhe pyet ekipin tonë për dhomat e lira dhe çmimet për datat e tua.',
+  hotel:'Global Hotel', stayHeading:'Qëndro në <em>Global</em>', roomText:'Eksploro një dhomë me tryezë pune prej arre, krevat me mbështetëse të butë dhe banjë të ndarë me xham. Pyet për qëndrimin tënd ose për dhomat për mysafirët e festës.',
   roomEnquire:'Pyet për qëndrim', guestroom:'Dhomë hoteli',
-  journal:'Galeria', galleryHeading:'Nga <em>afër</em>', post:'Fotografitë e hotelit', galleryLink:'Na ndiq në Instagram',
-  galleryCopy:'Pamjet dhe modelet 3D janë ilustruese. Fotografitë e hotelit i gjeni në Instagram.',
+  journal:'Galeria', galleryHeading:'Nga <em>afër</em>', post:'Shih postimin origjinal', galleryLink:'Na ndiq në Instagram',
+  galleryCopy:'Fotografitë nga Global Hotel & Events. Zgjidh një fotografi për të parë postimin origjinal.',
   contactHeading:'Planifiko <em>vizitën</em>', contactCopy:'Na telefono për të planifikuar një vizitë, për të diskutuar një event ose për të pyetur për dhomat e lira.',
   directions:'Udhëzimet', call:'Telefono', back:'Kthehu lart', contactTitle:'Na <em>kontaktoni</em>', reach:'Kontakto hotelin',
   intro:'Na trego çfarë po planifikon. Ekipi ynë do të konfirmojë datat e lira dhe çmimet drejtpërdrejt me ty.',
@@ -419,17 +550,48 @@ const languages = {
   studioText:'Mblidh ekipin rreth një tavoline për takime ose provo rreshta me tavolina për trajnime.',
   grandText:'Krahaso renditjen për prezantime me tavolinat e rrumbullakëta për një dasmë të vogël ose festë private.',
   gardenText:'Përfytyro kopshtin me tavolina për darkë ose me një korridor mes rreshtave të karrigeve për një ceremoni.',
-  gardenAlt:'Tavolina në kopsht me lule dhe ndriçim në mbrëmje', grandAlt:'Tavolina të rrumbullakëta me mbulesa të zeza dhe karrige gri mes shtyllave me ndriçim',
-  studioAlt:'Tavolinë në një sallë të ndriçuar me panele druri', roomAlt:'Vizualizim i dhomës së hotelit me krevat dopio, ndriçim të butë dhe dru natyral',
+  gardenAlt:'Tavolinat e dasmës në oborr nën dritat e varura', grandAlt:'Tavolina të rrumbullakëta me mbulesa të zeza dhe karrige gri mes shtyllave me ndriçim',
+  studioAlt:'Tavolinë e gjatë në një sallë me panele druri', roomAlt:'Vizualizim i dhomës së hotelit me krevat dopio, ndriçim të butë dhe dru natyral',
   roomTour:'Shembull i një dhome hoteli. Na kontakto për të konfirmuar llojin e dhomës dhe pajisjet për qëndrimin tënd.',
   gardenTour:'Planimetria dhe dekorimi i kopshtit janë ilustrues. Pyet për organizimin në natyrë në datën tënde.',
   banquet:'Banket', ceremony:'Ceremoni', theatre:'Teatër', boardroom:'Mbledhje', classroom:'Trajnim',
-  layout:'Renditja e ulëseve', tour:'Vizitë 3D', view:'Shih në 3D', choose:'Zgjidh hapësirën', model:'Modeli 3D', inside:'Brenda', photo:'Imazh', plan:'Nga lart', look:'Tërhiq për të parë përreth', hint:'Tërhiq për ta rrotulluar · Zmadho me dy gishta ose me maus',
+  layout:'Renditja e ulëseve', tour:'Vizitë 3D', view:'Shih në 3D', choose:'Zgjidh hapësirën', model:'Modeli 3D', inside:'Brenda', photo:'Foto', plan:'Nga lart', look:'Tërhiq për të parë përreth', hint:'Tërhiq për ta rrotulluar · Zmadho me dy gishta ose me maus',
   reset:'Rikthe pamjen', zoomIn:'Zmadho', zoomOut:'Zvogëlo', rotate:'Rrotullo pamjen', modelNote:'Model ilustrues · Përmasat dhe vendet janë të përafërta.',
   loading:'Duke përgatitur hapësirën…', unavailable:'Për pamjen 3D duhen interneti dhe WebGL. Krahaso planet këtu.', scene:'Model arkitektonik. Përdor shigjetat për ta rrotulluar, plus dhe minus për zmadhim dhe 0 për ta rikthyer.',
   renderNote:'Vizualizim', chooseDate:'Zgjidh datën e sotme ose një datë në të ardhmen.'
  }
 }
+
+Object.assign(languages.en,{
+ motto:'Your moments. Our elegance.', tourRing:'EXPLORE IN 3D', planVisit:'Plan your event',
+ tourCaption:'Virtual tour', gallerySource:'From Instagram', sit:'Seating preference', guided:'Look around', auto:'Play slideshow', stop:'Pause slideshow',
+ book:'Enquire now', occasion:'Occasion', activities:['Wedding','Private celebration','Conference','Workshop','Meeting','Other'],
+ note:'Additional requests', noteExample:'Room needs, preferred time or a special request…',
+ roomLabel:'Guest room · Concept model', link:'Copy link to this view', linkCopied:'Link copied', fill:'Full view', shrink:'Exit full view',
+ stayView:'Sample layout', compare:'Compare spaces', eventCopy:'Select a venue to try its seating arrangements in 3D.',
+ livePhoto:'Hotel photograph', atGlobal:'At Global', enquireLayout:'Ask about this layout',
+ gardenImage:'The event garden', indoorImage:'Private event setting', choosePhoto:'View photograph',
+ layoutsHint:'Try a layout', press:'Visit the original post', resetMotion:'Stop rotating', motion:'Auto-rotate',
+ planLabel:'Create an enquiry', gettingHere:'Find us in Prishtina', openMap:'Open in Google Maps',
+ sources:'Global Hotel & Events on Instagram', directCall:'Call the hotel'
+})
+Object.assign(languages.sq,{
+ motto:'Momentet tuaja. Eleganca jonë.', tourRing:'EKSPLORO NË 3D', planVisit:'Planifiko eventin',
+ tourCaption:'Tur virtual', gallerySource:'Nga Instagrami', sit:'Renditja e preferuar', guided:'Shiko përreth', auto:'Luaj prezantimin', stop:'Ndalo prezantimin',
+ book:'Na kontaktoni', occasion:'Lloji i eventit', activities:['Dasmë','Festë private','Konferencë','Punëtori','Takim','Tjetër'],
+ note:'Kërkesa të tjera', noteExample:'Dhoma për mysafirët, orari ose një kërkesë e veçantë…',
+ roomLabel:'Dhomë hoteli · Model ilustrues', link:'Kopjo lidhjen e pamjes', linkCopied:'Lidhja u kopjua', fill:'Pamje e plotë', shrink:'Mbyll pamjen e plotë',
+ stayView:'Model ilustrues', compare:'Krahaso hapësirat', eventCopy:'Zgjidh një hapësirë për të provuar renditjen e ulëseve në 3D.',
+ livePhoto:'Foto nga hoteli', atGlobal:'Në Global', enquireLayout:'Pyet për këtë renditje',
+ gardenImage:'Kopshti i eventeve', indoorImage:'Pritje private', choosePhoto:'Shih fotografinë',
+ layoutsHint:'Provo renditjen', press:'Shih postimin origjinal', resetMotion:'Ndalo rrotullimin', motion:'Rrotullim automatik',
+ planLabel:'Përgatit kërkesën', gettingHere:'Na gjeni në Prishtinë', openMap:'Hap në Google Maps',
+ sources:'Global Hotel & Events në Instagram', directCall:'Telefono hotelin'
+})
+
+const reel='https://www.facebook.com/reel/1758114325830566'
+Object.assign(languages.en,{film:'Watch the film on Facebook',seal:'WATCH THE FILM  ✦  GLOBAL EVENTS  ✦  ',find:'Find us',boardroom:'U-shaped',studioText:'Try a U-shaped table for discussion, or rows of desks for training sessions.',gardenText:'Follow the aisle across the water and choose between dinner tables and seats for a ceremony.'})
+Object.assign(languages.sq,{film:'Shih videon në Facebook',seal:'SHIH VIDEON  ✦  GLOBAL EVENTS  ✦  ',find:'Na gjeni',boardroom:'Në formë U',studioText:'Eksploro tavolinat në formë U për diskutime ose rreshtat për trajnime.',gardenText:'Ndiq shtegun mbi ujë dhe zgjidh tavolinat për darkë ose ulëset për ceremoni.'})
 
 </script>
     <script>
@@ -464,12 +626,21 @@ const symbols = {
 function ic(name,size=18){
  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.55" aria-hidden="true">'+symbols[name]+'</svg>'
 }
+Object.assign(symbols,{
+ 'Play':'<path d="M6 3 21 12 6 21Z" fill="currentColor" stroke="none"/>',
+ 'Pause':'<path d="M8 5v14M16 5v14" stroke-width="3"/>',
+ 'Link':'<path d="m9 15 6-6M6 11l-1.5 1.5a5 5 0 0 0 7 7L14 17M10 7l2.5-2.5a5 5 0 0 1 7 7L18 13"/>',
+ 'Spin':'<path d="M7 11 3 8l3-4M3 8c13-5 24 4 15 8M17 13l4 3-3 4M21 16C8 21-3 12 6 8"/><circle cx="12" cy="12" r="2"/>',
+ 'Shrink':'<path d="M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6"/>',
+ 'Calendar':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18"/>'
+})
+
 </script>
     <script>
 // Metre-based planning sketches. The dimensions are estimates, not capacity data.
 function createModel(id, layout, T, RoundedBoxGeometry) {
  const garden=id==='garden', hall=id==='grand', room=id==='room', workshop=id==='studio'
- const w=garden?11:hall?8.8:room?2.9:4, d=garden?11:hall?9.6:room?3.5:5.5, h=garden?5.5:hall?4.15:3.1
+ const w=garden?11:hall?8.8:room?3.75:4, d=garden?12:hall?9.6:room?4.5:5.5, h=garden?5.5:hall?4.15:3.1
  const cream=0xeadfcd, oak=0x9d6947, green=0x294032, gold=0xb99151, white=0xf8f4ed, iron=0x262824, gray=0xa8a19b, glow=0xffebbb, sides=[-1,1]
  const group=new T.Group(), batches=new Map(), walls=[]
  const geo=[new T.BoxGeometry(),new T.CylinderGeometry(.5,.5,1,20),new T.SphereGeometry(.5,10,7),new RoundedBoxGeometry(1,1,1,2,.155),new T.IcosahedronGeometry(.5,1)]
@@ -487,8 +658,23 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
  }
  const rod=(x,z,y,dia,len,color,side=0)=>put(x,y,z,dia,len,dia,color,1,0,side)
  function chair(x,z,r=0){
+  shade(x,z,.55,.54,.31)
   const a=Math.sin(r), b=Math.cos(r)
-  put(x,.457,z,.51,.118,.48,garden?cream:gray,3,r)
+  const frame=workshop?gold:0x68452e
+  if(garden||workshop){
+   put(x,.463,z,.483,.1,.465,garden?cream:0x222232,3,r)
+   for(const i of sides){
+    for(const j of sides)rod(x+.196*(i*b+j*a),z+.196*(j*b-i*a),.216,.028,.432,frame)
+    rod(x+a*.204+b*i*.197,z+b*.204-a*i*.197,.715,.028,.477,frame)
+    if(garden)put(x+a*.206,.698,z+b*.206,.027,.53,.027,frame,0,r+Math.PI/2,0,i*.761)
+   }
+   if(workshop){
+    put(x+a*.206,.771,z+b*.206,.403,.363,.059,gold,3,r)
+    put(x+a*.206,.773,z+b*.206,.378,.32,.07,0x212435,3,r)
+   }else put(x+a*.207,.941,z+b*.207,.475,.062,.05,frame,3,r)
+   return
+  }
+  put(x,.457,z,.51,.118,.48,gray,3,r)
   put(x+a*.215,.715,z+b*.215,.504,.508,.095,garden?0xc09a70:0x938d87,3,r,0,.105)
   for(const i of sides)for(const j of sides)rod(x+.19*(i*b+j*a),z+.186*(j*b-i*a),.207,.027,.413,garden?oak:0x706d66)
   for(let i=-2;i<=2;i++)put(x+a*.271+i*b*.082,.717,z+b*.271-i*a*.082,.012,.37,.012,garden?0xd5b087:0x7f7b78,0,r,0,.105)
@@ -540,51 +726,66 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
     for(let j=-1;j<=1;j++){chair(x+j*.733,z+.679);put(x+j*.733,.78,z,.223,.013,.303,white)}
    }
   }else{
-   put(0,.73,0,1.6,.096,5.89,0xb5865b)
-   for(let z=-2;z<2.1;z+=2)put(0,.35,z,1.21,.705,.135,0x553a27)
-   for(const s of sides)for(let j=0;j<6;j++){
-    const z=(j-2.5)*.891
-    chair(s*1.13,z,s*Math.PI/2)
-    put(s*.54,.787,z,.309,.012,.225,white)
-    rod(s*.44,z+.208,.91,.075,.264,0x829e9e)
+   // Three runs of oak tables leave the presentation end open.
+   for(const s of sides){
+    put(s*1.491,.757,0,.788,.073,6.72,0xc99458)
+    for(const z of [-3.18,-1.1,1.1,3.18])for(const edge of sides)put(s*1.491+edge*.305,.364,z,.049,.736,.049,iron)
+    for(let i=0;i<8;i++){
+     const z=(i-3.5)*.809
+     chair(s*2.206,z,s*Math.PI/2)
+     put(s*1.576,.802,z,.304,.011,.477,0x766151)
+    }
    }
-   for(const z of [-1.65,0,1.65])flower(0,z,.78,.574)
+   put(0,.757,2.971,2.19,.073,.778,0xc99458)
+   for(const s of sides)for(const j of sides)put(s*.95,.364,2.97+j*.318,.049,.736,.049,iron)
+   for(let i=-1;i<=1;i++){
+    chair(i*.719,3.675);put(i*.719,.802,3.011,.464,.01,.323,0x766151)
+   }
   }
  }
  function hotelRoom(){
-  put(0,.01,-.61,3.96,.028,3.98,0xc8b097)
-  put(0,.3,-1.921,2.04,.57,2.36,cream,3)
-  put(0,.54,-1.87,2.11,.287,2.41,white,3)
-  put(0,.714,-1.07,2.122,.071,.574,green,3)
-  for(let j=-3;j<=3;j++)put(.467*j,.85,-3.209,.463,1.642,.15,0xbda78f,3)
-  put(0,2.259,-d+.16,1.64,.836,.044,gold)
-  put(0,2.259,-d+.199,1.573,.77,.044,cream)
+  // Upholstered headboard, dark timber base and the writing desk facing the lounge.
+  put(-1.405,.22,-2.772,2.12,.402,2.513,0x60402b)
+  put(-1.405,.504,-2.735,2.111,.311,2.47,white,3)
+  put(-1.405,.697,-1.961,2.145,.079,.823,0x998577,3)
+  for(let j=-4;j<=4;j++)put(-1.405+.29*j,.892,-4.291,.284,1.789,.242,0x847369,3)
   for(const s of sides){
-   put(s*.488,.79,-2.763,.91,.31,.588,white,3,0,0,-.35)
-   put(s*.45,.8,-2.38,.8,.276,.469,cream,3,0,0,-.38)
-   put(s*.26,.878,-2.11,.431,.424,.195,green,3,0,0,-.16)
-   put(s*1.48,.26,-2.693,.604,.52,.61,oak,3)
-   rod(s*1.48,-2.63,2.286,.016,1.637,gold)
-   put(s*1.48,1.394,-2.63,.244,.305,.244,glow,2)
+   const x=-1.405+s*1.562
+   put(-1.405+s*.513,.804,-3.868,.946,.364,.591,white,3,0,0,-.353)
+   put(-1.405+s*.473,.867,-3.53,.852,.586,.271,white,3,0,0,-.39)
+   put(-1.405+s*1.061,.492,-1.962,.047,.427,.826,0x998577,3)
+   put(x,.269,-3.891,.561,.536,.597,0x72503a,3)
+   put(x,1.346,-4.319,.39,.39,.118,glow,2)
+   put(x,1.346,-4.231,.065,.516,.056,iron)
+   const lamp=new T.PointLight(0xffda9a,1.55,2.6,1.85)
+   lamp.position.set(x,1.349,-4.18);group.add(lamp)
   }
-  put(-1.77,.316,1.045,.935,.531,.935,green,3,.529)
-  put(-1.986,.633,.688,.908,.933,.235,green,3,.529)
-  rod(-.942,1.399,.253,.099,.506,gold)
-  rod(-.942,1.399,.539,.686,.067,cream)
-  flower(-.942,1.399,.57,.57)
-  for(let i=0;i<3;i++){
-   const z=.65+i*.685
-   put(2.487,1.21,z,.616,2.42,.671,oak)
-   put(2.17,1.22,z,.03,2.35,.634,0xab7852)
-   rod(2.13,z-.226,1.2,.022,.527,gold)
-  }
-  for(const s of sides){
-   put(s*1.47,.53,-2.69,.611,.025,.621,0xf1e1c4)
-   put(s*1.47,.28,-2.38,.113,.033,.022,gold)
-   put(s*1.062,.482,-1.07,.027,.472,.57,green,3)
-   put(-1.77+s*.328,.468,1.045-s*.192,.156,.458,.895,green,3,.529)
-  }
-  plant(-2.117,2.542,.676)
+  put(.698,h/2,-2.66,.175,h,3.309,0x50311f)
+  for(let z=-4;z<-1.4;z+=.126)put(.814,h/2,z,.116,h,.063,0x70462c)
+  put(1.177,.768,-2.552,.816,.079,2.778,0x936548)
+  put(1.191,.369,-1.184,.788,.738,.069,0x745035)
+  put(1.771,.501,-2.461,.554,.1,.52,0xaf8a73,3)
+  put(2.03,.729,-2.461,.089,.561,.52,0x7a4f38,3)
+  for(const s of sides)for(const j of sides)rod(1.771+s*.201,-2.461+j*.205,.239,.031,.48,iron)
+  put(3.094,.342,-1.254,1.062,.634,2.247,0xc3a585,3)
+  put(3.517,.691,-1.254,.319,1.03,2.27,0xc5ab89,3)
+  for(const s of sides)put(3.106,.571,-1.254+s*1.023,1.085,.775,.22,0xc3a585,3)
+  put(-2.072,.025,2.431,3.155,.04,3.93,0x363332)
+  put(-2.057,1.41,4.286,3.156,2.8,.079,0x242425,0,0,2)
+  put(-2.38,1.652,4.21,1.37,.813,.083,glow,0,0,2)
+  put(-2.38,1.652,4.156,1.314,.749,.041,0x555356,0,0,2)
+  put(-2.38,.861,3.906,1.899,.16,.601,iron)
+  put(-2.38,.444,3.91,1.874,.068,.589,iron)
+  for(let i=0;i<4;i++)put(-2.87+i*.328,.573,3.901,.18,.358,.18,white,1,0,0,Math.PI/2)
+  put(-2.98,.311,1.623,1.02,.632,1.862,white,3)
+  put(-2.98,.633,1.623,.842,.041,1.668,0xa69d93,3)
+  for(let j=0;j<4;j++)put(2.925,.277,2.871+j*.35,.594,.542,.341,0x887669,3)
+  put(3.44,1.444,3.37,.397,2.889,2.109,0x543524)
+  const bathGlass=new T.Mesh(new T.BoxGeometry(3.18,2.89,.045),new T.MeshStandardMaterial({color:0x45403e,transparent:true,opacity:.29,roughness:.14,depthWrite:false}))
+  bathGlass.position.set(-2.055,1.48,.454);group.add(bathGlass)
+  for(const x of [-3.641,-2.05,-.475])put(x,1.48,.455,.045,2.914,.056,iron)
+  for(const s of sides)put(-2.055,1.481+s*1.455,.454,3.201,.034,.056,iron)
+  for(let x=.9;x<3.56;x+=.119)put(x,1.531,-4.25,.143,3.05,.19,0x8a7768,3,0,-2)
  }
  function shell(){
   put(0,-.113,0,2*w+.22,.202,2*d+.22,0xa2927e)
@@ -600,7 +801,7 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
     const step=hall?.176:.112
     for(let z=-d+.18;z<d;z+=step)put(s*(w-.09),h/2,z,.142,h,step*.748,hall?0x8c786b:oak,hall?3:0,0,s)
     put(s*(w-.19),h-.126,0,.04,.041,2*d,glow,0,0,s)
-   }else if(s===-1){
+   }else if(s===-1&&!room){
     for(let i=-2;i<=2;i++){
      put(-w+.078,h*.528,i*d/2.64,.07,2.4,d/3.27,iron,0,0,s)
      put(-w+.126,h*.528,i*d/2.64,.04,2.277,d/3.72,0xb3c5c4,0,0,s)
@@ -612,12 +813,12 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
    for(let x=-w+1;x<w;x+=2.2)put(x,h-.065,0,.039,.038,d*1.75,glow,0,0,3)
    for(const s of sides)for(const z of [-3.28,3.28]){
     const x=s*2.68
-    rod(x,z,h-.364,.022,.728,iron,3)
-    rod(x,z,h-.719,.165,.11,gold,3)
+    rod(x,z,h-.364,.022,.728,iron,4)
+    rod(x,z,h-.719,.165,.11,gold,4)
     for(let i=0;i<6;i++){
      const a=i*Math.PI/3
-     put(x+Math.sin(a)*.288,h-.74,z+Math.cos(a)*.288,.022,.022,.589,gold,0,a,3)
-     put(x+Math.sin(a)*.571,h-.75,z+Math.cos(a)*.571,.216,.221,.216,glow,2,0,3)
+     put(x+Math.sin(a)*.288,h-.74,z+Math.cos(a)*.288,.022,.022,.589,gold,0,a,4)
+     put(x+Math.sin(a)*.571,h-.75,z+Math.cos(a)*.571,.216,.221,.216,glow,2,0,4)
     }
    }
    for(const x of [-5.6,0,5.6]){
@@ -639,7 +840,7 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
     }
    }
   }
-  if(room)for(let x=-w+.1;x<w;x+=.09)put(x,h/2,-d+.075,.068,h,.084,oak,0,0,-2)
+
   if(hall){
    for(const s of sides)for(const z of [-6.1,-.1,6]){
     put(s*4.16,h/2,z,.618,h,.616,0xc8bdaf)
@@ -659,48 +860,88 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
   }
  }
  function gardenScene(){
-  put(0,-.093,0,2*w,.186,2*d,0x718348)
-  for(let j=-10;j<=10;j++)for(const s of sides)put(s*.563,.008,j,1.118,.016,.986,0xdacab0)
-  put(0,2.784,-d,2*w,5.61,.475,cream,0,0,-2)
-  for(let i=-5;i<=5;i++){
-   put(i*1.897,1.37,-d+.247,1.81,2.75,.117,iron,0,0,-2)
-   put(i*1.897,1.37,-d+.311,1.689,2.61,.054,0x948675,0,0,-2)
-   put(i*1.897,2.33,-d+.353,1.69,.032,.038,iron,0,0,-2)
-   put(i*1.897,1.36,-d+.353,.038,2.51,.038,iron,0,0,-2)
-   if(i%2===0){
-    put(i*1.897,4.248,-d+.28,.819,2.247,.09,0x48534f,0,0,-2)
-    put(i*1.897,4.21,-d+.333,.689,1.964,.044,0xa08665,0,0,-2)
-   }
-   for(const s of sides)put(i*1.897+s*.893,4.22,-d+.24,.017,2.59,.028,0xb19e80,0,0,-2)
-   put(i*1.897,2.73,-d+1.2,.186,.048,.186,glow,1,0,-2)
-  }
-  put(0,2.919,-d+.79,2*w,.29,1.821,iron,0,0,-2)
-  put(0,5.55,-d+.37,2*w,.14,.463,iron,0,0,-2)
-  put(0,2.76,-d+1.65,2*w,.033,.037,glow,0,0,-2)
-  put(0,3.56,-d+1.45,2*w,.046,.062,0x424c48,0,0,-2)
-  for(let j=-9;j<=9;j+=2)put(j,3.302,-d+1.45,.037,.616,.04,0x6a7977,0,0,-2)
+  // Pale courtyard framed by dark trusses. Water and a glossy central aisle sit at the near end.
+  put(0,-.165,0,2*w,.21,2*d,0x645548)
+  put(0,-.04,-3.01,2*w,.079,17.98,0xe8d9c6)
+  put(0,-.038,9.025,2*w,.048,5.93,0x143436)
+  const waterMat=new T.MeshStandardMaterial({color:0x174043,roughness:.16,metalness:.36})
+  const pool=new T.Mesh(new T.PlaneGeometry(21.98,5.92,90,45),waterMat)
+  const pts=pool.geometry.attributes.position
+  for(let i=0;i<pts.count;i++)pts.setZ(i,.016*(rand()-.5))
+  pool.geometry.computeVertexNormals()
+  pool.rotation.x=-Math.PI/2;pool.position.set(0,.001,9.016);group.add(pool)
+  put(0,.016,8.99,2.81,.047,6.018,0x162125)
   for(const s of sides){
-   for(let z=-8;z<10;z+=3.2)plant(s*(w-1.14),z,1.27)
-   for(let z=-9.9;z<10;z+=.61)put(s*10.69,.375,z,.64,.74+rand()*.085,.718,0x455e39,3)
-   for(let z=-6;z<=10;z+=3.9){
-    rod(s*1.3,z,.343,.101,.68,iron)
-    rod(s*1.3,z,.694,.104,.075,glow)
-    rod(s*1.3,z,.747,.111,.041,iron)
+   put(s*1.4,.058,8.993,.048,.045,5.989,gold)
+   for(const z of [6.67,8.95,11.298]){
+    flower(s*1.272,z,.05,.689)
+    for(let i=0;i<3;i++){
+     const y=.59+.119*i
+     rod(s*1.244,z+.377+i*.113,y*.5,.021,y,0xa9977b)
+     rod(s*1.244,z+.377+i*.113,y+.094,.04,.189,glow)
+    }
+   }
+   for(let z=-10.963;z<=5.1;z+=4){
+    put(s*10.64,2.45,z,.223,4.9,.223,iron)
+    put(s*10.89,2.047,z, .108,4.089,3.941,0x26312e,0,0,s)
+    for(let j=0;j<4;j++)put(s*10.776,2.034,z-1.57+j,.071,4.061,.052,iron,0,0,s)
+    if(z<5){
+     // Gathered fabric over the two side aisles.
+     for(let k=0;k<18;k++){
+      const u=k/18
+      put(s*9.031,4.015-.597*Math.sin(Math.PI*u),z+.222*k,3.25,.084,.257,k%2?0xcfb7a2:0xe1c9b1,0,0,5,-.432*Math.cos(u*Math.PI))
+     }
+     rod(s*9.09,z+2.111,3.27,.041,.827,gold)
+     for(let i=0;i<12;i++){
+      const a=i*.524
+      put(s*9.09+.37*Math.cos(a),2.914,z+2.11+.37*Math.sin(a),.093,.382,.092,glow,1)
+     }
+    }
+   }
+   for(let z=-10.44;z<5.4;z+=2.63)plant(s*10.026,z,1.109)
+  }
+  for(const z of [-10.97,-2.972,5.02]){
+   for(const y of [4.23,4.86])put(0,y,z,21.52,.077,.127,iron,0,0,5)
+   for(let j=0;j<32;j++)put(-10.416+j*.672,4.546,z,.065,.919,.072,iron,0,Math.PI/2,5,(j%2?1:-1)*.817)
+  }
+  for(let i=-8;i<=8;i++){
+   put(i*.907,4.686,-2.942,.017,.017,15.94,0x594734,0,0,5)
+   for(let j=0;j<17;j++)put(i*.907,4.634,-10.65+j*.943,.061,.069,.061,glow,2,0,5)
+  }
+  put(0,3.681,-11.867,21.985,7.481,.25,0xb69c7c,0,0,-2)
+  for(let i=-3;i<=3;i++){
+   const x=i*3.06
+   put(x,2.03,-11.687,2.646,3.992,.182,0x302d29,0,0,-2)
+   put(x,5.46,-11.685,2.446,2.414,.179,0x685f50,0,0,-2)
+   for(const s of sides){
+    put(x+s*.593,5.472,-11.581,1.098,2.214,.045,0xcdac7f,0,0,-2)
+    put(x+s*1.359,3.701,-11.537,.294,7.375,.539,0x9c7c57,0,0,-2)
    }
   }
-  for(const z of [-7.4,-.52,7]){
-   for(const s of sides)rod(s*8.75,z,2.29,.089,4.58,iron)
-   for(let i=-14;i<=14;i++){
-    let x=i*.625, y=3.538+.0053*i*i
-    put(x,y-.077,z,.116,.149,.116,glow,2)
-    const c=new T.Mesh(new T.CylinderGeometry(.011,.011,.636,5),new T.MeshBasicMaterial({color:iron}))
-    c.position.set(x,y,z)
-    c.rotation.z=Math.atan(.0169*i)-Math.PI/2
-    group.add(c)
+  for(const s of sides){
+   rod(1.699*s,-8.82,.72,.066,1.44,gold)
+   for(let j=0;j<24;j++){
+    const a=j*Math.PI/46
+    put(s*1.7*Math.cos(a),1.44+1.691*Math.sin(a),-8.82,.29,.299,.34,j%4?white:green,4)
    }
   }
-  for(let i=0;i<=35;i++)put(1.75*Math.cos(i*Math.PI/35),1.26+1.75*Math.sin(i*Math.PI/35),-7.81,.296,.31,.296,i%5===0?green:white,2)
-  for(const s of sides)rod(s*1.75,-7.81,.628,.09,1.256,gold)
+  put(0,.434,-8.33,3.527,.866,1.123,white,3)
+  for(let j=-3;j<=3;j++)flower(j*.504,-8.042,.863,.87)
+ }
+ // Soft, local contact shadows anchor the legs without extra shadow lights.
+ const ao=document.createElement('canvas')
+ ao.width=ao.height=1024
+ const ink=ao.getContext('2d')
+ ink.setTransform(512/w,0,0,512/d,512,512)
+ function shade(x,z,rx,rz=rx,strength=.35){
+  ink.save()
+  ink.translate(x,z)
+  ink.scale(rx,rz)
+  const g=ink.createRadialGradient(0,0,0,0,0,1)
+  for(const [stop,opacity] of [[0,1],[.48,.72],[.77,.21],[1,0]])g.addColorStop(stop,'rgba(42,28,17,'+strength*opacity+')')
+  ink.fillStyle=g
+  ink.fillRect(-1,-1,2,2)
+  ink.restore()
  }
  if(garden)gardenScene()
  else shell()
@@ -708,12 +949,35 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
  else if(workshop)seminar()
  else if(layout==='theatre'){
   for(const s of sides)for(let i=0;i<7;i++)for(let j=0;j<9;j++){
-   chair(s*((garden?1.83:1.125)+i*.676+(!garden&&i>=4?1.153:0)),-4.945+j*1.122)
+   chair(s*((garden?1.83:1.125)+i*.676+(!garden&&i>=4?1.153:0)),-5.25+j*1.122)
   }
   if(hall)put(0,.175,-7.582,5.17,.352,2.693,0x705643)
  }else{
-  for(const s of sides)for(const x of [s*(garden?3.14:2.26),s*(garden?6.94:6.108)])for(const z of [-4.59,.63,5.19])banquet(x,z)
+  for(const s of sides)for(const x of [s*(garden?3.14:2.26),s*(garden?6.94:6.108)])for(const z of (garden?[-5.52,-.765,3.8]:[-4.59,.63,5.19]))banquet(x,z)
  }
+ for(const {side,list} of batches.values())if(!side)for(const [m] of list){
+  const e=m.elements,[x,y,z]=e.slice(12,15),sx=Math.hypot(...e.slice(0,3)),sy=Math.hypot(...e.slice(4,7)),sz=Math.hypot(...e.slice(8,11))
+  if(y<.04||y-sy*.5>.08)continue
+  shade(x,z,.11+sx*.94,.11+sz*.94,.49)
+ }
+ if(!garden)for(const s of sides){
+  for(let x=-w;x<w;x+=.34)shade(x,s*d,.6,.55,.14)
+  for(let z=-d;z<d;z+=.34)shade(s*w,z,.55,.6,.14)
+ }
+ const aoMap=new T.CanvasTexture(ao)
+ aoMap.colorSpace=T.SRGBColorSpace
+ aoMap.anisotropy=4
+ const floorShade=new T.Mesh(new T.PlaneGeometry(w*2,d*2),new T.MeshBasicMaterial({map:aoMap,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}))
+ floorShade.rotation.x=-Math.PI/2
+ floorShade.position.y=room?.026:garden?.004:.003
+ group.add(floorShade)
+ const bulb=document.createElement('canvas')
+ bulb.width=bulb.height=128
+ const ctx=bulb.getContext('2d'),halo=ctx.createRadialGradient(64,64,0,64,64,64)
+ for(const [stop,a] of [[0,.94],[.12,.68],[.26,.28],[.53,.077],[1,0]])halo.addColorStop(stop,'rgba(255,255,255,'+a+')')
+ ctx.fillStyle=halo
+ ctx.fillRect(0,0,128,128)
+ const haloMap=new T.CanvasTexture(bulb)
  for(const {side,shape,list,light} of batches.values()){
   const material=light?new T.MeshBasicMaterial():new T.MeshStandardMaterial({roughness:.74})
   const mesh=new T.InstancedMesh(geo[shape],material,list.length)
@@ -722,10 +986,18 @@ function createModel(id, layout, T, RoundedBoxGeometry) {
   mesh.receiveShadow=true
   group.add(mesh)
   if(side)walls.push([mesh,side])
+  if(light && (shape===2 || (!side && shape===1))){
+   const pts=new T.BufferGeometry().setFromPoints(list.map(([m])=>new T.Vector3().setFromMatrixPosition(m)))
+   const lamps=new T.Points(pts,new T.PointsMaterial({size:room?1.47:side===4?1.28:.81,map:haloMap,color:0xffcf8a,opacity:.6,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}))
+   group.add(lamps)
+   if(side)walls.push([lamps,side])
+  }
  }
  return {group,width:2*w,depth:2*d,height:h,updateCutaway(camera){
   const {x,y,z}=camera.position
   for(const [mesh,side] of walls){
+   if(side===5){mesh.visible=y<h+1;continue}
+   if(side===4){mesh.visible=y<Math.hypot(x,z)*1.7+h;continue}
    if(side===3)mesh.visible=y<h&&Math.abs(x)<w&&Math.abs(z)<d
    else mesh.visible=Math.abs(side)===1?side*x<w:side*z/2<d
   }
@@ -766,23 +1038,28 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
  shadow.receiveShadow=true
  scene.add(shadow)
  const clamp=THREE.MathUtils.clamp
- let model, uid='', mode, theta, elevation, zoom, frame=0, disposed=false
+ let model, uid='', mode, theta, elevation, zoom, frame=0, disposed=false, rotating=false, lastFrame=0
  const target = new THREE.Vector3()
  function render(){
   frame=0
   if(!model || disposed || !host.offsetWidth)return
+  if(rotating){
+   const now=performance.now()
+   theta+=Math.min(40,now-lastFrame)*.00019
+   lastFrame=now
+  }
   const {width:w,depth:d,height:h}=model
   host.style.background=mode==='inside'&&uid.startsWith('garden/')?'linear-gradient(#92adc3,#ffe6c9 55%,#8b9666 55.2%)':''
   if(mode==='inside'){
    camera.fov=clamp((camera.aspect<1?82:69)/zoom,28,103)
-   camera.position.set(0,Math.min(1.61,h*.57),d*.425)
+   camera.position.set(uid.startsWith('room/')?.26:0,Math.min(1.61,h*.57),d*.431)
    target.set(Math.sin(theta)*Math.cos(elevation),Math.sin(elevation),-Math.cos(theta)*Math.cos(elevation)).add(camera.position)
   } else {
    const plan=mode==='plan'
    camera.fov=plan?9:32
    target.set(0,plan?0:h*.28,0)
    const radius=Math.hypot(w,d)
-   const fit=plan?Math.max(w/camera.aspect,d)*1.35:Math.max(radius/camera.aspect,radius*.88+h*.22)*1.13
+   const fit=plan?Math.max(w/camera.aspect,d)*1.43:Math.max(radius/camera.aspect,radius*.91+h*.22)*1.18
    const r=fit/(2*Math.tan(camera.fov*Math.PI/360)*zoom)
    const horiz=Math.cos(elevation)*r
    camera.position.set(Math.sin(theta)*horiz,Math.sin(elevation)*r,Math.cos(theta)*horiz).add(target)
@@ -792,6 +1069,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
   camera.updateProjectionMatrix()
   model.updateCutaway?.(camera)
   renderer.render(scene,camera)
+  if(rotating)request()
  }
  function request(){
   if(!frame)frame=requestAnimationFrame(render)
@@ -803,7 +1081,8 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
  const ro=new ResizeObserver(resize)
  ro.observe(host)
  function reset(){
-  theta=mode==='model'?-.56:0
+  rotating=false
+  theta=mode==='model'?-.56:mode==='inside'&&uid.startsWith('room/')?-.21:0
   elevation=mode==='inside'?-.055:mode==='plan'?Math.PI/2-.0001:.62
   zoom=1
   request()
@@ -842,6 +1121,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
   resize()
  }
  function rotate(dx,dy){
+  rotating=false
   if(mode==='plan')return
   theta-=dx*.007
   elevation=mode==='inside'?clamp(elevation+dy*.006,-1.16,1.23):clamp(elevation+dy*.006,.1,1.54)
@@ -857,6 +1137,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
   return b?Math.hypot(a.x-b.x,a.y-b.y):0
  }
  canvas.onpointerdown=e=>{
+  rotating=false
   canvas.setPointerCapture(e.pointerId)
   points.set(e.pointerId,{x:e.clientX,y:e.clientY})
   canvas.style.cursor='grabbing'
@@ -878,6 +1159,9 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
   magnify(Math.exp(-clamp(e.deltaY,-120,120)*.002))
  },{passive:false})
  function action(fn){
+  if(fn==='spin'&&mode!=='plan'){
+   rotating=!rotating; lastFrame=performance.now(); request()
+  }
   if(fn==='reset')reset()
   if(fn==='zoomIn')magnify(1.17)
   if(fn==='zoomOut')magnify(1/1.17)
@@ -886,7 +1170,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
   const actions={ArrowLeft:()=>rotate(24,0),ArrowRight:()=>rotate(-24,0),ArrowUp:()=>rotate(0,20),ArrowDown:()=>rotate(0,-20),'+':()=>action('zoomIn'),'=':()=>action('zoomIn'),'-':()=>action('zoomOut'),'0':reset}
   if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]()}
  }
- return {set,action,destroy(){
+ return {set,action,isSpinning:()=>rotating,destroy(){
   disposed=true
   ro.disconnect();cancelAnimationFrame(frame)
   releaseGroup();shadow.geometry.dispose();shadow.material.dispose();sun.shadow.dispose()
@@ -902,39 +1186,46 @@ function drawPlan(id, layout, title) {
  const dark='#364737', wood='#bb916b', pale='#fffcf2'
  const lawn=id==='garden'
  rect(0,0,360,400,lawn?'#94a16e':'#ae9e8c')
- rect(6,6,348,388,lawn?'#a9b480':'#eee4d6')
+ rect(6,6,348,388,lawn?'#dacbbb':'#eee4d6')
  if(lawn){
-  rect(162,6,36,388,'#eee4d6')
-  for(let y=36;y<395;y+=54)for(const x of [17,343])dot(x,y,12,'#47603f')
+  rect(6,319,348,75,'#264845')
+  rect(158,319,44,75,'#161e1e')
+  for(let y=36;y<315;y+=54)for(const x of [17,343])dot(x,y,12,'#47603f')
  }
  if(id==='room'){
-  rect(105,14,150,163,pale,6)
-  rect(105,126,150,32,dark)
-  rect(112,24,65,33,'#eee4d6',5)
-  rect(183,24,65,33,'#eee4d6',5)
-  for(const x of [55,262])rect(x,14,43,43,wood,3)
-  rect(304,172,40,157,wood)
-  rect(45,233,58,62,dark,8)
-  dot(128,267,21,wood)
-  dot(40,356,21,'#47603f')
+  rect(63,20,102,117,pale,5)
+  rect(62,101,104,35,'#a29081')
+  for(const x of [67,115])rect(x,25,44,25,'#e4dace',5)
+  for(const x of [25,171])rect(x,17,28,27,wood)
+  rect(208,12,10,144,'#604027')
+  rect(218,23,35,118,wood)
+  rect(255,77,24,26,dark,5)
+  rect(294,93,51,103,'#cbb197',7)
+  rect(7,218,152,175,'#3f3a37')
+  rect(12,231,47,89,pale,14)
+  rect(33,355,88,29,'#262322')
+  rect(46,362,65,15,pale,3)
+  for(let j=0;j<4;j++)rect(309,312+j*16,33,15,'#866d5a',4)
  }else{
   rect(109,18,142,18,dark)
   if(layout==='boardroom'){
-   rect(141,77,78,240,wood)
-   for(let i=0;i<6;i++)for(const x of [112,226])rect(x,83+i*39,22,25,dark,5)
+   for(const x of [92,232])rect(x,65,36,249,wood)
+   rect(128,280,104,34,wood)
+   for(let i=0;i<8;i++)for(const x of [64,274])rect(x,66+i*31,22,22,dark,5)
+   for(const x of [138,169,200])rect(x,320,22,22,dark,5)
   }else if(layout==='classroom'){
    for(let i=0;i<4;i++)for(const x of [34,214]){
     rect(x,72+i*74,112,24,wood)
     for(let k=0;k<3;k++)rect(x+6+k*36,100+i*74,22,20,dark,4)
    }
   }else if(layout==='banquet'){
-   for(const x of [61,128,232,299])for(const y of [100,206,312]){
+   for(const x of [61,128,232,299])for(const y of (lawn?[88,174,261]:[100,206,312])){
     dot(x,y,19,lawn?pale:dark)
     dot(x,y,6,'#ceb78f')
     for(let i=0;i<8;i++)dot(x+26*Math.sin(i*Math.PI/4),y+26*Math.cos(i*Math.PI/4),5,lawn?'#876a49':'#877a70')
    }
   }else{
-   for(const s of [-1,1])for(let k=0;k<7;k++)for(let j=0;j<9;j++)rect(174+s*(30+18*k),79+31*j,12,13,dark,2)
+   for(const s of [-1,1])for(let k=0;k<7;k++)for(let j=0;j<9;j++)rect(174+s*(30+18*k),(lawn?64+27*j:79+31*j),12,13,dark,2)
   }
  }
  return '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+title+'" viewBox="0 0 360 400">'+items.join('')+'</svg>'
@@ -948,22 +1239,57 @@ try { lang = localStorage.getItem('global-lang')==='sq' ? 'sq' : 'en' } catch {}
 let t = languages[lang], index = 0, galleryIndex=0, list=false, release, opener
 const outside = 'target="_blank" rel="noopener noreferrer"'
 const pad = n => String(n).padStart(2,'0')
-const logo = '<span class="logo">Global<small>HOTEL &amp; EVENTS</small></span>'
+const logo = '<span class="mark"><img src="https://raw.githubusercontent.com/ariongj/Hotel/global-hotel-site/images/logo.jpg" alt="Global Hotel"></span>'
 const call = phone => '<a class="phone" href="tel:'+phone.replaceAll(' ','')+'">'+ic('Phone',16)+phone+'</a>'
 const socials = () => `<div class="socials"><a href="${instagram}" ${outside} aria-label="Instagram">${ic('Instagram',21)}</a>
   <a href="${facebook}" ${outside} aria-label="Facebook">${ic('Facebook',21)}</a></div>`
 const xbutton = () => `<button class="circle close" data-close aria-label="${t.close}">${ic('X',22)}</button>`
 const arrow = (action,step) => `<button class="circle" data-${action}="${step}" aria-label="${step>0?t.next:t.previous}">${ic(step>0?'ArrowRight':'ArrowLeft',21)}</button>`
-const cover = id => `<img src="https://raw.githubusercontent.com/ariongj/Hotel/a641516b0650093018ff59119e32b200dbbb6486/images/${id}.png" alt="${t[id+'Alt']}" loading="lazy" decoding="async">`
-const venue = id => `<article class="venue">
+const cover = id => highlights[id]
+ ? `<img class="${highlights[id]}" src="https://raw.githubusercontent.com/ariongj/Hotel/global-hotel-site/images/${highlights[id]}.jpg" alt="${t[id+'Alt']}" loading="lazy" decoding="async">`
+ : `<span class="model-preview" data-model="${id}">${drawPlan(id,layouts[id][0],t[id])}</span>`
+const venue = id => `<article class="venue ${id}">
     <button data-tour="${id}" class="venue-img" aria-label="${t.view} · ${t[id]}">
-      ${cover(id)}<span class="badge">${ic('Box',18)} 3D</span>
+      ${cover(id)}<span class="badge">${ic('Box',18)} ${highlights[id]?t.tour:t.model}</span>
     </button>
     <div class="venue-copy"><h3><button data-tour="${id}">${t[id]}</button></h3><p>${t[id+'Caption']}</p><p class="more">${t[id+'Text']}</p></div>
     <button class="circle venue-go" data-tour="${id}" aria-label="${t.view} · ${t[id]}">${ic('ArrowUpRight',24)}</button>
  </article>`
 const nav = () => ['home','spaces','rooms','gallery','contact'].map(key=>`<a href="#${key}">${t[key]}</a>`).join('')
+let timer,observer,previews=[]
+function play(enabled){
+ clearInterval(timer)
+ timer=enabled?setInterval(()=>{if(!document.hidden&&!modal.open&&scrollY<innerHeight*.45)moveSlide(1)},6500):0
+ const ctrl=$('[data-auto]')
+ if(ctrl){
+  ctrl.setAttribute('aria-label',timer?t.stop:t.auto)
+  ctrl.innerHTML=ic(timer?'Pause':'Play',14)
+ }
+}
+// Only build these models once their section is close to the viewport.
+function preparePreviews(){
+ observer?.disconnect()
+ previews.forEach(p=>p.destroy())
+ previews=[]
+ observer=new IntersectionObserver(entries=>{
+  for(const entry of entries)if(entry.isIntersecting){
+   const host=entry.target, id=host.dataset.model
+   observer.unobserve(host)
+   getEngine().then(({THREE,RoundedBoxGeometry})=>{
+    if(!host.isConnected)return
+    const view=createViewer(host,t.scene,THREE,RoundedBoxGeometry)
+    previews.push(view)
+    host.querySelector('canvas').tabIndex=-1
+    view.set(id,layouts[id][0],id==='studio'?'inside':'model')
+    if(id==='room')view.action('zoomIn')
+    host.querySelector('svg')?.remove()
+   }).catch(()=>{host.querySelector('canvas')?.remove()})
+  }
+ },{rootMargin:'350px'})
+ document.querySelectorAll('.model-preview').forEach(e=>observer.observe(e))
+}
 function page(){
+ play(false)
  document.documentElement.lang=lang
  site.innerHTML=`
   <a href="#spaces" class="skip">${t.skip}</a>
@@ -983,24 +1309,34 @@ function page(){
    <nav class="mobile" hidden>${nav()}<button class="btn" data-inquire="">${t.enquire}${ic('ArrowUpRight')}</button></nav>
   </header>
   <main>
-   <section id="home" aria-label="${t.heroLabel}">
-    <div class="scenes">${slides.map((id,i)=>`<img class="scene ${id} ${i===index?'shown':''}" src="https://raw.githubusercontent.com/ariongj/Hotel/a641516b0650093018ff59119e32b200dbbb6486/images/${id}.png" alt="${i?t[id+'Alt']:t.heroAlt}" aria-hidden="${i!==index}" fetchpriority="${i===index?'high':'low'}">`).join('')}</div>
+  <section id="home" aria-label="${t.heroLabel}">
     <div class="wrap hero">
-      <div class="intro">
-        <span class="eyebrow">${t.city}</span>
-        <h1>Global Hotel<br><em>&amp; Events</em></h1>
-        <div class="hero-links">
-          <button class="btn ivory" data-tour="${index?slides[index]:'garden'}">${ic('Box',21)} ${t.explore}</button>
-          <a href="#spaces">${t.discover} ${ic('ArrowDown',17)}</a>
-        </div>
+     <div class="intro">
+      <span class="eyebrow">${t.city}</span>
+      <h1>Global Hotel<br><em>&amp; Events</em></h1>
+      <p class="motto">${t.motto}</p>
+      <div class="hero-links">
+       <button class="btn ivory" data-tour="${slideTours[index]}">${ic('Box',21)} ${t.explore}</button>
+       <button data-inquire="" class="gold-link">${ic('Calendar',18)} ${t.planVisit}</button>
       </div>
-      <div class="hero-foot">
-        <div class="counter"><span class="current">${pad(index+1)}</span><div class="track"><span style="width:${(index+1)/slides.length*100}%"></span></div><span>${pad(slides.length)}</span></div>
-        <div class="slider">
-          <div class="slide-description" aria-live="polite"><span>${index?t[slides[index]]:t.exterior}</span><small>${t.concept}</small></div>
-          ${arrow('slide',-1)}${arrow('slide',1)}
-        </div>
+     </div>
+     <div class="feature">
+      <div class="portal">
+       <button class="scenes" data-image="${index}" aria-label="${t.choosePhoto}">
+        ${slides.map((id,i)=>`<img class="scene ${id} ${i===index?'shown':''}" src="https://raw.githubusercontent.com/ariongj/Hotel/global-hotel-site/images/${id}.jpg" alt="${gallery[i][lang==='en'?2:3]}" aria-hidden="${i!==index}" fetchpriority="${i===index?'high':'low'}">`).join('')}
+       </button>
+       <div class="photo-credit" aria-live="polite"><span>${gallery[index][lang==='en'?2:3]}</span>${ic('Expand',16)}</div>
+       <a class="film" href="${reel}" ${outside} aria-label="${t.film}">
+        <svg viewBox="0 0 110 110" aria-hidden="true"><defs><path id="seal" d="M55 55 m-40 0a40 40 0 1 1 80 0a40 40 0 1 1 -80 0"/></defs><text><textPath href="#seal" textLength="248">${t.seal}</textPath></text></svg>
+        <span>${ic('Play',24)}</span>
+       </a>
       </div>
+     </div>
+     <div class="hero-foot">
+      <div class="slider">${arrow('slide',-1)}${arrow('slide',1)}</div>
+      <div class="counter"><span class="current">${pad(index+1)}</span><div class="track"><span style="width:${(index+1)/slides.length*100}%"></span></div><span>${pad(slides.length)}</span></div>
+      <button class="autoplay" aria-label="${t.auto}" data-auto>${ic('Play',14)}</button>
+     </div>
     </div>
    </section>
    <section id="spaces" class="wrap block">
@@ -1011,7 +1347,7 @@ function page(){
    </section>
    <section id="rooms">
     <div class="wrap stay">
-     <button data-tour="room" aria-label="${t.guestroom} · ${t.view}" class="room-image"><img src="https://raw.githubusercontent.com/ariongj/Hotel/a641516b0650093018ff59119e32b200dbbb6486/images/room.png" alt="${t.roomAlt}" loading="lazy"><span class="badge">${ic('Box')} 3D</span></button>
+     <button data-tour="room" aria-label="${t.guestroom} · ${t.view}" class="room-image">${cover('room')}<span class="badge">${ic('Box')} ${t.model}</span><span class="room-label">${t.stayView} ${ic('Expand',17)}</span></button>
      <div class="stay-copy"><span class="eyebrow">${t.hotel}</span><h2>${t.stayHeading}</h2><p>${t.roomText}</p>
       <div><button data-tour="room" class="btn ivory">${ic('Box',20)}${t.explore}</button><button class="text-link" data-inquire="room">${t.roomEnquire} ${ic('ArrowUpRight')}</button></div>
      </div>
@@ -1020,7 +1356,7 @@ function page(){
    <section id="gallery" class="block wrap">
     <div class="section-top"><div><span class="eyebrow">${t.journal}</span><h2>${t.galleryHeading}</h2></div>
     <a href="${instagram}" ${outside} class="text-link">${ic('Instagram',20)} @globaleventsks ${ic('ArrowUpRight',17)}</a></div>
-    <div class="gallery-grid">${gallery.map(([n,_,en,sq],i)=>`<button data-image="${i}" aria-label="${lang==='en'?en:sq}"><img loading="lazy" src="https://raw.githubusercontent.com/ariongj/Hotel/a641516b0650093018ff59119e32b200dbbb6486/images/${n}.png" alt="${lang==='en'?en:sq}"><span>${ic('Expand')}</span></button>`).join('')}</div>
+    <div class="gallery-grid">${gallery.map(([n,_,en,sq],i)=>`<button data-image="${i}" aria-label="${lang==='en'?en:sq}"><img loading="lazy" class="${n}" src="https://raw.githubusercontent.com/ariongj/Hotel/global-hotel-site/images/${n}.jpg" alt="${lang==='en'?en:sq}"><span>${ic('Expand')}</span></button>`).join('')}</div>
     <p class="note">${t.galleryCopy}</p>
    </section>
    <section id="contact">
@@ -1033,6 +1369,7 @@ function page(){
   <footer><div class="wrap"><a href="#home" aria-label="Global Hotel & Events">${logo}</a>
    <small>© ${new Date().getFullYear()} Global Hotel & Events</small>${socials()}<a href="#home" class="circle" aria-label="${t.back}">${ic('ArrowUp')}</a>
   </div></footer>`
+ preparePreviews()
  scrollHeader()
 }
 function moveSlide(step){
@@ -1040,8 +1377,9 @@ function moveSlide(step){
  document.querySelectorAll('.scene').forEach((el,i)=>{el.classList.toggle('shown',i===index);el.setAttribute('aria-hidden',String(i!==index))})
  $('.track span').style.width=(index+1)/slides.length*100+'%'
  $('.current').textContent=pad(index+1)
- $('.slide-description span').textContent=index?t[slides[index]]:t.exterior
- $('.hero-links button').dataset.tour=index?slides[index]:'garden'
+ $('.photo-credit span').textContent=gallery[index][lang==='en'?2:3]
+ $('.scenes').dataset.image=index
+ $('.hero-links button').dataset.tour=slideTours[index]
 }
 function menus(which=''){
  $('header').classList.toggle('open',which==='menu')
@@ -1059,6 +1397,7 @@ function scrollHeader(){
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+id))
 }
 function show(type,html,label){
+ play(false)
  if(modal.open) cleanup()
  else opener=document.activeElement
  modal.className=type
@@ -1088,7 +1427,7 @@ function photo(i){
  galleryIndex=(i+gallery.length)%gallery.length
  const [n,id,a,b]=gallery[galleryIndex], label=lang==='en'?a:b
  show('lightbox',`${xbutton()}<figure>
-  <img src="https://raw.githubusercontent.com/ariongj/Hotel/a641516b0650093018ff59119e32b200dbbb6486/images/${n}.png" alt="${label}"><figcaption>${label} · ${t.concept}<a class="text-link" href="${id?'https://www.instagram.com/p/'+id+'/':instagram}" ${outside}>${id?t.post:'Instagram'}${ic('ArrowUpRight')}</a></figcaption>
+  <img src="https://raw.githubusercontent.com/ariongj/Hotel/global-hotel-site/images/${n}.jpg" alt="${label}"><figcaption>${label}<a class="text-link" href="${id==='reel'?reel:'https://www.instagram.com/p/'+id+'/'}" ${outside}>${id==='reel'?t.film:t.post}${ic('ArrowUpRight')}</a></figcaption>
   </figure><div class="photo-controls">${arrow('photo',-1)} <span>${pad(galleryIndex+1)} / ${pad(gallery.length)}</span> ${arrow('photo',1)}</div>`,label)
 }
 function inquiry(id='',draft={}){
@@ -1103,14 +1442,25 @@ function inquiry(id='',draft={}){
      <label>${t.guests}<input type="number" name="guests" min="1" step="1" placeholder="${t.optional}" value="${draft.guests||''}"></label>
      <label class="nights" ${id==='room'?'':'hidden'}>${t.nights}<input type="number" name="nights" min="1" step="1" value="${draft.nights||1}"></label>
    </div>
+   <div class="fields preferences">
+     <label>${t.occasion}<select name="activity"><option value="">${t.optional}</option>${t.activities.map((a,i)=>`<option value="${i}" ${draft.activity===String(i)?'selected':''}>${a}</option>`).join('')}</select></label>
+     <label>${t.sit}<select name="layout"></select></label>
+   </div>
+   <label>${t.note}<textarea name="note" rows="2" maxlength="480" placeholder="${t.noteExample}"></textarea></label>
    <button class="btn" type="submit">${t.compose}${ic('ArrowRight')}</button>
   </form>
   <div class="also"><a class="text-link" href="${directions}" ${outside}>${ic('MapPin',16)}${t.directions} ${ic('ArrowUpRight',15)}</a>${socials()}</div>`,t.reach)
  const form=modal.querySelector('form')
+ form.elements.note.value=draft.note||''
  const updateNights=()=>{
   const hide=form.elements.space.value!=='room'
   $('.nights').hidden=hide
   form.elements.nights.disabled=hide
+  const space=form.elements.space.value, choices=venues.includes(space)?layouts[space]:[]
+  $('.preferences').hidden=!choices.length
+  form.elements.activity.disabled=form.elements.layout.disabled=!choices.length
+  form.elements.layout.replaceChildren(new Option(t.optional,''),...choices.map(key=>new Option(t[key],key)))
+  form.elements.layout.value=space===id&&choices.includes(draft.layout)?draft.layout:''
  }
  form.elements.space.onchange=updateNights
  updateNights()
@@ -1122,8 +1472,11 @@ function inquiry(id='',draft={}){
   if(d.guests)message+=' '+t.for+' '+d.guests+' '+(d.guests==='1'?(lang==='en'?'guest':'mysafir'):t.people)
   if(d.nights)message+=', '+d.nights+' '+(d.nights==='1'?(lang==='en'?'night':'natë'):t.stay)
   message+='?'
+  if(d.activity)message+='\n'+t.occasion+' — '+t.activities[d.activity]
+  if(d.layout)message+='\n'+t.sit+' — '+t[d.layout]
+  if(d.note?.trim())message+='\n'+d.note.trim()
   show('inquiry',`${xbutton()}<span class="eyebrow">${t.hotel}</span><h2>${t.prepared}</h2><p>${t.messageInfo}</p>
-   <textarea readonly aria-label="${t.compose}" rows="4"></textarea>
+   <textarea readonly aria-label="${t.compose}" rows="6"></textarea>
    <div class="send"><a class="btn" href="sms:+38344817817?body=${encodeURIComponent(message)}">${ic('MessageSquare')}${t.sms}</a>
    <button class="btn outline" data-copy>${ic('Copy')}${t.copy}</button></div>
    <p aria-live="polite" class="feedback"></p>
@@ -1138,9 +1491,9 @@ function inquiry(id='',draft={}){
  }
 }
 
-function tour(initial){
+function tour(initial,chosen,angle){
  const modes=[['model','Box'],['plan','Layers3'],['inside','Eye'],['photo','Image']]
- const toolbar=[['zoomIn','Plus'],['zoomOut','Minus'],['reset','RotateCcw']]
+ const toolbar=[['zoomIn','Plus'],['zoomOut','Minus'],['motion','Spin'],['reset','RotateCcw'],['fill','Expand']]
  show('tour',`<div class="tour-head">
    <div>${ic('Box',22)} <span>${t.tour}</span></div>
    <select aria-label="${t.choose}" id="select-space">${spaces.map(id=>`<option value="${id}" ${id===initial?'selected':''}>${t[id]}</option>`).join('')}</select>
@@ -1158,19 +1511,33 @@ function tour(initial){
    <aside>
     <div class="details" aria-live="polite"></div>
     <div class="layout"></div>
-    <div class="tour-bottom"><button class="btn" data-inquire="${initial}">${t.enquire} ${ic('ArrowUpRight')}</button><small>${t.modelNote}</small></div>
+    <div class="tour-bottom"><button class="text-link share" data-share>${ic('Link',16)} ${t.link}</button><button class="btn" data-inquire="${initial}">${t.enquire} ${ic('ArrowUpRight')}</button><small>${t.modelNote}</small></div>
    </aside>
   </div>`,t.tour)
- let id=initial, mode='model', layout=layouts[id][0], renderer=null, inactive=false, failed=false
+ let id=initial, mode=['plan','inside','model'].includes(angle)?angle:'model', layout=layouts[id].includes(chosen)?chosen:layouts[id][0], renderer=null, inactive=false, failed=false
  const viewport=$('.viewport'), wait=$('.wait'), hint=$('.hint'), image=$('.tour-image')
+ const spin=$('[data-camera="motion"]')
+ const syncSpin=()=>{
+  spin.setAttribute('aria-pressed',String(!!renderer?.isSpinning()))
+  spin.title=renderer?.isSpinning()?t.resetMotion:t.motion
+  spin.setAttribute('aria-label',spin.title)
+ }
+ viewport.addEventListener('pointerdown',syncSpin)
+ viewport.addEventListener('keydown',syncSpin)
  const view=()=>{
+  if(mode==='photo'&&!highlights[id])mode='model'
+  if(failed&&mode!=='photo')mode='plan'
+  if((mode==='photo'||mode==='plan')&&renderer?.isSpinning())renderer.action('spin')
   modal.querySelectorAll('[data-mode]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.mode===mode)))
   const photographic=mode==='photo'
+  $('[data-mode="photo"]').hidden=!highlights[id]
+  spin.hidden=mode==='plan'
+  $('.share').hidden=photographic||location.protocol==='file:'
   viewport.hidden=photographic||failed
   image.hidden=!photographic&&!failed
   $('.toolbar').hidden=photographic||failed
   if(failed){
-   modal.querySelectorAll('[data-mode]').forEach(btn=>btn.hidden=!['photo','plan'].includes(btn.dataset.mode))
+   modal.querySelectorAll('[data-mode]').forEach(btn=>btn.hidden=btn.dataset.mode!=='plan'&&!(btn.dataset.mode==='photo'&&highlights[id]))
    if(!photographic){
     viewport.hidden=false
     image.hidden=true
@@ -1179,17 +1546,21 @@ function tour(initial){
    }
   }
   if(!image.hidden){
-   image.src='https://raw.githubusercontent.com/ariongj/Hotel/a641516b0650093018ff59119e32b200dbbb6486/images/'+id+'.png'
+   image.src='https://raw.githubusercontent.com/ariongj/Hotel/global-hotel-site/images/'+highlights[id]+'.jpg'
    image.alt=t[id+'Alt']
   }
   wait.hidden=photographic||failed||!!renderer
-  hint.textContent=photographic?t.renderNote:failed?t.unavailable:mode==='inside'?t.look:mode==='plan'?t.plan:t.hint
+  hint.textContent=photographic?t.livePhoto:failed?t.unavailable:mode==='inside'?t.look:mode==='plan'?t.plan:t.hint
   if(renderer&&!photographic&&!failed)renderer.set(id, layout==='ceremony'?'theatre':layout, mode)
+  syncSpin()
  }
  const detail=()=>{
   $('.details').innerHTML=`<span class="eyebrow">${id==='room'?t.hotel:t.eventsLabel}</span><h2>${t[id]}</h2><p>${t[id==='room'?'roomTour':id+'Text']}</p>`
   $('.layout').innerHTML=(layouts[id].length<2?'':`<h4>${t.layout}</h4><div>${layouts[id].map(key=>`<button data-layout="${key}" aria-pressed="${layout===key}">${t[key]}</button>`).join('')}</div>`)
-  $('.tour-bottom button').dataset.inquire=id
+  const enquire=$('.tour-bottom [data-inquire]')
+  enquire.dataset.inquire=id
+  enquire.dataset.preference=layout
+  enquire.innerHTML=(id==='room'?t.roomEnquire:t.enquireLayout)+ic('ArrowUpRight')
   view()
  }
  $('#select-space').onchange=e=>{
@@ -1206,9 +1577,31 @@ function tour(initial){
    detail()
    modal.querySelector('[data-layout="'+layout+'"]').focus({preventScroll:true})
   }else if(btn.dataset.mode){mode=btn.dataset.mode;view()}
-  else if(btn.dataset.camera) renderer?.action(btn.dataset.camera)
+  else if('share' in btn.dataset){
+   const url=new URL(location.href)
+   url.hash=id==='room'?'rooms':'spaces'
+   url.search=new URLSearchParams({tour:id,layout,view:mode}).toString()
+   Promise.resolve().then(()=>navigator.clipboard.writeText(url.href)).then(()=>{
+    btn.innerHTML=ic('Check',16)+t.linkCopied
+    setTimeout(()=>{btn.innerHTML=ic('Link',16)+t.link},1800)
+   }).catch(()=>window.prompt(t.link,url.href))
+  }else if(btn.dataset.camera==='fill'){
+   const expanded=modal.classList.toggle('immersive')
+   btn.innerHTML=ic(expanded?'Shrink':'Expand')
+   btn.title=expanded?t.shrink:t.fill
+   btn.setAttribute('aria-label',btn.title)
+   modal.scrollTop=0
+  }else if(btn.dataset.camera){
+   renderer?.action(btn===spin?'spin':btn.dataset.camera)
+   syncSpin()
+  }
  }
- release=()=>{inactive=true;renderer?.destroy();modal.onclick=null}
+ release=()=>{
+  inactive=true
+  renderer?.destroy()
+  modal.onclick=null
+  if(location.search.includes('tour=')&&location.protocol!=='file:')history.replaceState(null,'',location.pathname+location.hash)
+ }
  detail()
  getEngine().then(({THREE,RoundedBoxGeometry})=>{
   if(inactive)return
@@ -1234,14 +1627,15 @@ document.addEventListener('click', e=>{
   page()
  }else if('close' in d)modal.close()
  else if('tour' in d)tour(d.tour)
- else if('slide' in d)moveSlide(Number(d.slide))
+ else if('slide' in d){play(false);moveSlide(Number(d.slide))}
+ else if('auto' in d)play(!timer)
  else if('view' in d){
   list=d.view==='list'
   $('.venues').classList.toggle('rows',list)
   document.querySelectorAll('[data-view]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn===el)))
  }else if('image' in d)photo(+d.image)
  else if('photo' in d)photo(galleryIndex+Number(d.photo))
- else if('inquire' in d)inquiry(d.inquire)
+ else if('inquire' in d)inquiry(d.inquire,{layout:d.preference})
 })
 window.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!modal.open)menus()
@@ -1266,6 +1660,9 @@ document.addEventListener('touchend',e=>{
 window.addEventListener('scroll',scrollHeader,{passive:true})
 page()
 if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
+
+const linkParams=new URLSearchParams(location.search)
+if(spaces.includes(linkParams.get('tour')))tour(linkParams.get('tour'),linkParams.get('layout'),linkParams.get('view'))
 
 </script>
   </body>

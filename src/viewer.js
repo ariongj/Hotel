@@ -30,23 +30,28 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
  shadow.receiveShadow=true
  scene.add(shadow)
  const clamp=THREE.MathUtils.clamp
- let model, uid='', mode, theta, elevation, zoom, frame=0, disposed=false
+ let model, uid='', mode, theta, elevation, zoom, frame=0, disposed=false, rotating=false, lastFrame=0
  const target = new THREE.Vector3()
  function render(){
   frame=0
   if(!model || disposed || !host.offsetWidth)return
+  if(rotating){
+   const now=performance.now()
+   theta+=Math.min(40,now-lastFrame)*.00019
+   lastFrame=now
+  }
   const {width:w,depth:d,height:h}=model
   host.style.background=mode==='inside'&&uid.startsWith('garden/')?'linear-gradient(#92adc3,#ffe6c9 55%,#8b9666 55.2%)':''
   if(mode==='inside'){
    camera.fov=clamp((camera.aspect<1?82:69)/zoom,28,103)
-   camera.position.set(0,Math.min(1.61,h*.57),d*.425)
+   camera.position.set(uid.startsWith('room/')?.26:0,Math.min(1.61,h*.57),d*.431)
    target.set(Math.sin(theta)*Math.cos(elevation),Math.sin(elevation),-Math.cos(theta)*Math.cos(elevation)).add(camera.position)
   } else {
    const plan=mode==='plan'
    camera.fov=plan?9:32
    target.set(0,plan?0:h*.28,0)
    const radius=Math.hypot(w,d)
-   const fit=plan?Math.max(w/camera.aspect,d)*1.35:Math.max(radius/camera.aspect,radius*.88+h*.22)*1.13
+   const fit=plan?Math.max(w/camera.aspect,d)*1.43:Math.max(radius/camera.aspect,radius*.91+h*.22)*1.18
    const r=fit/(2*Math.tan(camera.fov*Math.PI/360)*zoom)
    const horiz=Math.cos(elevation)*r
    camera.position.set(Math.sin(theta)*horiz,Math.sin(elevation)*r,Math.cos(theta)*horiz).add(target)
@@ -56,6 +61,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
   camera.updateProjectionMatrix()
   model.updateCutaway?.(camera)
   renderer.render(scene,camera)
+  if(rotating)request()
  }
  function request(){
   if(!frame)frame=requestAnimationFrame(render)
@@ -67,7 +73,8 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
  const ro=new ResizeObserver(resize)
  ro.observe(host)
  function reset(){
-  theta=mode==='model'?-.56:0
+  rotating=false
+  theta=mode==='model'?-.56:mode==='inside'&&uid.startsWith('room/')?-.21:0
   elevation=mode==='inside'?-.055:mode==='plan'?Math.PI/2-.0001:.62
   zoom=1
   request()
@@ -106,6 +113,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
   resize()
  }
  function rotate(dx,dy){
+  rotating=false
   if(mode==='plan')return
   theta-=dx*.007
   elevation=mode==='inside'?clamp(elevation+dy*.006,-1.16,1.23):clamp(elevation+dy*.006,.1,1.54)
@@ -121,6 +129,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
   return b?Math.hypot(a.x-b.x,a.y-b.y):0
  }
  canvas.onpointerdown=e=>{
+  rotating=false
   canvas.setPointerCapture(e.pointerId)
   points.set(e.pointerId,{x:e.clientX,y:e.clientY})
   canvas.style.cursor='grabbing'
@@ -142,6 +151,9 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
   magnify(Math.exp(-clamp(e.deltaY,-120,120)*.002))
  },{passive:false})
  function action(fn){
+  if(fn==='spin'&&mode!=='plan'){
+   rotating=!rotating; lastFrame=performance.now(); request()
+  }
   if(fn==='reset')reset()
   if(fn==='zoomIn')magnify(1.17)
   if(fn==='zoomOut')magnify(1/1.17)
@@ -150,7 +162,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry) {
   const actions={ArrowLeft:()=>rotate(24,0),ArrowRight:()=>rotate(-24,0),ArrowUp:()=>rotate(0,20),ArrowDown:()=>rotate(0,-20),'+':()=>action('zoomIn'),'=':()=>action('zoomIn'),'-':()=>action('zoomOut'),'0':reset}
   if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]()}
  }
- return {set,action,destroy(){
+ return {set,action,isSpinning:()=>rotating,destroy(){
   disposed=true
   ro.disconnect();cancelAnimationFrame(frame)
   releaseGroup();shadow.geometry.dispose();shadow.material.dispose();sun.shadow.dispose()
@@ -166,39 +178,46 @@ function drawPlan(id, layout, title) {
  const dark='#364737', wood='#bb916b', pale='#fffcf2'
  const lawn=id==='garden'
  rect(0,0,360,400,lawn?'#94a16e':'#ae9e8c')
- rect(6,6,348,388,lawn?'#a9b480':'#eee4d6')
+ rect(6,6,348,388,lawn?'#dacbbb':'#eee4d6')
  if(lawn){
-  rect(162,6,36,388,'#eee4d6')
-  for(let y=36;y<395;y+=54)for(const x of [17,343])dot(x,y,12,'#47603f')
+  rect(6,319,348,75,'#264845')
+  rect(158,319,44,75,'#161e1e')
+  for(let y=36;y<315;y+=54)for(const x of [17,343])dot(x,y,12,'#47603f')
  }
  if(id==='room'){
-  rect(105,14,150,163,pale,6)
-  rect(105,126,150,32,dark)
-  rect(112,24,65,33,'#eee4d6',5)
-  rect(183,24,65,33,'#eee4d6',5)
-  for(const x of [55,262])rect(x,14,43,43,wood,3)
-  rect(304,172,40,157,wood)
-  rect(45,233,58,62,dark,8)
-  dot(128,267,21,wood)
-  dot(40,356,21,'#47603f')
+  rect(63,20,102,117,pale,5)
+  rect(62,101,104,35,'#a29081')
+  for(const x of [67,115])rect(x,25,44,25,'#e4dace',5)
+  for(const x of [25,171])rect(x,17,28,27,wood)
+  rect(208,12,10,144,'#604027')
+  rect(218,23,35,118,wood)
+  rect(255,77,24,26,dark,5)
+  rect(294,93,51,103,'#cbb197',7)
+  rect(7,218,152,175,'#3f3a37')
+  rect(12,231,47,89,pale,14)
+  rect(33,355,88,29,'#262322')
+  rect(46,362,65,15,pale,3)
+  for(let j=0;j<4;j++)rect(309,312+j*16,33,15,'#866d5a',4)
  }else{
   rect(109,18,142,18,dark)
   if(layout==='boardroom'){
-   rect(141,77,78,240,wood)
-   for(let i=0;i<6;i++)for(const x of [112,226])rect(x,83+i*39,22,25,dark,5)
+   for(const x of [92,232])rect(x,65,36,249,wood)
+   rect(128,280,104,34,wood)
+   for(let i=0;i<8;i++)for(const x of [64,274])rect(x,66+i*31,22,22,dark,5)
+   for(const x of [138,169,200])rect(x,320,22,22,dark,5)
   }else if(layout==='classroom'){
    for(let i=0;i<4;i++)for(const x of [34,214]){
     rect(x,72+i*74,112,24,wood)
     for(let k=0;k<3;k++)rect(x+6+k*36,100+i*74,22,20,dark,4)
    }
   }else if(layout==='banquet'){
-   for(const x of [61,128,232,299])for(const y of [100,206,312]){
+   for(const x of [61,128,232,299])for(const y of (lawn?[88,174,261]:[100,206,312])){
     dot(x,y,19,lawn?pale:dark)
     dot(x,y,6,'#ceb78f')
     for(let i=0;i<8;i++)dot(x+26*Math.sin(i*Math.PI/4),y+26*Math.cos(i*Math.PI/4),5,lawn?'#876a49':'#877a70')
    }
   }else{
-   for(const s of [-1,1])for(let k=0;k<7;k++)for(let j=0;j<9;j++)rect(174+s*(30+18*k),79+31*j,12,13,dark,2)
+   for(const s of [-1,1])for(let k=0;k<7;k++)for(let j=0;j<9;j++)rect(174+s*(30+18*k),(lawn?64+27*j:79+31*j),12,13,dark,2)
   }
  }
  return '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+title+'" viewBox="0 0 360 400">'+items.join('')+'</svg>'
