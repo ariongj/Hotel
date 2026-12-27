@@ -178,12 +178,21 @@ function createWalker(host,camera,T,request,events){
  const ray=new T.Raycaster(),point=new T.Vector3(),plane=new T.Plane(new T.Vector3(0,1,0),0)
  let active=false,x,z,yaw,pitch,place,can,settings,forward=0,side=0,pace=0,bob=0
  let path=[],auto=false,steer=true,travel=''
+ let vx=0,vz=0,spin=0,dragX=0,dragY=0,routeSpeed=0
+ // Integrate exponential easing over the actual frame interval. One second
+ // of input should cover the same distance at 30, 60 or 120 frames per second.
+ const ease=(dt,tau)=>-Math.expm1(-dt/tau)
+ const settle=v=>Math.abs(v)<.001?0:v
  const stop=()=>{
   path=[]
   if(travel){travel='';events.route('')}
-  auto=false
+  auto=false;routeSpeed=0
  }
- function releaseKeys(){quick.clear();keys.clear();forward=side=0;stop()}
+ function releaseKeys(){
+  quick.clear();keys.clear()
+  forward=side=vx=vz=spin=dragX=dragY=0
+  stop()
+ }
  function set(id,layout,model,inside){
   active=inside
   releaseKeys()
@@ -212,23 +221,43 @@ function createWalker(host,camera,T,request,events){
  function tick(dt){
   const oldX=x,oldZ=z
   const k=code=>Number(keys.has(code)||quick.has(code))
-  yaw+=(k('ArrowRight')-k('ArrowLeft'))*dt*1.48
+  const turnRate=(k('ArrowRight')-k('ArrowLeft'))*1.48
+  const tau=turnRate ? .052 : .014
+  const change=(turnRate-spin)*ease(dt,tau)
+  yaw+=turnRate*dt-change*tau
+  spin=settle(spin+change)
+  // Retain sub-frame drag input, including the last pointer event at release.
+  const fraction=reduced?1:ease(dt,.018)
+  const lookX=Math.abs(dragX)<.0002?dragX:dragX*fraction
+  const lookY=Math.abs(dragY)<.0002?dragY:dragY*fraction
+  yaw+=lookX
+  pitch=T.MathUtils.clamp(pitch+lookY,-1.23,1.19)
+  dragX-=lookX;dragY-=lookY
   if(path.length){
    const [tx,tz]=path[0],dx=tx-x,dz=tz-z,r=Math.hypot(dx,dz)
    let speed=auto?1.92:2.45
    if(auto&&steer&&r>.035){
     const diff=Math.atan2(dx,-dz)-yaw, turn=Math.atan2(Math.sin(diff),Math.cos(diff))
-    yaw+=T.MathUtils.clamp(turn,-dt*2.32,dt*2.32)
-    pitch+=(-.095-pitch)*Math.min(dt*3.4,1)
+    yaw+=T.MathUtils.clamp(turn*ease(dt,.127),-dt*2.32,dt*2.32)
+    pitch+=(-.095-pitch)*ease(dt,.28)
     speed*=.22+.78*Math.max(0,Math.cos(turn))
    }
-   const f=Math.min(1,speed*dt/Math.max(.00001,r))
+   if(path.length===1)speed=Math.min(speed,Math.sqrt(13*r))
+   routeSpeed+=(speed-routeSpeed)*ease(dt,.09)
+   const f=Math.min(1,routeSpeed*dt/Math.max(.00001,r))
    x+=dx*f;z+=dz*f
    if(f===1){path.shift();if(!path.length)stop()}
   }else{
    const u=forward+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown'),v=side+k('KeyD')-k('KeyA')
-   const f=dt*(k('ShiftLeft')||k('ShiftRight')?3.8:2.45)/Math.max(1,Math.hypot(u,v))
-   const dx=(u*Math.sin(yaw)+v*Math.cos(yaw))*f,dz=(-u*Math.cos(yaw)+v*Math.sin(yaw))*f
+   const f=(k('ShiftLeft')||k('ShiftRight')?3.8:2.45)/Math.max(1,Math.hypot(u,v))
+   const targetX=v*f,targetZ=u*f
+   // Brake faster than we accelerate, especially when lining up with a door.
+   const tx=targetX ? .066 : .023,tz=targetZ ? .066 : .023
+   const ax=(targetX-vx)*ease(dt,tx),az=(targetZ-vz)*ease(dt,tz)
+   const strafe=targetX*dt-ax*tx,advance=targetZ*dt-az*tz
+   vx=settle(vx+ax);vz=settle(vz+az)
+   const dx=advance*Math.sin(yaw)+strafe*Math.cos(yaw)
+   const dz=-advance*Math.cos(yaw)+strafe*Math.sin(yaw)
    const steps=Math.ceil(Math.hypot(dx,dz)/.056)
    for(let n=0;n<steps;n++){
     if(can(x+dx/steps,z))x+=dx/steps
@@ -238,13 +267,13 @@ function createWalker(host,camera,T,request,events){
   quick.clear()
   const moved=Math.hypot(x-oldX,z-oldZ)
   pace+=moved*8.4
-  bob=reduced?0:T.MathUtils.lerp(bob,moved>.00002?.011:0,Math.min(1,dt*12))
+  bob=reduced?0:T.MathUtils.lerp(bob,Math.min(.007,moved*.0033/Math.max(dt,.001)),ease(dt,.081))
   camera.position.set(x,1.575+groundLevel(z)+bob*Math.sin(pace),z)
   camera.rotation.set(pitch,-yaw,0,'YXZ')
   const next=zoneAt(x,z)
   if(next!==place){place=next;events.place(place,settings[place])}
   events.position(x,z,yaw)
-  return keys.size>0||path.length>0||!!forward||!!side||bob>.0003
+  return keys.size>0||path.length>0||!!forward||!!side||!!vx||!!vz||!!spin||!!dragX||!!dragY||bob>.0003
  }
  function keydown(e){
   if(!active||e.ctrlKey||e.metaKey||e.altKey||!['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight'].includes(e.code))return
@@ -262,9 +291,14 @@ function createWalker(host,camera,T,request,events){
   activate(){active=true},
   turn(dx,dy){
    steer=false
-   yaw-=dx*.0048;pitch=T.MathUtils.clamp(pitch+dy*.0045,-1.23,1.19);request()
+   dragX-=dx*.0048;dragY+=dy*.0045;request()
   },
-  stick(s,u){if(s||u)stop();side=s;forward=u;request()},
+  stick(s,u){
+   const r=Math.hypot(s,u)
+   const gain=r>.085?Math.min(1,(r-.085)/.915)/r:0
+   if(gain)stop()
+   side=s*gain;forward=u*gain;request()
+  },
   tap(e){
    const r=host.getBoundingClientRect()
    ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera)
@@ -275,7 +309,10 @@ function createWalker(host,camera,T,request,events){
    stop()
    let dist=Math.min(14,len)
    while(dist>.09&&!can(x+dx*dist/len,z+dz*dist/len))dist-=.08
-   if(dist>.09)path=routeBetween(can,x,z,x+dx*dist/len,z+dz*dist/len)
+   if(dist>.09){
+    path=routeBetween(can,x,z,x+dx*dist/len,z+dz*dist/len)
+    if(path.length)vx=vz=spin=0
+   }
    request()
   },
   destroy(){
