@@ -1,5 +1,5 @@
 // Metre-based planning sketches. The dimensions are estimates, not capacity data.
-function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
+function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, connected=false) {
  const arrival=id==='arrival'
  const garden=id==='garden', hall=id==='grand', room=id==='room', workshop=id==='studio'
  const w=arrival?10:garden?11:hall?8.8:room?3.75:4, d=arrival?9:garden?12:hall?9.6:room?4.5:5.5, h=arrival?8:garden?5.5:hall?4.15:3.1
@@ -230,7 +230,14 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   }
   for(const s of sides){
    put(s*w,h/2,0,.13,h,2*d,cream,0,0,s)
-   put(0,h/2,s*d,w*2,h,.14,cream,0,0,s*2)
+   if(connected&&s===1){
+    const {r,h:top}=doors[id],cx=room?.66:0
+    for(const j of sides){
+     const edge=cx+j*r
+     put((edge+j*w)*.5,h/2,d,w-j*edge,h,.14,cream,0,0,2)
+    }
+    put(cx,(top+h)/2,d,2*r,h-top,.14,cream,0,0,2)
+   }else put(0,h/2,s*d,w*2,h,.14,cream,0,0,s*2)
    if(hall){
     const step=hall?.176:.112
     for(let z=-d+.18;z<d;z+=step)put(s*(w-.09),h/2,z,.142,h,step*.748,hall?0x8c786b:oak,hall?3:0,0,s)
@@ -298,7 +305,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   }
   if(workshop)for(const s of sides){
    put(s*(w-.079),.049,0,.028,.098,2*d-.13,0x756657,0,0,s)
-   put(0,.049,s*(d-.082),2*w-.14,.098,.029,0x756657,0,0,s*2)
+   if(!connected||s<0)put(0,.049,s*(d-.082),2*w-.14,.098,.029,0x756657,0,0,s*2)
    put((layout==='classroom'?s*2.21:s*.59-1.48),1.44,-d+.119,.721,2.83,.095,iron,0,0,-2)
    put((layout==='classroom'?s*2.21:s*.59-1.48),1.44,-d+.178,.626,2.74,.043,0xbed6d8,0,0,-2)
    for(let j=0;j<20;j++)put((layout==='classroom'?s*2.21:s*.59-1.48),.17+j*.13,-d+.22,.61,.016,.022,0x7e7769,0,0,-2)
@@ -316,7 +323,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   put(b,.236,-1.486,2.16,.457,.076,walnut)
   for(const s of sides){
    put(s*(w-.081),.059,0,.034,.118,2*d-.13,0x392e27,0,0,s)
-   put(0,.059,s*(d-.085),2*w-.14,.118,.033,0x392e27,0,0,s*2)
+   if(!connected||s<0)put(0,.059,s*(d-.085),2*w-.14,.118,.033,0x392e27,0,0,s*2)
    put(b,.754,-1.961+s*.356,1.98,.006,.009,trim)
    put(b+s*1.084,.301,-1.962,.012,.012,.738,trim)
    for(const j of sides)put(b+s*1.084,.487,-1.962+j*.354,.008,.36,.009,trim)
@@ -409,9 +416,9 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
    }
   }
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
-  const sky=new T.Mesh(new T.SphereGeometry(40,80,42),new T.MeshBasicMaterial({side:T.BackSide,map:tex,fog:false,toneMapped:false,depthWrite:false}))
+  const sky=new T.Mesh(new T.SphereGeometry(connected?82:40,80,42),new T.MeshBasicMaterial({side:T.BackSide,map:tex,fog:false,toneMapped:false,depthWrite:false}))
   sky.position.y=1.6;sky.renderOrder=-2;walk(sky)
-  const ground=new T.Mesh(new T.CircleGeometry(39,64),new T.MeshBasicMaterial({color:0x111e19}))
+  const ground=new T.Mesh(new T.CircleGeometry(connected?72:39,64),new T.MeshBasicMaterial({color:0x111e19}))
   ground.rotation.x=-Math.PI/2;ground.position.y=-.21;walk(ground)
   if(!garden)return
   const lights=[]
@@ -465,7 +472,10 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   }
   put(0,.18,-7.69,18,.36,2.57,pearl)
   put(0,.37,-7.67,2.14,.02,2.51,red)
-  put(0,4.18,-8.81,19.4,7.65,.21,graphite)
+  if(connected){
+   for(const s of sides)put(s*5.467,4.18,-8.81,8.466,7.65,.21,graphite)
+   put(0,5.52,-8.81,2.5,4.94,.21,graphite)
+  }else put(0,4.18,-8.81,19.4,7.65,.21,graphite)
   put(0,4.073,-7.293,18.99,.471,2.93,graphite)
   put(0,3.869,-5.79,18.98,.022,.042,glow)
   for(let j=-6;j<=6;j++){
@@ -473,10 +483,11 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
    put(x,4.85,-5.84,1.411,1.079,.032,pane)
    put(x,5.4,-5.84,1.435,.054,.053,iron)
    put(x+.713,4.85,-5.84,.02,1.112,.034,iron)
-   put(x,2.058,-8.599,1.412,3.38,.115,Math.abs(j)<3?0x413c30:pearl)
+   if(!connected||Math.abs(j)>1)put(x,2.058,-8.599,1.412,3.38,.115,Math.abs(j)<3?0x413c30:pearl)
    put(x,6.038,-8.599,1.414,3.403,.13,j%3?pearl:graphite)
    if(j%3===0){
     for(const y of [2.07,6.023]){
+     if(connected&&!j&&y<3)continue
      put(x,y,-8.48,1.065,3.158,.095,iron)
      put(x,y,-8.414,.94,3.026,.052,(j+y)>5?0x796b56:0x374354)
      put(x,y+.256,-8.361,.968,.038,.031,iron)
@@ -498,7 +509,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
     plant(s*(5.47+rand()*1.56),z-.6,1.08+.56*rand())
    }
    put(s*2.947,2.024,-8.14,.864,3.345,.503,graphite)
-   for(let i=0;i<2;i++){
+   for(let i=connected?1:0;i<2;i++){
     const x=s*(.63+1.25*i)
     put(x,1.996,-8.204,1.198,3.231,.051,0x948370)
     put(x,2.303,-8.17,1.196,2.35,.033,0xefd6ac)
@@ -506,8 +517,8 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
     put(x,2.02,-7.64,1.204,3.24,.033,pane)
     put(x+s*.623,2.026,-7.63,.063,3.252,.081,iron)
    }
-   put(s*.027,2.018,-7.613,.05,3.235,.077,iron)
-   rod(s*.165,-7.518,1.619,.037,1.26,gold)
+   if(!connected)put(s*.027,2.018,-7.613,.05,3.235,.077,iron)
+   if(!connected)rod(s*.165,-7.518,1.619,.037,1.26,gold)
   }
   for(let j=-3;j<=3;j++){
    rod(j*2.296,-6.48,3.828,.221,.041,glow)
@@ -638,7 +649,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
  }
  if(workshop&&layout==='boardroom')for(const s of sides)for(let j=0;j<16;j++)shade(s*1.47,-3+j*.4,.962,.63,.18)
  if(!garden&&!arrival)for(const s of sides){
-  for(let x=-w;x<w;x+=.34)shade(x,s*d,.6,.55,.14)
+  for(let x=-w;x<w;x+=.34)if(!connected||s<0||Math.abs(x-(room?.66:0))>doors[id].r)shade(x,s*d,.6,.55,.14)
   for(let z=-d;z<d;z+=.34)shade(s*w,z,.55,.6,.14)
  }
  const aoMap=new T.CanvasTexture(ao)

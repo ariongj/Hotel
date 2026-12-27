@@ -31,16 +31,62 @@ const file=fs.readFileSync('Global-Hotel.html')
 assert.equal(bundle.readUInt32LE(0),0x04034b50)
 assert.ok(bundle.subarray(30+bundle.readUInt16LE(26),bundle.readUInt32LE(bundle.length-6)).equals(file))
 
-vm.runInContext(`for(const id of itinerary){
- const [w,d]=({arrival:[10,9],garden:[11,12],grand:[8.8,9.6],studio:[4,5.5],room:[3.75,4.5]})[id]
- for(const layout of layouts[id]){
-  const track=walkingPaths[layout==='classroom'?'classroom':id]
-  const ok=constraints(id,layout,w,d)
-  for(let i=0;i<=1000;i++){
-   const pose=walkPose(track,track.at(-1)[0]*i/1000)
-   if(!pose.every(Number.isFinite)||!ok(...pose))throw Error(id+' '+layout+' '+pose)
+vm.runInContext(`const noop=()=>{}
+const check=(ok,msg)=>{if(!ok)throw Error(msg)}
+const listeners={}, Stub=class {}, clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
+const matchMedia=()=>({matches:true}),window={addEventListener:(k,f)=>listeners[k]=f,removeEventListener:k=>delete listeners[k]}
+const T={Raycaster:Stub,Plane:Stub,Vector3:Stub,MathUtils:{clamp,lerp:(a,b,t)=>a+(b-a)*t}}
+let x,z,yaw,visited=[],auto
+const camera={position:{set(a,b,c){x=a;z=c}},rotation:{set(a,b){yaw=-b}}}
+const w=createWalker({},camera,T,noop,{place(id){visited.push(id)},position:noop,route(id){auto=id}})
+const settings=Object.fromEntries(itinerary.map(id=>[id,layouts[id][0]]))
+const model={settings}
+function hold(code,done){
+ const e={code,target:{tagName:'BODY'},preventDefault:noop};listeners.keydown(e)
+ try{
+  for(let i=0;i<1600;i++){
+   const a=x,b=z
+   w.tick(1/60)
+   check(Math.hypot(x-a,z-b)<.06,'Unexpected jump')
+   if(done())return
+  }
+  throw Error(code+' blocked at '+x+','+z+','+yaw)
+ }finally{listeners.keyup(e)}
+}
+w.set('arrival','default',model,true);w.tick(0)
+hold('KeyW',()=>z<=-36&&Math.abs(x)<.5)
+hold('KeyS',()=>z>=8.17&&Math.abs(x)<.5)
+for(const [door,s] of [[-16,1],[-21,-1],[-26,1]]){
+ hold('KeyW',()=>z<=door)
+ hold(s>0?'KeyD':'KeyA',()=>x*s>=3.59)
+ hold(s>0?'KeyA':'KeyD',()=>Math.abs(x)<.025)
+}
+hold('ArrowRight',()=>yaw>=Math.PI/2)
+hold('KeyW',()=>x>=4&&Math.abs(z+26)<.25)
+check(visited.join()==='lobby,garden,lobby,arrival,lobby,studio,lobby,grand,lobby,room,lobby,room','Missed a doorway '+visited)
+for(let c=0;c<8;c++){
+ settings.garden=layouts.garden[c&1]
+ settings.studio=layouts.studio[(c>>1)&1]
+ settings.grand=layouts.grand[(c>>2)&1]
+ const can=walkable(settings)
+ check(!can(2.5,-18.3)&&!can(.95,-36)&&!can(2.45,-25)&&!can(-2.45,-24),'Walked through a closed wall or into pool')
+ for(const id of itinerary){
+  const [sx,sz]=entrancePose(id,settings[id])
+  check(can(sx,sz),'Blocked spawn '+id)
+  for(const target of itinerary){
+   check(routeBetween(can,sx,sz,...destination(target,settings)).length,'No route '+id+' to '+target)
   }
  }
-}`,context)
+ w.set('arrival','default',model,true);w.tick(0);visited=[]
+ w.navigate('all')
+ for(let j=0;j<6000&&auto;j++){
+  const a=x,b=z
+  w.tick(1/60)
+  check(can(x,z)&&Math.hypot(x-a,z-b)<.04,'Obstacle or jump at '+x+' '+z)
+ }
+ check(visited.join()==='lobby,studio,lobby,grand,lobby,room,lobby,garden','Missed stop '+visited)
+ check(Math.abs(z+43.6)<.01,'Did not reach the garden')
+}
+w.destroy()`,context)
 for(const map of ['oak','parquet','stucco','stone','marble','lawn'])assert.equal(fs.readFileSync('textures/'+map+'.jpg').readUInt16BE(0),0xffd8)
-console.log('Verified guided paths and all six material files.')
+console.log('Verified continuous movement through the hotel and 288 routes in eight seating combinations.')

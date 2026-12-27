@@ -138,14 +138,25 @@ Object.assign(languages.sq,{allFilter:'Të gjitha',eventsFilter:'Eventet',stayFi
 for(const t of Object.values(languages)){ t.roomAlt=t.roomImg; t.studioAlt=t.meetingImg; if(highlights.garden==='pool')t.gardenAlt=t.poolImg }
 
 layouts.arrival=['default']
+layouts.lobby=['default']
 highlights.arrival='post3'
 Object.assign(languages.en,{
- arrival:'Hotel entrance',arrivalAlt:'The red carpet and path lighting outside Global Hotel',arrivalText:'Follow the red carpet through the courtyard. The guided tour continues to the garden, event hall, meeting room and guest room.',
- inside:'Walk',fullTour:'Tour the hotel',startWalk:'Play tour',pauseWalk:'Pause tour',resumeWalk:'Resume tour',again:'Replay tour',nextRoom:'Next stop',prevRoom:'Previous stop',free:'Move freely',look:'WASD to walk · Drag to look · Click the floor to move',touchWalk:'Move with the pad · Drag to look around',
- walkingNote:'Illustrative reconstruction. The tour fades between spaces. Distances and seating are approximate.',arrivalEnquiry:'Plan a visit', guidedLabel:'Guided tour',movePad:'Drag to move',chapter:'Stop',scene:'Interactive model. In Walk, move with WASD or the up and down arrows. Turn with the left and right arrows. Drag to look, press 0 to reset.'
+ arrival:'Hotel entrance',arrivalAlt:'The red carpet and path lighting outside Global Hotel',
+ arrivalText:'Walk straight through the entrance to the garden. The conference hall is on your left. The meeting room and guest room are on your right.',
+ lobby:'Hotel corridor',lobbyText:'Follow the brass inlay to the garden. Walk towards any door to open it, or pick a destination on the map.',
+ inside:'Walk',fullTour:'Tour the hotel',map:'Map',walkTo:'Walk to',free:'Free walk',allStops:'Walk the full route',endRoute:'End route',
+ look:'WASD to walk · Drag to look · Doors open as you approach',touchWalk:'Use the pad to walk · Drag to look · Doors open automatically',
+ walkingNote:'Illustrative 3D model. Room positions, connecting corridors and distances are approximate.',
+ arrivalEnquiry:'Plan a visit',movePad:'Drag to move',
+ scene:'Interactive hotel. Walk with WASD or the arrow keys. Drag to look around. Doors open when you approach. Use the map to walk to a destination.'
 })
 Object.assign(languages.sq,{
- arrival:'Hyrja e hotelit',arrivalAlt:'Tapeti i kuq dhe ndriçimi i shtegut përpara hotelit Global',arrivalText:'Ndiq tapetin e kuq nëpër oborr. Turi vazhdon në kopsht, sallën e eventeve, sallën e takimeve dhe dhomën e hotelit.',
- inside:'Ecje',fullTour:'Vizito hotelin',startWalk:'Nis turin',pauseWalk:'Ndalo turin',resumeWalk:'Vazhdo turin',again:'Përsërit turin',nextRoom:'Hapësira tjetër',prevRoom:'Hapësira e kaluar',free:'Lëviz lirshëm',look:'Ec me WASD · Tërhiq për të parë përreth · Kliko në dysheme',touchWalk:'Lëviz me komandën · Tërhiq për të parë përreth',
- walkingNote:'Model ilustrues. Turi kalon nga një hapësirë në tjetrën. Distancat dhe ulëset janë të përafërta.',arrivalEnquiry:'Planifiko vizitën',guidedLabel:'Tur me udhërrëfyes',movePad:'Tërhiq për të lëvizur',chapter:'Ndalesa',scene:'Model interaktiv. Lëviz me WASD ose me shigjetat lart dhe poshtë. Kthehu me shigjetat anësore. Tërhiq për të parë përreth, shtyp 0 për të rifilluar.'
+ arrival:'Hyrja e hotelit',arrivalAlt:'Tapeti i kuq dhe ndriçimi i shtegut përpara hotelit Global',
+ arrivalText:'Ec drejt nëpër hyrje për në kopsht. Salla e konferencave është majtas, ndërsa salla e takimeve dhe dhoma e hotelit janë djathtas.',
+ lobby:'Korridori i hotelit',lobbyText:'Ndiq vijat e arta deri në kopsht. Afrohu te një derë për ta hapur ose zgjidh destinacionin në hartë.',
+ inside:'Ecje',fullTour:'Vizito hotelin',map:'Harta',walkTo:'Ec drejt',free:'Ecje e lirë',allStops:'Ndiq të gjithë turin',endRoute:'Ndalo turin',
+ look:'Ec me WASD · Tërhiq për të parë përreth · Dyert hapen kur afrohesh',touchWalk:'Lëviz me komandën · Tërhiq për të parë përreth · Dyert hapen vetë',
+ walkingNote:'Model ilustrues 3D. Vendosja e dhomave, korridoret dhe distancat janë të përafërta.',
+ arrivalEnquiry:'Planifiko vizitën',movePad:'Tërhiq për të lëvizur',
+ scene:'Model interaktiv. Lëviz me WASD ose me shigjetat. Tërhiq për të parë përreth. Dyert hapen kur afrohesh. Zgjidh destinacionin në hartë.'
 })

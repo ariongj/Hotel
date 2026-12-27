@@ -18,7 +18,10 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  host.append(canvas)
  const scene = new THREE.Scene()
  const camera = new THREE.PerspectiveCamera(36,1,.028,240)
- const walker=createWalker(host,camera,THREE,request,events)
+ const settings=Object.fromEntries(itinerary.map(key=>[key,layouts[key][0]]))
+ const walker=createWalker(host,camera,THREE,request,{...events,
+  place(id,layout){uid=id+'/'+layout;events.place(id,layout)}
+ })
  const finishes=createFinishes(THREE,renderer,request)
  scene.environment=finishes.env;scene.environmentIntensity=.47
  const hemi=new THREE.HemisphereLight(0xfff7ed,0xb9aa99,1.58)
@@ -61,7 +64,17 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  sun.shadow.normalBias=.019
  const rim = new THREE.DirectionalLight(0xe7efff,.65)
  rim.position.set(3,6,-6)
- scene.add(sun,rim,hemi,...lights)
+ scene.add(sun,sun.target,rim,hemi,...lights)
+ function hotelLighting(){
+  sun.position.set(-32,33,-8)
+  sun.target.position.set(0,0,-24)
+  sun.intensity=1.62;sun.color.setHex(0xffe5c8)
+  hemi.color.setHex(0xdde6f8);hemi.intensity=1.3;rim.intensity=.29
+  light(0,0,3.72,-7.01,14,8)
+  light(1,0,2.85,-33.65,4.1,6.3)
+  light(2,12.74,1.97,-17.46,3.71,7.3,0xd1e2ff)
+  light(3,3.81,2.81,-28.71,3.55,5,0xe4edff)
+ }
  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.ShadowMaterial({opacity:.12}))
  shadow.rotation.x=-Math.PI/2
  shadow.position.y=-.225
@@ -99,7 +112,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   }
   if(mode!=='inside')camera.lookAt(target)
   camera.updateProjectionMatrix()
-  model.updateCutaway?.(camera)
+  if(model.updateCutaway?.(camera))renderer.shadowMap.needsUpdate=true
   renderer.render(scene,camera)
   if(rotating||walking)request()
  }
@@ -125,13 +138,13 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   const [id,layout]=uid.split('/')
   walker.set(id,layout,model,mode==='inside')
   prev=performance.now()
-  renderer.shadowMap.needsUpdate=true
+  if(!model.connected)renderer.shadowMap.needsUpdate=true
   request()
  }
- function releaseGroup(){
+ let hotel
+ function releaseGroup(model){
   if(!model)return
   scene.remove(model.group)
-  if(model.dispose){model.dispose();return}
   const used=new Set()
   model.group.traverse(o=>{
    if(o.geometry)used.add(o.geometry)
@@ -146,25 +159,38 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   used.forEach(it=>it.dispose())
  }
  function set(id,layout,next){
-  if(uid!==id+'/'+layout){
-   mode=null
-   releaseGroup()
-   illuminate(id)
-   model=createModel(id,layout,THREE,RoundedBoxGeometry,Reflector,finishes)
+  const changed=uid!==id+'/'+layout,inside=next==='inside'
+  const seating=settings[id]!==layout
+  if(inside!==!!model?.connected||changed){
+   if(model?.connected)scene.remove(model.group)
+   else releaseGroup(model)
+   if(seating&&hotel){releaseGroup(hotel);hotel=null}
+   settings[id]=layout
+   if(inside){
+    if(!hotel)hotel=createProperty(THREE,RoundedBoxGeometry,Reflector,finishes,settings)
+    model=hotel
+    hotelLighting()
+   }else{
+    sun.target.position.set(0,0,0)
+    illuminate(id)
+    model=createModel(id,layout==='ceremony'?'theatre':layout,THREE,RoundedBoxGeometry,Reflector,finishes)
+   }
    scene.add(model.group)
+   mode=null
    uid=id+'/'+layout
-   const dim=Math.max(model.width,model.depth)*.78
-   Object.assign(sun.shadow.camera,{left:-dim,right:dim,top:dim,bottom:-dim,near:.5,far:65})
+   const dim=inside?35:Math.max(model.width,model.depth)*.78
+   Object.assign(sun.shadow.camera,{left:-dim,right:dim,top:dim,bottom:-dim,near:.5,far:inside?100:65})
    sun.shadow.camera.updateProjectionMatrix()
+   renderer.shadowMap.needsUpdate=true
   }
   if(next!==mode){
    mode=next
    reset()
-  }else if(mode==='inside')walker.activate()
+  }else if(inside)walker.activate()
   canvas.style.cursor=mode==='plan'?'default':'grab'
   resize()
  }
- function rotate(dx,dy){
+  function rotate(dx,dy){
   rotating=false
   if(mode==='inside'){walker.turn(dx,dy);return}
   if(mode==='plan')return
@@ -225,7 +251,8 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   disposed=true
   walker.destroy();finishes.destroy()
   ro.disconnect();cancelAnimationFrame(frame)
-  releaseGroup();shadow.geometry.dispose();shadow.material.dispose();sun.shadow.dispose()
+  if(hotel!==model)releaseGroup(hotel)
+  releaseGroup(model);shadow.geometry.dispose();shadow.material.dispose();sun.shadow.dispose()
   renderer.dispose();renderer.forceContextLoss();canvas.remove()
  }}
 }
