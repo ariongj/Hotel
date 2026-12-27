@@ -954,7 +954,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
  const garden=id==='garden', hall=id==='grand', room=id==='room', workshop=id==='studio'
  const w=arrival?10:garden?11:hall?8.8:room?3.75:4, d=arrival?9:garden?12:hall?9.6:room?4.5:5.5, h=arrival?8:garden?5.5:hall?4.15:3.1
  const cream=0xeadfcd, oak=0x9d6947, green=0x294032, gold=0xb99151, white=0xf8f4ed, iron=0x262824, gray=0xa8a19b, glow=0xffebbb, sides=[-1,1]
- const group=new T.Group(), batches=new Map(), walls=[]
+ const group=new T.Group(), batches=new Map(), walls=[],planters=[]
  const geo=[new T.BoxGeometry(),new T.CylinderGeometry(.5,.5,1,20),new T.SphereGeometry(.5,10,7),new RoundedBoxGeometry(1,1,1,2,.155),new T.IcosahedronGeometry(.5,1),new T.OctahedronGeometry(.5),new T.CylinderGeometry(.49,.517,1,96,3,true)]
  const skirt=geo[6].attributes.position
  for(let j=0;j<skirt.count;j++){
@@ -1036,6 +1036,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
   for(let i=-2;i<=2;i++)put(x+a*.271+i*b*.082,.717,z+b*.271-i*a*.082,.012,.37,.012,garden?0xd5b087:0x7f7b78,0,r,0,.105)
  }
  function plant(x,z,size=1){
+  if(arrival)planters.push([x,z,.27*size])
   if(!garden){
    rod(x,z,.217*size,.52*size,.434*size,0x9d7e64)
    rod(x,z,.453*size,.55*size,.046*size,0x745d49)
@@ -1631,7 +1632,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
    if(side)walls.push([lamps,side])
   }
  }
- return {group,width:2*w,depth:2*d,height:h,updateCutaway(camera){
+ return {group,planters,width:2*w,depth:2*d,height:h,updateCutaway(camera){
   const {x,y,z}=camera.position
   for(const [mesh,side] of walls){
    if(side===5){mesh.visible=y<h+1;continue}
@@ -1688,7 +1689,8 @@ function constraints(id,layout,w,d){
  const circle=(x0,z0,r)=>blocks.push((x,z)=>(x-x0)**2+(z-z0)**2<(r+.246)**2)
  const garden=id==='garden'
  if(id==='arrival'){
-  blocks.push((x,z)=>Math.abs(x)>1.35)
+  for(const s of [-1,1])for(let i=0;i<4;i++)circle(s*1.62,6.4-3.2*i,i%2?.1:.18)
+  blocks.push((x,z)=>z< -4.16&&Math.abs(x)>2.85)
  }else if(id==='room'){
   for(const b of [[-2.5,-.31,-4.45,-1.48],[-3.26,.45,-4.5,-3.58],[.6,1.59,-4.5,-1],[1.48,2.09,-2.74,-2.19],[2.55,3.71,-2.4,-.11],[-3.75,-.45,.42,.49],[-3.5,-2.46,.68,2.57],[-3.5,-.44,3.59,4.5],[2.61,3.75,2.30,4.5]])box(...b)
  }else if(id==='studio'){
@@ -1724,7 +1726,7 @@ function constraints(id,layout,w,d){
  return (x,z)=>Math.abs(x)<=w-.34&&z>=-d+.37&&z<=d&&!blocks.some(hit=>hit(x,z))
 }
 
-function walkable(settings){
+function walkable(settings,planters=[]){
  const can={}
  for(const [id,p] of Object.entries(property)){
   if(id!=='lobby')can[id]=constraints(id,settings[id],p.w,p.d)
@@ -1738,7 +1740,7 @@ function walkable(settings){
   }
   const id=zoneAt(x,z)
   if(id==='lobby')return Math.abs(x)<1.88&&z< -9.15&&z> -32.65
-  if(id==='arrival')return z> -8.43&&(z>=-6.42||Math.abs(x)<.95)&&can.arrival(x,z)
+  if(id==='arrival')return z> -8.43&&(z>=-6.42||Math.abs(x)<.95)&&can.arrival(x,z)&&!planters.some(([a,b,r])=>(x-a)**2+(z-b)**2<(r+.275)**2)
   if(id==='garden')return z< -33.36&&can.garden(x,z+45)
   if(Math.abs(x)<2.85)return false
   const p=property[id]
@@ -1754,6 +1756,28 @@ function passageClear(can,x,z,tx,tz){
 // Search only on a destination request. Straighten the route with the same collision
 // checks used by keyboard and touch, so wayfinding never cuts through the furniture.
 function routeBetween(can,x,z,tx,tz){
+ if(!can(tx,tz))return []
+ const from=zoneAt(x,z),to=zoneAt(tx,tz)
+ if(from===to)return localRoute(can,x,z,tx,tz)
+ // Lead the walker through the middle of each doorway before turning.
+ const anchors=id=>{
+  if(id==='lobby')return []
+  const {x,z,a}=doors[id]
+  if(a)return [[Math.sign(x)*3.43,z],[Math.sign(x)*.52,z]]
+  const dir=id==='arrival'?1:-1
+  return [[0,z+dir*.91],[0,z-dir*1.92]]
+ }
+ const result=[]
+ for(const [u,v] of [...anchors(from),...anchors(to).reverse(),[tx,tz]]){
+  if(Math.hypot(u-x,v-z)<.012)continue
+  const leg=localRoute(can,x,z,u,v)
+  if(!leg.length)return []
+  result.push(...leg)
+  x=u;z=v
+ }
+ return result
+}
+function localRoute(can,x,z,tx,tz){
  if(!can(tx,tz))return []
  if(passageClear(can,x,z,tx,tz))return [[tx,tz]]
  const stride=180,N=stride*345,scale=5
@@ -1812,7 +1836,7 @@ function createWalker(host,camera,T,request,events){
   releaseKeys()
   if(!inside)return
   settings=model.settings
-  can=walkable(settings)
+  can=walkable(settings,model.planters)
   place=id
   ;[x,z,yaw,pitch]=entrancePose(id,layout)
   bob=pace=0
@@ -2104,11 +2128,12 @@ function artwork(T,group,box){
 
 // A single scene graph stays mounted. Cull rooms only behind closed, opaque doors.
 function createProperty(T,RoundedBoxGeometry,Reflector,finishes,settings){
- const group=new T.Group(),areas={}
+ const group=new T.Group(),areas={},planters=[]
  const moves=buildGallery(T,finishes,group)
  for(const [id] of entryPairs){
   const p=property[id]
   const room=createModel(id,settings[id]==='ceremony'?'theatre':settings[id],T,RoundedBoxGeometry,Reflector,finishes,true)
+  if(id==='arrival')planters.push(...room.planters)
   room.group.position.set(p.x,id==='arrival'?0:.36,p.z)
   room.group.rotation.y=p.yaw
   room.group.name=id
@@ -2117,7 +2142,7 @@ function createProperty(T,RoundedBoxGeometry,Reflector,finishes,settings){
   // Keep lamp count constant while walking to avoid recompiling shaders at doors.
   for(const light of room.group.children.filter(o=>o.isLight))group.attach(light)
  }
- return {group,settings,connected:true,width:34,depth:66,height:8,
+ return {group,settings,planters,connected:true,width:34,depth:66,height:8,
   updateCutaway(camera){
    const {x,z}=camera.position,current=zoneAt(x,z)
    let changed=false
@@ -2407,7 +2432,15 @@ function drawPlan(id, layout, title) {
   rect(158,319,44,75,'#161e1e')
   for(let y=36;y<315;y+=54)for(const x of [17,343])dot(x,y,12,'#47603f')
  }
- if(id==='arrival'){
+ if(id==='lobby'){
+  rect(10,10,340,380,pale)
+  rect(144,130,70,161,wood)
+  rect(148,130,62,161,'#dfc8a5')
+  for(const [x,y,w,h] of [[107,286,144,99],[95,14,165,123],[24,149,122,117],[212,153,78,49],[212,216,96,48]])rect(x,y,w,h,dark,5)
+  rect(174,69,10,276,'#e6bd7e')
+  for(const [x,y,w] of [[178,170,76],[178,233,87],[85,205,94]])rect(x,y,w,9,'#e6bd7e')
+  dot(179,272,8,wood)
+ }else if(id==='arrival'){
   rect(7,8,346,384,'#6a8046')
   rect(7,8,346,59,dark)
   rect(110,43,140,37,wood)

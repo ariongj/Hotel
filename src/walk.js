@@ -42,7 +42,8 @@ function constraints(id,layout,w,d){
  const circle=(x0,z0,r)=>blocks.push((x,z)=>(x-x0)**2+(z-z0)**2<(r+.246)**2)
  const garden=id==='garden'
  if(id==='arrival'){
-  blocks.push((x,z)=>Math.abs(x)>1.35)
+  for(const s of [-1,1])for(let i=0;i<4;i++)circle(s*1.62,6.4-3.2*i,i%2?.1:.18)
+  blocks.push((x,z)=>z< -4.16&&Math.abs(x)>2.85)
  }else if(id==='room'){
   for(const b of [[-2.5,-.31,-4.45,-1.48],[-3.26,.45,-4.5,-3.58],[.6,1.59,-4.5,-1],[1.48,2.09,-2.74,-2.19],[2.55,3.71,-2.4,-.11],[-3.75,-.45,.42,.49],[-3.5,-2.46,.68,2.57],[-3.5,-.44,3.59,4.5],[2.61,3.75,2.30,4.5]])box(...b)
  }else if(id==='studio'){
@@ -78,7 +79,7 @@ function constraints(id,layout,w,d){
  return (x,z)=>Math.abs(x)<=w-.34&&z>=-d+.37&&z<=d&&!blocks.some(hit=>hit(x,z))
 }
 
-function walkable(settings){
+function walkable(settings,planters=[]){
  const can={}
  for(const [id,p] of Object.entries(property)){
   if(id!=='lobby')can[id]=constraints(id,settings[id],p.w,p.d)
@@ -92,7 +93,7 @@ function walkable(settings){
   }
   const id=zoneAt(x,z)
   if(id==='lobby')return Math.abs(x)<1.88&&z< -9.15&&z> -32.65
-  if(id==='arrival')return z> -8.43&&(z>=-6.42||Math.abs(x)<.95)&&can.arrival(x,z)
+  if(id==='arrival')return z> -8.43&&(z>=-6.42||Math.abs(x)<.95)&&can.arrival(x,z)&&!planters.some(([a,b,r])=>(x-a)**2+(z-b)**2<(r+.275)**2)
   if(id==='garden')return z< -33.36&&can.garden(x,z+45)
   if(Math.abs(x)<2.85)return false
   const p=property[id]
@@ -108,6 +109,28 @@ function passageClear(can,x,z,tx,tz){
 // Search only on a destination request. Straighten the route with the same collision
 // checks used by keyboard and touch, so wayfinding never cuts through the furniture.
 function routeBetween(can,x,z,tx,tz){
+ if(!can(tx,tz))return []
+ const from=zoneAt(x,z),to=zoneAt(tx,tz)
+ if(from===to)return localRoute(can,x,z,tx,tz)
+ // Lead the walker through the middle of each doorway before turning.
+ const anchors=id=>{
+  if(id==='lobby')return []
+  const {x,z,a}=doors[id]
+  if(a)return [[Math.sign(x)*3.43,z],[Math.sign(x)*.52,z]]
+  const dir=id==='arrival'?1:-1
+  return [[0,z+dir*.91],[0,z-dir*1.92]]
+ }
+ const result=[]
+ for(const [u,v] of [...anchors(from),...anchors(to).reverse(),[tx,tz]]){
+  if(Math.hypot(u-x,v-z)<.012)continue
+  const leg=localRoute(can,x,z,u,v)
+  if(!leg.length)return []
+  result.push(...leg)
+  x=u;z=v
+ }
+ return result
+}
+function localRoute(can,x,z,tx,tz){
  if(!can(tx,tz))return []
  if(passageClear(can,x,z,tx,tz))return [[tx,tz]]
  const stride=180,N=stride*345,scale=5
@@ -166,7 +189,7 @@ function createWalker(host,camera,T,request,events){
   releaseKeys()
   if(!inside)return
   settings=model.settings
-  can=walkable(settings)
+  can=walkable(settings,model.planters)
   place=id
   ;[x,z,yaw,pitch]=entrancePose(id,layout)
   bob=pace=0

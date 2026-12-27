@@ -10,21 +10,21 @@ A bilingual website and interactive venue planner for Prishtina, Kosovo.
 
 [Download this branch](https://github.com/ariongj/Hotel/archive/refs/heads/global-hotel-site.zip), extract the folder, then run `python3 -m http.server 3000` from the site folder. The page requires no build step.
 
-Select **Tour the hotel** to walk the property from the entrance to the guest room. The guide covers about 100 seconds at full frame rate. It fades between locations where the connecting corridors are undocumented. Pause or skip to any stop using the controls at the bottom of the view.
+Select **Tour the hotel** to begin in free walk at the entrance. Follow the carpet and go straight down the corridor to the garden. The meeting room and guest room are on the right. The conference hall is on the left. All five doors open automatically from either side. The connecting route and room positions are illustrative.
 
-To walk independently, drag to look, use WASD or the directional pad to move, or click a clear point on the floor. The up and down arrows move, and the left and right arrows turn. Use 0 to reset the view. Choose a venue and compare seating layouts, the photographed setup, the overhead plan and the orbiting model. Choose Photo and return to Walk to compare the real space without losing your position. The live 3D viewer requires WebGL 2 and downloads Three.js from jsDelivr. It falls back to an embedded seating plan. Google Fonts supplies the typefaces.
+Drag to look, use WASD or the directional pad to move, or click a clear point on the floor. The up and down arrows move, and the left and right arrows turn. Hold Shift to move faster. Choose **Map** for a live position marker and a walk to any destination. **Walk the full route** takes you through each room to the garden. You can look around while following the route and take control immediately by walking. The space selector at the top jumps directly to another space. Choose a venue and compare seating layouts, the photographed setup, the overhead plan and the orbiting model. Choose Photo and return to Walk to compare the real space without losing your position. The live 3D viewer requires WebGL 2 and downloads Three.js from jsDelivr. It falls back to an embedded seating plan. Google Fonts supplies the typefaces.
 
 ![Hotel entrance](preview/arrival.jpg)
 
 [View the mobile venue planner](preview/tour.jpg)
 
-[Garden aisle](preview/garden.jpg) · [Indoor reception](preview/hall.jpg) · [Meeting room](preview/meeting.jpg) · [Guest room](preview/guest.jpg)
+[Hallway](preview/lobby.jpg) · [Open garden doors](preview/door.jpg) · [Garden aisle](preview/garden.jpg) · [Meeting room](preview/meeting.jpg) · [Guest room](preview/guest.jpg)
 
 ## Direct tour links
 
-- [Full guided walk](https://ariongj.github.io/Hotel/?tour=all)
+- [Free walk from the entrance](https://ariongj.github.io/Hotel/?tour=all)
 - [Entrance court](https://ariongj.github.io/Hotel/?tour=arrival&view=inside)
-
+- [Connecting corridor](https://ariongj.github.io/Hotel/?tour=lobby&view=inside)
 - [Garden ceremony](https://ariongj.github.io/Hotel/?tour=garden&layout=ceremony&view=inside#spaces)
 - [Indoor reception](https://ariongj.github.io/Hotel/?tour=grand&layout=banquet&view=inside#spaces)
 - [Workshop with a U-shaped table](https://ariongj.github.io/Hotel/?tour=studio&layout=boardroom&view=inside#spaces)

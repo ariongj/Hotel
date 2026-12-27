@@ -4,7 +4,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
  const garden=id==='garden', hall=id==='grand', room=id==='room', workshop=id==='studio'
  const w=arrival?10:garden?11:hall?8.8:room?3.75:4, d=arrival?9:garden?12:hall?9.6:room?4.5:5.5, h=arrival?8:garden?5.5:hall?4.15:3.1
  const cream=0xeadfcd, oak=0x9d6947, green=0x294032, gold=0xb99151, white=0xf8f4ed, iron=0x262824, gray=0xa8a19b, glow=0xffebbb, sides=[-1,1]
- const group=new T.Group(), batches=new Map(), walls=[]
+ const group=new T.Group(), batches=new Map(), walls=[],planters=[]
  const geo=[new T.BoxGeometry(),new T.CylinderGeometry(.5,.5,1,20),new T.SphereGeometry(.5,10,7),new RoundedBoxGeometry(1,1,1,2,.155),new T.IcosahedronGeometry(.5,1),new T.OctahedronGeometry(.5),new T.CylinderGeometry(.49,.517,1,96,3,true)]
  const skirt=geo[6].attributes.position
  for(let j=0;j<skirt.count;j++){
@@ -86,6 +86,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
   for(let i=-2;i<=2;i++)put(x+a*.271+i*b*.082,.717,z+b*.271-i*a*.082,.012,.37,.012,garden?0xd5b087:0x7f7b78,0,r,0,.105)
  }
  function plant(x,z,size=1){
+  if(arrival)planters.push([x,z,.27*size])
   if(!garden){
    rod(x,z,.217*size,.52*size,.434*size,0x9d7e64)
    rod(x,z,.453*size,.55*size,.046*size,0x745d49)
@@ -681,7 +682,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
    if(side)walls.push([lamps,side])
   }
  }
- return {group,width:2*w,depth:2*d,height:h,updateCutaway(camera){
+ return {group,planters,width:2*w,depth:2*d,height:h,updateCutaway(camera){
   const {x,y,z}=camera.position
   for(const [mesh,side] of walls){
    if(side===5){mesh.visible=y<h+1;continue}

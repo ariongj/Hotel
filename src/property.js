@@ -195,11 +195,12 @@ function artwork(T,group,box){
 
 // A single scene graph stays mounted. Cull rooms only behind closed, opaque doors.
 function createProperty(T,RoundedBoxGeometry,Reflector,finishes,settings){
- const group=new T.Group(),areas={}
+ const group=new T.Group(),areas={},planters=[]
  const moves=buildGallery(T,finishes,group)
  for(const [id] of entryPairs){
   const p=property[id]
   const room=createModel(id,settings[id]==='ceremony'?'theatre':settings[id],T,RoundedBoxGeometry,Reflector,finishes,true)
+  if(id==='arrival')planters.push(...room.planters)
   room.group.position.set(p.x,id==='arrival'?0:.36,p.z)
   room.group.rotation.y=p.yaw
   room.group.name=id
@@ -208,7 +209,7 @@ function createProperty(T,RoundedBoxGeometry,Reflector,finishes,settings){
   // Keep lamp count constant while walking to avoid recompiling shaders at doors.
   for(const light of room.group.children.filter(o=>o.isLight))group.attach(light)
  }
- return {group,settings,connected:true,width:34,depth:66,height:8,
+ return {group,settings,planters,connected:true,width:34,depth:66,height:8,
   updateCutaway(camera){
    const {x,z}=camera.position,current=zoneAt(x,z)
    let changed=false

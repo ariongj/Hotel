@@ -271,7 +271,15 @@ function drawPlan(id, layout, title) {
   rect(158,319,44,75,'#161e1e')
   for(let y=36;y<315;y+=54)for(const x of [17,343])dot(x,y,12,'#47603f')
  }
- if(id==='arrival'){
+ if(id==='lobby'){
+  rect(10,10,340,380,pale)
+  rect(144,130,70,161,wood)
+  rect(148,130,62,161,'#dfc8a5')
+  for(const [x,y,w,h] of [[107,286,144,99],[95,14,165,123],[24,149,122,117],[212,153,78,49],[212,216,96,48]])rect(x,y,w,h,dark,5)
+  rect(174,69,10,276,'#e6bd7e')
+  for(const [x,y,w] of [[178,170,76],[178,233,87],[85,205,94]])rect(x,y,w,9,'#e6bd7e')
+  dot(179,272,8,wood)
+ }else if(id==='arrival'){
   rect(7,8,346,384,'#6a8046')
   rect(7,8,346,59,dark)
   rect(110,43,140,37,wood)
