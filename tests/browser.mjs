@@ -25,10 +25,14 @@ try {
  page.setDefaultTimeout(30000)
 
  async function thumbnail(name){
-  const data=(await page.screenshot({type:'jpeg',quality:73})).toString('base64')
+  const data=(await page.screenshot({type:'jpeg',quality:89})).toString('base64')
   for(let i=0;i<data.length;i+=3000)console.log('VISUAL_CHECK_'+name+' '+data.slice(i,i+3000))
  }
  await page.goto(root,{waitUntil:'domcontentloaded'})
+ await page.evaluate(()=>{
+  const make=createWalker
+  window.createWalker=(...args)=>window.testWalker=make(...args)
+ })
  await page.click('.hero-links [data-tour]')
  await page.waitForSelector('.viewport canvas')
  await page.waitForSelector('[data-guide][aria-pressed="true"]')
@@ -36,7 +40,12 @@ try {
  for(const id of ['arrival','garden','grand','studio','room']){
   await page.selectOption('#select-space',id)
   await page.waitForTimeout(1250)
-  await thumbnail('new'+id)
+  await thumbnail('walk'+id)
+  for(const f of ({room:[.412,.95],garden:[.27],grand:[.18]}[id]||[])){
+   await page.evaluate(f=>testWalker.goTo(f),f)
+   await page.waitForTimeout(1100)
+   await thumbnail(id+Math.round(f*100))
+  }
   if(id==='garden'){
    await page.keyboard.down('w')
    await page.waitForTimeout(1300)
@@ -46,6 +55,6 @@ try {
  await page.setViewportSize({width:390,height:844})
  await page.selectOption('#select-space','garden')
  await page.waitForTimeout(1100)
- await thumbnail('newmobile')
+ await thumbnail('walkmobile')
  assert.deepEqual(errors,[])
 }finally{await browser.close();http.close()}

@@ -11,7 +11,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  renderer.shadowMap.enabled = true
  renderer.shadowMap.autoUpdate=false
  renderer.shadowMap.type = THREE.PCFSoftShadowMap
- renderer.setPixelRatio(Math.min(Math.max(1,devicePixelRatio||1),2))
+ renderer.setPixelRatio(Math.min(Math.max(1.25,devicePixelRatio||1),2))
  const canvas=renderer.domElement
  canvas.tabIndex=0
  canvas.setAttribute('aria-label',label)
@@ -28,11 +28,11 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  }
  function illuminate(id){
   const outside=id==='arrival'||id==='garden',hall=id==='grand'
-  sun.position.set(outside?-24:-10,outside?11:22,outside?12:-6)
+  sun.position.set(outside?-24:id==='studio'?-5:-10,outside?11:id==='studio'?12:22,outside?12:id==='studio'?-18:-6)
   sun.intensity=outside?1.94:hall?1.36:1.64
   sun.color.setHex(outside?0xffc790:0xffefd8)
   hemi.color.setHex(outside?0x9bb5e6:0xf9f3ec)
-  hemi.intensity=outside?1.2:hall?1.56:1.15
+  hemi.intensity=outside?1.2:hall?1.35:1.04
   rim.intensity=outside?.32:.28
   lights.forEach(l=>{l.intensity=0})
   if(id==='garden'){
@@ -43,13 +43,13 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
    light(0,0,3.4,-7,13,8)
    for(let i=0;i<3;i++)light(i+1,0,1.24,3.2-i*3.2,1.77,4.82)
   }else if(hall){
-   for(let i=0;i<4;i++)light(i,i%2?2.68:-2.68,3.14,i<2?-3.28:3.28,5.1,6.6,0xffdbb4)
+   for(let i=0;i<4;i++)light(i,i%2?2.68:-2.68,3.14,i<2?-3.28:3.28,3.7,6.6,0xffefe2)
   }else if(id==='room'){
    light(0,-2.03,2.44,3.18,3.01,4.8,0xe4edff)
    light(1,2.55,2.25,-3.63,3.56,6,0xffedd6)
    light(2,.37,2.83,2.57,2.16,5)
   }else{
-   light(0,-1.46,1.61,-4.92,6.46,7.43,0xd1e2ff)
+   light(0,-1.46,1.61,-4.92,3.15,7.43,0xd1e2ff)
    light(1,.4,2.73,.19,3.83,6.4)
   }
  }
@@ -108,7 +108,12 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  }
  function resize(){
   const w=host.clientWidth,h=host.clientHeight
-  if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;request()}
+  if(w&&h){
+   // Retain fine edges on standard displays while capping work on large screens.
+   const dpr=Math.min(Math.max(1.25,devicePixelRatio||1),2,Math.max(1,Math.sqrt(3400000/(w*h))))
+   if(renderer.getPixelRatio()!==dpr)renderer.setPixelRatio(dpr)
+   renderer.setSize(w,h,false);camera.aspect=w/h;request()
+  }
  }
  const ro=new ResizeObserver(resize)
  ro.observe(host)

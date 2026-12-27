@@ -535,3 +535,10 @@ footer .mark{width:120px}
  .guide{left:50%;right:auto;transform:translateX(-50%);bottom:9px}
  .first-person .hint{display:none}
 }
+
+.first-person .wait{background:#112a21;color:#fff8e7}
+.tour.immersive .tour-body{display:block}
+.tour.immersive .stage{height:calc(100dvh - 78px)}
+@media(max-width:930px){.tour.immersive .stage{height:calc(100dvh - 64px)}}
+@media(max-width:700px){.tour.immersive .stage{height:calc(100dvh - 62px)}}
+@media(max-height:540px) and (orientation:landscape){.tour.immersive .stage{height:calc(100dvh - 51px)}}

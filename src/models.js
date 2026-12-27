@@ -13,6 +13,27 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   skirt.setXYZ(j,x*(1+drape),y,z*(1+drape))
  }
  geo[6].computeVertexNormals()
+ if(room){
+  // A plump cushion with pinched seams, plus the softly rumpled top layer of bedding.
+  const pillow=new T.SphereGeometry(.5,48,32), p=pillow.attributes.position
+  const power=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),e)
+  for(let i=0;i<p.count;i++){
+   const a=p.getX(i)*2,b=p.getY(i)*2,c=p.getZ(i)*2
+   const u=power(a,.55),v=power(b,.56)
+   const crease=.019*Math.sin(17*v+2*u)+.013*Math.cos(21*u+4*v)
+   const seam=Math.exp(-c*c*90)
+   p.setXYZ(i,.5*u*(1+.095*v*v+crease+.025*seam),.5*v*(1+.068*u*u-crease+.042*seam),.5*power(c,.82)*(1+crease+.11*Math.sin(23*u+3*v)*v**4))
+  }
+  pillow.computeVertexNormals()
+  const duvet=new RoundedBoxGeometry(1,1,1,11,.118), t=duvet.attributes.position
+  for(let i=0;i<t.count;i++){
+   const x=t.getX(i),z=t.getZ(i),y=t.getY(i)
+   const ripple=.035*Math.sin(x*19+z*5)+.024*Math.sin(x*44-z*8)+.014*Math.cos(z*37+x*12)
+   t.setXYZ(i,x+.004*Math.sin(z*38)*x,y+ripple*(.56+y),z+.006*Math.cos(x*27))
+  }
+  duvet.computeVertexNormals()
+  geo.push(pillow,duvet)
+ }
  let seed=247
  function rand(){seed=seed*16807%2147483647;return seed/2147483647}
  function finish(c,a,b,z,s,y,meshSide){
@@ -23,7 +44,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   if(c===0x25282a||c===0x374354||c===0x485462||c===0x26312e||c===0x302d29||c===0x685f50)return 'lacquer'
   if(c===0x242425||c===0x363332)return 'onyx'
   if(c===0x758449)return 'lawn'
-  if(c===0x981a1a||s===3||c===0x22211e||c===0x282626||c===0xede2d5||c===0x8c786b||c===0xe1c9b1||c===0xcfb7a2)return 'linen'
+  if(s===7||s===8||c===0x981a1a||s===3||c===0x22211e||c===0x282626||c===0xede2d5||c===0x8c786b||c===0xe1c9b1||c===0xcfb7a2)return 'linen'
   if(c===0xe8d9c6)return 'marble'
   if(!hall&&!garden&&!arrival&&y<0&&a<.3)return 'parquet'
   if(c===0xdbd5c9||c===0xdbd6cb||c===0xdfdacf||c===0xc8bdaf||c===0x705643)return 'stone'
@@ -77,10 +98,10 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   for(let i=0;i<42;i++){
    const angle=i*2.399, y=2*rand()-1, f=Math.sqrt(1-y*y)*.55
    const px=x+size*f*Math.cos(angle),py=size*(1.76+.62*y),pz=z+size*f*Math.sin(angle)
-   put(px,py,pz,.395*size,.448*size,.419*size,[0x24351c,0x354e22,0x45502c,0x263d17][i%4],4,angle)
-   for(let k=0;k<12;k++){
+   put(px,py,pz,.286*size,.34*size,.328*size,[0x24351c,0x354e22,0x45502c,0x263d17][i%4],4,angle)
+   for(let k=0;k<20;k++){
     const u=rand()*6.283,v=rand()-.5
-    put(px+size*.218*Math.sin(u),py+v*size*.504,pz+size*.218*Math.cos(u),.107*size,.019,.254*size,[0x5f772e,0x465b2b,0x7b893b,0x343f1c,0x36542a][k%5],5,u,0,rand()*2-1)
+    put(px+size*.218*Math.sin(u),py+v*size*.504,pz+size*.218*Math.cos(u),.077*size,.014,.175*size,[0x5f772e,0x465b2b,0x7b893b,0x343f1c,0x36542a][k%5],5,u,0,rand()*2-1)
    }
   }
  }
@@ -91,7 +112,13 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
    const xx=x+Math.cos(a)*.286*s*r,zz=z+Math.sin(a)*.25*s*r
    const yy=y+s*(.38-.167*r*r+.016*(j%3))
    if(j%4===0||j>63) put(xx,yy,zz,.087*s,.047*s,.211*s,j%3?green:0x738745,4,a,0,-.12)
-   else put(xx,yy,zz,.121*s,.129*s,.103*s,j%2?white:cream,4,a)
+   else{
+    put(xx,yy,zz,.102*s,.091*s,.11*s,j%2?white:cream,4,a)
+    for(let i=0;i<5;i++){
+     const turn=i*1.257+a
+     put(xx+.038*s*Math.sin(turn),yy+.032*s,zz+.038*s*Math.cos(turn),.071*s,.047*s,.06*s,i%3?white:0xe9decd,5,turn,0,-.56)
+    }
+   }
   }
  }
  function banquet(x,z){
@@ -148,13 +175,14 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
  function hotelRoom(){
   // Upholstered headboard, dark timber base and the writing desk facing the lounge.
   put(-1.405,.22,-2.772,2.12,.402,2.513,0x60402b)
-  put(-1.405,.504,-2.735,2.111,.311,2.47,white,3)
-  put(-1.405,.697,-1.961,2.145,.079,.823,0x998577,3)
+  put(-1.405,.49,-2.735,2.111,.275,2.47,white,3)
+  put(-1.405,.627,-2.756,2.132,.109,2.419,0xfffdf9,8)
+  put(-1.405,.714,-1.961,2.145,.079,.823,0x998577,8)
   for(let j=-4;j<=4;j++)put(-1.405+.29*j,.892,-4.291,.284,1.789,.242,0x847369,3)
   for(const s of sides){
    const x=-1.405+s*1.562
-   put(-1.405+s*.513,.804,-3.868,.946,.364,.591,white,3,0,0,-.353)
-   put(-1.405+s*.473,.867,-3.53,.852,.586,.271,white,3,0,0,-.39)
+   put(-1.405+s*.513,.804,-3.868,.946,.384,.591,white,7,0,0,-.353)
+   put(-1.405+s*.473,.867,-3.53,.926,.599,.326,white,7,0,0,-.39)
    put(-1.405+s*1.061,.492,-1.962,.047,.427,.826,0x998577,3)
    put(x,.269,-3.891,.561,.536,.597,0x72503a,3)
    put(x,1.346,-4.319,.39,.39,.118,glow,2)
@@ -169,7 +197,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   put(1.771,.501,-2.461,.554,.1,.52,0xaf8a73,3)
   put(2.03,.729,-2.461,.089,.561,.52,0x7a4f38,3)
   for(const s of sides)for(const j of sides)rod(1.771+s*.201,-2.461+j*.205,.239,.031,.48,iron)
-  put(3.094,.342,-1.254,1.062,.634,2.247,0xc3a585,3)
+  put(3.094,.342,-1.254,1.062,.449,2.247,0xc3a585,3)
   put(3.517,.691,-1.254,.319,1.03,2.27,0xc5ab89,3)
   for(const s of sides)put(3.106,.571,-1.254+s*1.023,1.085,.775,.22,0xc3a585,3)
   put(-2.072,.025,2.431,3.155,.04,3.93,0x363332)
@@ -194,7 +222,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   if(hall){
    for(let i=0;i<14;i++)for(let j=0;j<16;j++)put((i-6.5)*w/7,-.012,(j-7.5)*d/8,w/7-.008,.024,d/8-.008,rand()>.35?0xdbd6cb:0xdfdacf)
   }else{
-   for(let i=0;i<32;i++)for(let j=0;j<6;j++)put((i-15.5)*w/16,-.011,(j-2.5)*d/3,w/16-.005,.022,d/3-.005,[0xc99c73,0xd7b089,0xcba481,0xcda88a][Math.floor(rand()*4)])
+   for(let i=0;i<32;i++)for(let j=0;j<6;j++)put((i-15.5)*w/16,-.011,(j-2.5)*d/3,w/16-.005,.022,d/3-.005,[0xd3b897,0xdcc5a3,0xd6b898,0xd5bea5][Math.floor(rand()*4)])
   }
   for(const s of sides){
    put(s*w,h/2,0,.13,h,2*d,cream,0,0,s)
@@ -265,6 +293,8 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
    }
   }
   if(workshop)for(const s of sides){
+   put(s*(w-.079),.049,0,.028,.098,2*d-.13,0x756657,0,0,s)
+   put(0,.049,s*(d-.082),2*w-.14,.098,.029,0x756657,0,0,s*2)
    put((layout==='classroom'?s*2.21:s*.59-1.48),1.44,-d+.119,.721,2.83,.095,iron,0,0,-2)
    put((layout==='classroom'?s*2.21:s*.59-1.48),1.44,-d+.178,.626,2.74,.043,0xbed6d8,0,0,-2)
    for(let j=0;j<20;j++)put((layout==='classroom'?s*2.21:s*.59-1.48),.17+j*.13,-d+.22,.61,.016,.022,0x7e7769,0,0,-2)
@@ -283,12 +313,10 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   for(const s of sides){
    put(s*(w-.081),.059,0,.034,.118,2*d-.13,0x392e27,0,0,s)
    put(0,.059,s*(d-.085),2*w-.14,.118,.033,0x392e27,0,0,s*2)
-   put(b,.736,-1.961+s*.356,1.98,.006,.009,trim)
+   put(b,.754,-1.961+s*.356,1.98,.006,.009,trim)
    put(b+s*1.084,.301,-1.962,.012,.012,.738,trim)
    for(const j of sides)put(b+s*1.084,.487,-1.962+j*.354,.008,.36,.009,trim)
-   const px=b+s*.473,x=b+s*1.562
-   put(px,.883,-3.486,.831,.551,.286,white,2,0,0,-.39)
-   put(px,1.13,-3.642,.731,.014,.017,0xece7df,3)
+   const x=b+s*1.562
    put(x,.55,-3.891,.572,.034,.604,oak)
    put(x,.338,-3.583,.483,.24,.032,walnut)
    put(x,.441,-3.562,.399,.013,.016,black)
@@ -332,11 +360,11 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   rod(-3.223,1.864,.815,.037,.065,iron)
   put(-3.645,1.413,2.431,.075,2.84,3.91,0x242425,0,0,-1)
   for(let j=0;j<5;j++)put(-3.601,1.407,.61+j*.784,.006,2.81,.008,0x716c6a,0,0,-1)
-  put(3.02,.743,-1.631,.391,.495,.551,0xb4a08c,3,.09,0,.22)
-  put(3.02,.743,-.774,.391,.495,.551,0xcebaa3,3,-.11,0,-.24)
-  for(let j=-1;j<=1;j++)put(3.037,.529,-1.25+j*.559,.896,.18,.556,0xd7b796,3)
+  put(3.02,.743,-1.631,.554,.51,.295,0xb4a08c,7,1.325,0,.22)
+  put(3.02,.743,-.774,.551,.483,.305,0xcebaa3,7,1.70,0,-.24)
+  for(let j=-1;j<=1;j++)put(3.037,.55,-1.25+j*.652,.935,.19,.647,0xd7b796,3)
   if(Reflector){
-   const mirror=new Reflector(new T.PlaneGeometry(1.31,.744),{textureWidth:512,textureHeight:320,color:0xa6a3a0,multisample:0})
+   const mirror=new Reflector(new T.PlaneGeometry(1.31,.744),{textureWidth:896,textureHeight:512,color:0xa6a3a0,multisample:0})
    mirror.position.set(-2.38,1.652,4.131);mirror.rotation.y=Math.PI;group.add(mirror);walls.push([mirror,3])
   }
  }
@@ -604,6 +632,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   if(y<.04||y-sy*.5>.08)continue
   shade(x,z,.11+sx*.94,.11+sz*.94,.49)
  }
+ if(workshop&&layout==='boardroom')for(const s of sides)for(let j=0;j<16;j++)shade(s*1.47,-3+j*.4,.962,.63,.18)
  if(!garden&&!arrival)for(const s of sides){
   for(let x=-w;x<w;x+=.34)shade(x,s*d,.6,.55,.14)
   for(let z=-d;z<d;z+=.34)shade(s*w,z,.55,.6,.14)
@@ -613,7 +642,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
  aoMap.anisotropy=4
  const floorShade=new T.Mesh(new T.PlaneGeometry(w*2,d*2),new T.MeshBasicMaterial({map:aoMap,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}))
  floorShade.rotation.x=-Math.PI/2
- floorShade.position.y=room?.026:garden?.004:.003
+ floorShade.position.y=room?.046:garden?.004:arrival?.055:.003
  group.add(floorShade)
  const bulb=document.createElement('canvas')
  bulb.width=bulb.height=128

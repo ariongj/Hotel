@@ -549,6 +549,13 @@ footer .mark{width:120px}
  .guide{left:50%;right:auto;transform:translateX(-50%);bottom:9px}
  .first-person .hint{display:none}
 }
+
+.first-person .wait{background:#112a21;color:#fff8e7}
+.tour.immersive .tour-body{display:block}
+.tour.immersive .stage{height:calc(100dvh - 78px)}
+@media(max-width:930px){.tour.immersive .stage{height:calc(100dvh - 64px)}}
+@media(max-width:700px){.tour.immersive .stage{height:calc(100dvh - 62px)}}
+@media(max-height:540px) and (orientation:landscape){.tour.immersive .stage{height:calc(100dvh - 51px)}}
 </style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -768,8 +775,8 @@ Object.assign(symbols,{
 function createFinishes(T,renderer,redraw){
  const maps=new Map(),loader=new T.TextureLoader(),ready=[]
  const library={
-  oak:[1.85,.43,.0035,1.52],parquet:[3.9,.43,.006,.58],stone:[3.25,.48,.006,.46],stucco:[3.4,.91,.004,.28],
-  linen:[.52,.87,.0013,.51],marble:[3.75,.25,.002,.73],lawn:[3.8,.96,.018,1.2],onyx:[2.64,.23,.002,1.22]
+  oak:[1.9,.4,.0035,2.45],parquet:[2,.36,.004,2.45],stone:[2.73,.43,.006,1.23],stucco:[2.65,.91,.005,.61],
+  linen:[.62,.87,.0014,1.1],marble:[3.41,.25,.002,1.25],lawn:[3.8,.96,.018,1.57],onyx:[2.64,.23,.002,1.61]
  }
  function canvas(n){const c=document.createElement('canvas');c.width=c.height=n;return c}
  function cloth(){
@@ -778,7 +785,7 @@ function createFinishes(T,renderer,redraw){
   for(let i=0;i<512*512;i++){
    const x=i%512,y=i>>9
    seed=seed*16807%2147483647
-   const v=154+26*Math.sin(y*1.571)+20*Math.cos(x*1.571)+(seed/2147483647-.5)*58+Math.sin(.049*y)*6
+   const v=154+26*Math.sin(y*1.571)+20*Math.cos(x*1.571)+(seed/2147483647-.5)*58+Math.sin(.049*y)*6+7*Math.sin(x*.036+Math.cos(y*.049))+3*Math.cos(y*.061+x*.044)
    bits.data.set([v,v,v,255],4*i)
   }
   ctx.putImageData(bits,0,0)
@@ -811,7 +818,7 @@ function createFinishes(T,renderer,redraw){
    else {
     let done
     ready.push(new Promise(resolve=>{done=resolve}))
-    tex=loader.load('https://raw.githubusercontent.com/ariongj/Hotel/global-hotel-site/textures/'+key+'.jpg',()=>{done();redraw()},undefined,()=>{done();console.warn('Unavailable finish',key)})
+    tex=loader.load('https://raw.githubusercontent.com/ariongj/Hotel/4d236d430eaea0955ec4e25b338c7520623de348/textures/'+key+'.jpg',()=>{done();redraw()},undefined,()=>{done();console.warn('Unavailable finish',key)})
    }
    tex.wrapS=tex.wrapT=T.RepeatWrapping
    tex.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8)
@@ -843,8 +850,9 @@ function createFinishes(T,renderer,redraw){
     #include <uv_vertex>
     vSite=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
     #ifdef USE_MAP
-      vec3 n=abs(mat3(instanceMatrix)*normal);
+      vec3 n=abs(mat3(instanceMatrix)* (normal/max(vec3(.00001),vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz)))));
       vec2 coord=n.y>n.z&&n.y>n.x?vSite.xz:(n.x>n.z?vSite.zy:vSite.xy);
+      ${kind==='parquet'?'coord=vSite.zx;':kind==='oak'?'if(n.y>n.x&&n.y>n.z&&length(instanceMatrix[2].xyz)>length(instanceMatrix[0].xyz))coord=vSite.zx;':kind==='linen'?'coord=uv*vec2(.92,.65);':''}
       vMapUv=coord / ${(settings?.[0]||1).toFixed(3)};
       vBumpMapUv=vMapUv;
     #endif
@@ -853,7 +861,7 @@ function createFinishes(T,renderer,redraw){
     #ifdef USE_MAP
      vec3 surface=texture2D(map,vMapUv).rgb;
      float luminance=dot(surface,vec3(.33,.52,.15));
-     diffuseColor.rgb*=clamp(vec3(1.)+${(settings?.[3]||0).toFixed(2)}*(mix(vec3(luminance),surface,${kind==='lawn'?'0.95':'0.3'})-${kind==='oak'||kind==='onyx'?'0.24':kind==='lawn'?'0.38':'0.61'}),.28,2.55);
+     diffuseColor.rgb*=clamp(vec3(1.)+${(settings?.[3]||0).toFixed(2)}*(mix(vec3(luminance),surface,${kind==='lawn'?'0.95':'0.3'})-${kind==='oak'||kind==='onyx'?'0.24':kind==='lawn'?'0.38':kind==='parquet'?'0.45':kind==='stucco'?'0.71':'0.61'}),.28,2.55);
     #endif
    `).replace('#include <opaque_fragment>',`
     vec3 p=vSite;
@@ -870,19 +878,38 @@ function createFinishes(T,renderer,redraw){
      warmth+=.62*max(0.,1.-length(vec2(abs(p.x)-1.28,mod(p.z+1.05,2.22)-1.11)))*step(6.,p.z);
      outgoingLight*=.78+.2*heightFade;
     #elif ${zone} == 2
-     warmth=.2*(.5+.5*cos(p.x*1.52))*(.5+.5*cos(p.z*1.27));
-     outgoingLight*=.81+.16*heightFade;
+     warmth=.105*(.5+.5*cos(p.x*1.52))*(.5+.5*cos(p.z*1.27));
+     outgoingLight*=vec3(.76,.86,.96)*(.72+.14*heightFade);
      outgoingLight+=diffuseColor.rgb*vec3(.15,.025,.23)*smoothstep(2.8,4.2,p.y)*exp(-abs(p.z));
     #elif ${zone} == 3
      float shaft=p.x+1.46-(p.z+5.25)*.41;
      float windowLight=exp(-shaft*shaft*.22)*exp(-.16*abs(p.z+5.2));
-     outgoingLight*=.57+.20*heightFade;
-     outgoingLight+=diffuseColor.rgb*windowLight*vec3(1.01,1.16,1.44)*(.9+.1*sin(p.z*19.));
+     outgoingLight*=.51+.16*heightFade;
+     outgoingLight+=diffuseColor.rgb*windowLight*vec3(.83,.97,1.22);
     #else
      warmth=.66*exp(-.86*abs(p.x-2.5))*exp(-abs(p.z+3.2)*.44);
-     outgoingLight*=.74+.19*heightFade;
+     outgoingLight*=.63+.24*heightFade;
     #endif
     outgoingLight+=warmth*diffuseColor.rgb*vec3(.9,.55,.19);
+    #if ${zone} >= 2
+     // Diffuse falloff at wall junctions and pools of light below the actual fixtures.
+     const vec3 roomSize=vec3(${zone===2?'8.8,4.15,9.6':zone===3?'4.,3.1,5.5':'3.75,3.1,4.5'});
+     vec3 edge=max(vec3(0.),vec3(roomSize.x-abs(p.x)-.07,min(roomSize.y-p.y-.05,p.y),roomSize.z-abs(p.z)-.07));
+     float corner=max(min(edge.x,edge.y),min(edge.z,max(edge.x,edge.y)));
+     outgoingLight*=1.-.49*exp(-corner*3.4)-.12*exp(-corner*16.);
+     #if ${zone} >= 3
+      vec2 lightGrid=vec2(min(abs(p.x),abs(abs(p.x)-roomSize.x*.685)),min(abs(p.z),abs(abs(p.z)-roomSize.z*.55)));
+      float drop=max(.0,roomSize.y-p.y);
+      float spot=exp(-dot(lightGrid,lightGrid)/(.19+.18*drop*drop));
+      outgoingLight+=diffuseColor.rgb*vec3(.42,.317,.218)*spot;
+     #endif
+     #if ${zone} == 4
+      vec3 bed=abs(p-vec3(-1.405,.41,-2.76))-vec3(1.09,.31,1.25);
+      float nearBed=length(max(bed,vec3(0.)));
+      outgoingLight*=1.-.30*exp(-nearBed*3.8)*(1.-smoothstep(.1,.69,p.y));
+      outgoingLight*=1.-.37*exp(-abs(p.x-.69)*2.9)*exp(-max(0.,p.z+1.)*3.4)*exp(-p.y*3.);
+     #endif
+    #endif
     #include <opaque_fragment>
    `)
   }
@@ -908,6 +935,27 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   skirt.setXYZ(j,x*(1+drape),y,z*(1+drape))
  }
  geo[6].computeVertexNormals()
+ if(room){
+  // A plump cushion with pinched seams, plus the softly rumpled top layer of bedding.
+  const pillow=new T.SphereGeometry(.5,48,32), p=pillow.attributes.position
+  const power=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),e)
+  for(let i=0;i<p.count;i++){
+   const a=p.getX(i)*2,b=p.getY(i)*2,c=p.getZ(i)*2
+   const u=power(a,.55),v=power(b,.56)
+   const crease=.019*Math.sin(17*v+2*u)+.013*Math.cos(21*u+4*v)
+   const seam=Math.exp(-c*c*90)
+   p.setXYZ(i,.5*u*(1+.095*v*v+crease+.025*seam),.5*v*(1+.068*u*u-crease+.042*seam),.5*power(c,.82)*(1+crease+.11*Math.sin(23*u+3*v)*v**4))
+  }
+  pillow.computeVertexNormals()
+  const duvet=new RoundedBoxGeometry(1,1,1,11,.118), t=duvet.attributes.position
+  for(let i=0;i<t.count;i++){
+   const x=t.getX(i),z=t.getZ(i),y=t.getY(i)
+   const ripple=.035*Math.sin(x*19+z*5)+.024*Math.sin(x*44-z*8)+.014*Math.cos(z*37+x*12)
+   t.setXYZ(i,x+.004*Math.sin(z*38)*x,y+ripple*(.56+y),z+.006*Math.cos(x*27))
+  }
+  duvet.computeVertexNormals()
+  geo.push(pillow,duvet)
+ }
  let seed=247
  function rand(){seed=seed*16807%2147483647;return seed/2147483647}
  function finish(c,a,b,z,s,y,meshSide){
@@ -918,7 +966,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   if(c===0x25282a||c===0x374354||c===0x485462||c===0x26312e||c===0x302d29||c===0x685f50)return 'lacquer'
   if(c===0x242425||c===0x363332)return 'onyx'
   if(c===0x758449)return 'lawn'
-  if(c===0x981a1a||s===3||c===0x22211e||c===0x282626||c===0xede2d5||c===0x8c786b||c===0xe1c9b1||c===0xcfb7a2)return 'linen'
+  if(s===7||s===8||c===0x981a1a||s===3||c===0x22211e||c===0x282626||c===0xede2d5||c===0x8c786b||c===0xe1c9b1||c===0xcfb7a2)return 'linen'
   if(c===0xe8d9c6)return 'marble'
   if(!hall&&!garden&&!arrival&&y<0&&a<.3)return 'parquet'
   if(c===0xdbd5c9||c===0xdbd6cb||c===0xdfdacf||c===0xc8bdaf||c===0x705643)return 'stone'
@@ -972,10 +1020,10 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   for(let i=0;i<42;i++){
    const angle=i*2.399, y=2*rand()-1, f=Math.sqrt(1-y*y)*.55
    const px=x+size*f*Math.cos(angle),py=size*(1.76+.62*y),pz=z+size*f*Math.sin(angle)
-   put(px,py,pz,.395*size,.448*size,.419*size,[0x24351c,0x354e22,0x45502c,0x263d17][i%4],4,angle)
-   for(let k=0;k<12;k++){
+   put(px,py,pz,.286*size,.34*size,.328*size,[0x24351c,0x354e22,0x45502c,0x263d17][i%4],4,angle)
+   for(let k=0;k<20;k++){
     const u=rand()*6.283,v=rand()-.5
-    put(px+size*.218*Math.sin(u),py+v*size*.504,pz+size*.218*Math.cos(u),.107*size,.019,.254*size,[0x5f772e,0x465b2b,0x7b893b,0x343f1c,0x36542a][k%5],5,u,0,rand()*2-1)
+    put(px+size*.218*Math.sin(u),py+v*size*.504,pz+size*.218*Math.cos(u),.077*size,.014,.175*size,[0x5f772e,0x465b2b,0x7b893b,0x343f1c,0x36542a][k%5],5,u,0,rand()*2-1)
    }
   }
  }
@@ -986,7 +1034,13 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
    const xx=x+Math.cos(a)*.286*s*r,zz=z+Math.sin(a)*.25*s*r
    const yy=y+s*(.38-.167*r*r+.016*(j%3))
    if(j%4===0||j>63) put(xx,yy,zz,.087*s,.047*s,.211*s,j%3?green:0x738745,4,a,0,-.12)
-   else put(xx,yy,zz,.121*s,.129*s,.103*s,j%2?white:cream,4,a)
+   else{
+    put(xx,yy,zz,.102*s,.091*s,.11*s,j%2?white:cream,4,a)
+    for(let i=0;i<5;i++){
+     const turn=i*1.257+a
+     put(xx+.038*s*Math.sin(turn),yy+.032*s,zz+.038*s*Math.cos(turn),.071*s,.047*s,.06*s,i%3?white:0xe9decd,5,turn,0,-.56)
+    }
+   }
   }
  }
  function banquet(x,z){
@@ -1043,13 +1097,14 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
  function hotelRoom(){
   // Upholstered headboard, dark timber base and the writing desk facing the lounge.
   put(-1.405,.22,-2.772,2.12,.402,2.513,0x60402b)
-  put(-1.405,.504,-2.735,2.111,.311,2.47,white,3)
-  put(-1.405,.697,-1.961,2.145,.079,.823,0x998577,3)
+  put(-1.405,.49,-2.735,2.111,.275,2.47,white,3)
+  put(-1.405,.627,-2.756,2.132,.109,2.419,0xfffdf9,8)
+  put(-1.405,.714,-1.961,2.145,.079,.823,0x998577,8)
   for(let j=-4;j<=4;j++)put(-1.405+.29*j,.892,-4.291,.284,1.789,.242,0x847369,3)
   for(const s of sides){
    const x=-1.405+s*1.562
-   put(-1.405+s*.513,.804,-3.868,.946,.364,.591,white,3,0,0,-.353)
-   put(-1.405+s*.473,.867,-3.53,.852,.586,.271,white,3,0,0,-.39)
+   put(-1.405+s*.513,.804,-3.868,.946,.384,.591,white,7,0,0,-.353)
+   put(-1.405+s*.473,.867,-3.53,.926,.599,.326,white,7,0,0,-.39)
    put(-1.405+s*1.061,.492,-1.962,.047,.427,.826,0x998577,3)
    put(x,.269,-3.891,.561,.536,.597,0x72503a,3)
    put(x,1.346,-4.319,.39,.39,.118,glow,2)
@@ -1064,7 +1119,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   put(1.771,.501,-2.461,.554,.1,.52,0xaf8a73,3)
   put(2.03,.729,-2.461,.089,.561,.52,0x7a4f38,3)
   for(const s of sides)for(const j of sides)rod(1.771+s*.201,-2.461+j*.205,.239,.031,.48,iron)
-  put(3.094,.342,-1.254,1.062,.634,2.247,0xc3a585,3)
+  put(3.094,.342,-1.254,1.062,.449,2.247,0xc3a585,3)
   put(3.517,.691,-1.254,.319,1.03,2.27,0xc5ab89,3)
   for(const s of sides)put(3.106,.571,-1.254+s*1.023,1.085,.775,.22,0xc3a585,3)
   put(-2.072,.025,2.431,3.155,.04,3.93,0x363332)
@@ -1089,7 +1144,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   if(hall){
    for(let i=0;i<14;i++)for(let j=0;j<16;j++)put((i-6.5)*w/7,-.012,(j-7.5)*d/8,w/7-.008,.024,d/8-.008,rand()>.35?0xdbd6cb:0xdfdacf)
   }else{
-   for(let i=0;i<32;i++)for(let j=0;j<6;j++)put((i-15.5)*w/16,-.011,(j-2.5)*d/3,w/16-.005,.022,d/3-.005,[0xc99c73,0xd7b089,0xcba481,0xcda88a][Math.floor(rand()*4)])
+   for(let i=0;i<32;i++)for(let j=0;j<6;j++)put((i-15.5)*w/16,-.011,(j-2.5)*d/3,w/16-.005,.022,d/3-.005,[0xd3b897,0xdcc5a3,0xd6b898,0xd5bea5][Math.floor(rand()*4)])
   }
   for(const s of sides){
    put(s*w,h/2,0,.13,h,2*d,cream,0,0,s)
@@ -1160,6 +1215,8 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
    }
   }
   if(workshop)for(const s of sides){
+   put(s*(w-.079),.049,0,.028,.098,2*d-.13,0x756657,0,0,s)
+   put(0,.049,s*(d-.082),2*w-.14,.098,.029,0x756657,0,0,s*2)
    put((layout==='classroom'?s*2.21:s*.59-1.48),1.44,-d+.119,.721,2.83,.095,iron,0,0,-2)
    put((layout==='classroom'?s*2.21:s*.59-1.48),1.44,-d+.178,.626,2.74,.043,0xbed6d8,0,0,-2)
    for(let j=0;j<20;j++)put((layout==='classroom'?s*2.21:s*.59-1.48),.17+j*.13,-d+.22,.61,.016,.022,0x7e7769,0,0,-2)
@@ -1178,12 +1235,10 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   for(const s of sides){
    put(s*(w-.081),.059,0,.034,.118,2*d-.13,0x392e27,0,0,s)
    put(0,.059,s*(d-.085),2*w-.14,.118,.033,0x392e27,0,0,s*2)
-   put(b,.736,-1.961+s*.356,1.98,.006,.009,trim)
+   put(b,.754,-1.961+s*.356,1.98,.006,.009,trim)
    put(b+s*1.084,.301,-1.962,.012,.012,.738,trim)
    for(const j of sides)put(b+s*1.084,.487,-1.962+j*.354,.008,.36,.009,trim)
-   const px=b+s*.473,x=b+s*1.562
-   put(px,.883,-3.486,.831,.551,.286,white,2,0,0,-.39)
-   put(px,1.13,-3.642,.731,.014,.017,0xece7df,3)
+   const x=b+s*1.562
    put(x,.55,-3.891,.572,.034,.604,oak)
    put(x,.338,-3.583,.483,.24,.032,walnut)
    put(x,.441,-3.562,.399,.013,.016,black)
@@ -1227,11 +1282,11 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   rod(-3.223,1.864,.815,.037,.065,iron)
   put(-3.645,1.413,2.431,.075,2.84,3.91,0x242425,0,0,-1)
   for(let j=0;j<5;j++)put(-3.601,1.407,.61+j*.784,.006,2.81,.008,0x716c6a,0,0,-1)
-  put(3.02,.743,-1.631,.391,.495,.551,0xb4a08c,3,.09,0,.22)
-  put(3.02,.743,-.774,.391,.495,.551,0xcebaa3,3,-.11,0,-.24)
-  for(let j=-1;j<=1;j++)put(3.037,.529,-1.25+j*.559,.896,.18,.556,0xd7b796,3)
+  put(3.02,.743,-1.631,.554,.51,.295,0xb4a08c,7,1.325,0,.22)
+  put(3.02,.743,-.774,.551,.483,.305,0xcebaa3,7,1.70,0,-.24)
+  for(let j=-1;j<=1;j++)put(3.037,.55,-1.25+j*.652,.935,.19,.647,0xd7b796,3)
   if(Reflector){
-   const mirror=new Reflector(new T.PlaneGeometry(1.31,.744),{textureWidth:512,textureHeight:320,color:0xa6a3a0,multisample:0})
+   const mirror=new Reflector(new T.PlaneGeometry(1.31,.744),{textureWidth:896,textureHeight:512,color:0xa6a3a0,multisample:0})
    mirror.position.set(-2.38,1.652,4.131);mirror.rotation.y=Math.PI;group.add(mirror);walls.push([mirror,3])
   }
  }
@@ -1499,6 +1554,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
   if(y<.04||y-sy*.5>.08)continue
   shade(x,z,.11+sx*.94,.11+sz*.94,.49)
  }
+ if(workshop&&layout==='boardroom')for(const s of sides)for(let j=0;j<16;j++)shade(s*1.47,-3+j*.4,.962,.63,.18)
  if(!garden&&!arrival)for(const s of sides){
   for(let x=-w;x<w;x+=.34)shade(x,s*d,.6,.55,.14)
   for(let z=-d;z<d;z+=.34)shade(s*w,z,.55,.6,.14)
@@ -1508,7 +1564,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes) {
  aoMap.anisotropy=4
  const floorShade=new T.Mesh(new T.PlaneGeometry(w*2,d*2),new T.MeshBasicMaterial({map:aoMap,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}))
  floorShade.rotation.x=-Math.PI/2
- floorShade.position.y=room?.026:garden?.004:.003
+ floorShade.position.y=room?.046:garden?.004:arrival?.055:.003
  group.add(floorShade)
  const bulb=document.createElement('canvas')
  bulb.width=bulb.height=128
@@ -1607,7 +1663,7 @@ function createWalker(host,camera,T,request,events){
  const keys=new Set(), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const ray=new T.Raycaster(),point=new T.Vector3(),plane=new T.Plane(new T.Vector3(0,1,0),0)
  let path,allowed,duration,x,z,yaw,pitch,elapsed=0,running=false,active=false
- let forward=0,side=0,dest=null,pace=0,bob=0,phase=0
+ let forward=0,side=0,dest=null,pace=0,bob=0
  const releaseKeys=()=>{keys.clear();forward=side=0;dest=null}
  const pose=()=>{[x,z,yaw,pitch]=walkPose(path,elapsed)}
  function play(enable){
@@ -1627,7 +1683,7 @@ function createWalker(host,camera,T,request,events){
   allowed=constraints(id,layout,model.width/2,model.depth/2)
   path=walkingPaths[layout==='classroom'?'classroom':id]
   duration=path.at(-1)[0]
-  elapsed=phase=bob=pace=0
+  elapsed=bob=pace=0
   pose()
   play(false)
  }
@@ -1709,7 +1765,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  renderer.shadowMap.enabled = true
  renderer.shadowMap.autoUpdate=false
  renderer.shadowMap.type = THREE.PCFSoftShadowMap
- renderer.setPixelRatio(Math.min(Math.max(1,devicePixelRatio||1),2))
+ renderer.setPixelRatio(Math.min(Math.max(1.25,devicePixelRatio||1),2))
  const canvas=renderer.domElement
  canvas.tabIndex=0
  canvas.setAttribute('aria-label',label)
@@ -1726,11 +1782,11 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  }
  function illuminate(id){
   const outside=id==='arrival'||id==='garden',hall=id==='grand'
-  sun.position.set(outside?-24:-10,outside?11:22,outside?12:-6)
+  sun.position.set(outside?-24:id==='studio'?-5:-10,outside?11:id==='studio'?12:22,outside?12:id==='studio'?-18:-6)
   sun.intensity=outside?1.94:hall?1.36:1.64
   sun.color.setHex(outside?0xffc790:0xffefd8)
   hemi.color.setHex(outside?0x9bb5e6:0xf9f3ec)
-  hemi.intensity=outside?1.2:hall?1.56:1.15
+  hemi.intensity=outside?1.2:hall?1.35:1.04
   rim.intensity=outside?.32:.28
   lights.forEach(l=>{l.intensity=0})
   if(id==='garden'){
@@ -1741,13 +1797,13 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
    light(0,0,3.4,-7,13,8)
    for(let i=0;i<3;i++)light(i+1,0,1.24,3.2-i*3.2,1.77,4.82)
   }else if(hall){
-   for(let i=0;i<4;i++)light(i,i%2?2.68:-2.68,3.14,i<2?-3.28:3.28,5.1,6.6,0xffdbb4)
+   for(let i=0;i<4;i++)light(i,i%2?2.68:-2.68,3.14,i<2?-3.28:3.28,3.7,6.6,0xffefe2)
   }else if(id==='room'){
    light(0,-2.03,2.44,3.18,3.01,4.8,0xe4edff)
    light(1,2.55,2.25,-3.63,3.56,6,0xffedd6)
    light(2,.37,2.83,2.57,2.16,5)
   }else{
-   light(0,-1.46,1.61,-4.92,6.46,7.43,0xd1e2ff)
+   light(0,-1.46,1.61,-4.92,3.15,7.43,0xd1e2ff)
    light(1,.4,2.73,.19,3.83,6.4)
   }
  }
@@ -1806,7 +1862,12 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  }
  function resize(){
   const w=host.clientWidth,h=host.clientHeight
-  if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;request()}
+  if(w&&h){
+   // Retain fine edges on standard displays while capping work on large screens.
+   const dpr=Math.min(Math.max(1.25,devicePixelRatio||1),2,Math.max(1,Math.sqrt(3400000/(w*h))))
+   if(renderer.getPixelRatio()!==dpr)renderer.setPixelRatio(dpr)
+   renderer.setSize(w,h,false);camera.aspect=w/h;request()
+  }
  }
  const ro=new ResizeObserver(resize)
  ro.observe(host)
@@ -2382,8 +2443,18 @@ function tour(initial,chosen,angle){
    image.alt=t[id+'Alt']
   }
   wait.hidden=photographic||failed||!!renderer
-  hint.textContent=photographic?t.livePhoto:failed?t.unavailable:mode==='inside'?(matchMedia('(pointer:coarse)').matches?t.touchWalk:t.look):mode==='plan'?t.plan:t.hint
-  if(renderer&&!photographic&&!failed)renderer.set(id, layout==='ceremony'?'theatre':layout, mode)
+  hint.textContent=photographic?t.livePhoto:failed?t.unavailable:mode==='inside'?(matchMedia('(pointer:coarse), (max-width:700px)').matches?t.touchWalk:t.look):mode==='plan'?t.plan:t.hint
+  if(renderer&&!photographic&&!failed){
+   renderer.set(id, layout==='ceremony'?'theatre':layout, mode)
+   if(!renderer.ready){
+    wait.hidden=false
+    Promise.race([renderer.loaded(),delay(3000)]).then(()=>{
+     if(inactive)return
+     renderer.ready=true
+     wait.hidden=true
+    })
+   }
+  }
   syncSpin()
  }
  const detail=()=>{
@@ -2409,6 +2480,7 @@ function tour(initial,chosen,angle){
    changeStop(idx,playing);return
   }
   if('guide' in btn.dataset){
+   pending=false
    if(playing){stopTravel();return}
    if(progressed>=1&&id==='room'){changeStop(0,true);return}
    if(moved){renderer.action('reset');moved=false}
@@ -2455,6 +2527,9 @@ function tour(initial,chosen,angle){
   if(inactive)return
   renderer=createViewer(viewport,t.scene,THREE,RoundedBoxGeometry,Reflector,events)
   view()
+  if(pending&&new URLSearchParams(location.search).get('tour')==='all'){
+   $('[data-camera="fill"]').click()
+  }
   if(pending){
    Promise.race([renderer.loaded(),delay(3000)]).then(()=>{
     if(!inactive&&pending&&mode==='inside'&&!moved){

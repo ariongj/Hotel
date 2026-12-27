@@ -396,8 +396,18 @@ function tour(initial,chosen,angle){
    image.alt=t[id+'Alt']
   }
   wait.hidden=photographic||failed||!!renderer
-  hint.textContent=photographic?t.livePhoto:failed?t.unavailable:mode==='inside'?(matchMedia('(pointer:coarse)').matches?t.touchWalk:t.look):mode==='plan'?t.plan:t.hint
-  if(renderer&&!photographic&&!failed)renderer.set(id, layout==='ceremony'?'theatre':layout, mode)
+  hint.textContent=photographic?t.livePhoto:failed?t.unavailable:mode==='inside'?(matchMedia('(pointer:coarse), (max-width:700px)').matches?t.touchWalk:t.look):mode==='plan'?t.plan:t.hint
+  if(renderer&&!photographic&&!failed){
+   renderer.set(id, layout==='ceremony'?'theatre':layout, mode)
+   if(!renderer.ready){
+    wait.hidden=false
+    Promise.race([renderer.loaded(),delay(3000)]).then(()=>{
+     if(inactive)return
+     renderer.ready=true
+     wait.hidden=true
+    })
+   }
+  }
   syncSpin()
  }
  const detail=()=>{
@@ -423,6 +433,7 @@ function tour(initial,chosen,angle){
    changeStop(idx,playing);return
   }
   if('guide' in btn.dataset){
+   pending=false
    if(playing){stopTravel();return}
    if(progressed>=1&&id==='room'){changeStop(0,true);return}
    if(moved){renderer.action('reset');moved=false}
@@ -469,6 +480,9 @@ function tour(initial,chosen,angle){
   if(inactive)return
   renderer=createViewer(viewport,t.scene,THREE,RoundedBoxGeometry,Reflector,events)
   view()
+  if(pending&&new URLSearchParams(location.search).get('tour')==='all'){
+   $('[data-camera="fill"]').click()
+  }
   if(pending){
    Promise.race([renderer.loaded(),delay(3000)]).then(()=>{
     if(!inactive&&pending&&mode==='inside'&&!moved){

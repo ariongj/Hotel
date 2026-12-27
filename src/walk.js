@@ -60,7 +60,7 @@ function createWalker(host,camera,T,request,events){
  const keys=new Set(), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const ray=new T.Raycaster(),point=new T.Vector3(),plane=new T.Plane(new T.Vector3(0,1,0),0)
  let path,allowed,duration,x,z,yaw,pitch,elapsed=0,running=false,active=false
- let forward=0,side=0,dest=null,pace=0,bob=0,phase=0
+ let forward=0,side=0,dest=null,pace=0,bob=0
  const releaseKeys=()=>{keys.clear();forward=side=0;dest=null}
  const pose=()=>{[x,z,yaw,pitch]=walkPose(path,elapsed)}
  function play(enable){
@@ -80,7 +80,7 @@ function createWalker(host,camera,T,request,events){
   allowed=constraints(id,layout,model.width/2,model.depth/2)
   path=walkingPaths[layout==='classroom'?'classroom':id]
   duration=path.at(-1)[0]
-  elapsed=phase=bob=pace=0
+  elapsed=bob=pace=0
   pose()
   play(false)
  }

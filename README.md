@@ -8,17 +8,22 @@ A bilingual website and interactive venue planner for Prishtina, Kosovo.
 
 [Download the single-file preview](https://github.com/ariongj/Hotel/raw/refs/heads/global-hotel-site/Global-Hotel.zip) and extract the HTML file. Open it with an internet connection. It loads the images from this project. For the full source and a local copy of every image, use the ZIP option below.
 
-[Download this branch](https://github.com/ariongj/Hotel/archive/refs/heads/global-hotel-site.zip), extract the folder and open `index.html` in a modern browser. For a local HTTP preview, run `python3 -m http.server 3000` from the site folder. The page requires no build step.
+[Download this branch](https://github.com/ariongj/Hotel/archive/refs/heads/global-hotel-site.zip), extract the folder, then run `python3 -m http.server 3000` from the site folder. The page requires no build step.
 
-Select **Explore in 3D**. Switch rooms with the menu and choose the seating layout. Drag the model, pinch or scroll to zoom, choose the interior view to look around or select the plan to see the arrangement from above. With the model focused, use arrow keys, +, − and 0. The live 3D viewer requires WebGL 2 and downloads Three.js from jsDelivr. It falls back to an embedded seating plan. Google Fonts supplies the typefaces.
+Select **Tour the hotel** to walk the property from the entrance to the guest room. The guide covers about 100 seconds at full frame rate. It fades between locations where the connecting corridors are undocumented. Pause or skip to any stop using the controls at the bottom of the view.
 
-![Website preview in Chrome](preview/home.jpg)
+To walk independently, drag to look, use WASD or the directional pad to move, or click a clear point on the floor. The up and down arrows move, and the left and right arrows turn. Use 0 to reset the view. Choose a venue and compare seating layouts, the photographed setup, the overhead plan and the orbiting model.  The live 3D viewer requires WebGL 2 and downloads Three.js from jsDelivr. It falls back to an embedded seating plan. Google Fonts supplies the typefaces.
+
+![Hotel entrance](preview/arrival.jpg)
 
 [View the mobile venue planner](preview/tour.jpg)
 
 [Garden aisle](preview/garden.jpg) · [Indoor reception](preview/hall.jpg)
 
 ## Direct tour links
+
+- [Full guided walk](https://ariongj.github.io/Hotel/?tour=all)
+- [Entrance court](https://ariongj.github.io/Hotel/?tour=arrival&view=inside)
 
 - [Garden ceremony](https://ariongj.github.io/Hotel/?tour=garden&layout=ceremony&view=inside#spaces)
 - [Indoor reception](https://ariongj.github.io/Hotel/?tour=grand&layout=banquet&view=inside#spaces)
@@ -27,7 +32,7 @@ Select **Explore in 3D**. Switch rooms with the menu and choose the seating layo
 
 ## Photography and 3D views
 
-The opening photograph comes from [Global Hotel’s wedding film](https://www.facebook.com/reel/1758114325830566). The [hotel](https://www.facebook.com/p/Global-Hotel-61579776927993/) and [Global Events](https://www.instagram.com/globaleventsks/) posts are linked from the gallery. The wordmark comes from the hotel’s public profile. The photographs and branding belong to their respective owners.
+The opening photograph comes from [Global Hotel’s wedding film](https://www.facebook.com/reel/1758114325830566). The [hotel](https://www.facebook.com/p/Global-Hotel-61579776927993/) and [Global Events](https://www.instagram.com/globaleventsks/) posts are linked from the gallery. The wordmark comes from the hotel’s public profile. The photographs and branding belong to their respective owners. See [surface credits](textures/CREDITS.md) for the CC0 texture sources.
 
 All 15 gallery photos have a direct link to their source. The interactive views interpret the furniture, finishes and lighting shown in the venue photographs. Check dimensions, seating capacities and room categories with the hotel. The purpose of the layouts is to help plan a visit. Visitors can share a link to a particular layout.
 

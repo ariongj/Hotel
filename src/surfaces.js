@@ -2,8 +2,8 @@
 function createFinishes(T,renderer,redraw){
  const maps=new Map(),loader=new T.TextureLoader(),ready=[]
  const library={
-  oak:[1.85,.43,.0035,1.52],parquet:[3.9,.43,.006,.58],stone:[3.25,.48,.006,.46],stucco:[3.4,.91,.004,.28],
-  linen:[.52,.87,.0013,.51],marble:[3.75,.25,.002,.73],lawn:[3.8,.96,.018,1.2],onyx:[2.64,.23,.002,1.22]
+  oak:[1.9,.4,.0035,2.45],parquet:[2,.36,.004,2.45],stone:[2.73,.43,.006,1.23],stucco:[2.65,.91,.005,.61],
+  linen:[.62,.87,.0014,1.1],marble:[3.41,.25,.002,1.25],lawn:[3.8,.96,.018,1.57],onyx:[2.64,.23,.002,1.61]
  }
  function canvas(n){const c=document.createElement('canvas');c.width=c.height=n;return c}
  function cloth(){
@@ -12,7 +12,7 @@ function createFinishes(T,renderer,redraw){
   for(let i=0;i<512*512;i++){
    const x=i%512,y=i>>9
    seed=seed*16807%2147483647
-   const v=154+26*Math.sin(y*1.571)+20*Math.cos(x*1.571)+(seed/2147483647-.5)*58+Math.sin(.049*y)*6
+   const v=154+26*Math.sin(y*1.571)+20*Math.cos(x*1.571)+(seed/2147483647-.5)*58+Math.sin(.049*y)*6+7*Math.sin(x*.036+Math.cos(y*.049))+3*Math.cos(y*.061+x*.044)
    bits.data.set([v,v,v,255],4*i)
   }
   ctx.putImageData(bits,0,0)
@@ -77,8 +77,9 @@ function createFinishes(T,renderer,redraw){
     #include <uv_vertex>
     vSite=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
     #ifdef USE_MAP
-      vec3 n=abs(mat3(instanceMatrix)*normal);
+      vec3 n=abs(mat3(instanceMatrix)* (normal/max(vec3(.00001),vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz)))));
       vec2 coord=n.y>n.z&&n.y>n.x?vSite.xz:(n.x>n.z?vSite.zy:vSite.xy);
+      ${kind==='parquet'?'coord=vSite.zx;':kind==='oak'?'if(n.y>n.x&&n.y>n.z&&length(instanceMatrix[2].xyz)>length(instanceMatrix[0].xyz))coord=vSite.zx;':kind==='linen'?'coord=uv*vec2(.92,.65);':''}
       vMapUv=coord / ${(settings?.[0]||1).toFixed(3)};
       vBumpMapUv=vMapUv;
     #endif
@@ -87,7 +88,7 @@ function createFinishes(T,renderer,redraw){
     #ifdef USE_MAP
      vec3 surface=texture2D(map,vMapUv).rgb;
      float luminance=dot(surface,vec3(.33,.52,.15));
-     diffuseColor.rgb*=clamp(vec3(1.)+${(settings?.[3]||0).toFixed(2)}*(mix(vec3(luminance),surface,${kind==='lawn'?'0.95':'0.3'})-${kind==='oak'||kind==='onyx'?'0.24':kind==='lawn'?'0.38':'0.61'}),.28,2.55);
+     diffuseColor.rgb*=clamp(vec3(1.)+${(settings?.[3]||0).toFixed(2)}*(mix(vec3(luminance),surface,${kind==='lawn'?'0.95':'0.3'})-${kind==='oak'||kind==='onyx'?'0.24':kind==='lawn'?'0.38':kind==='parquet'?'0.45':kind==='stucco'?'0.71':'0.61'}),.28,2.55);
     #endif
    `).replace('#include <opaque_fragment>',`
     vec3 p=vSite;
@@ -104,19 +105,38 @@ function createFinishes(T,renderer,redraw){
      warmth+=.62*max(0.,1.-length(vec2(abs(p.x)-1.28,mod(p.z+1.05,2.22)-1.11)))*step(6.,p.z);
      outgoingLight*=.78+.2*heightFade;
     #elif ${zone} == 2
-     warmth=.2*(.5+.5*cos(p.x*1.52))*(.5+.5*cos(p.z*1.27));
-     outgoingLight*=.81+.16*heightFade;
+     warmth=.105*(.5+.5*cos(p.x*1.52))*(.5+.5*cos(p.z*1.27));
+     outgoingLight*=vec3(.76,.86,.96)*(.72+.14*heightFade);
      outgoingLight+=diffuseColor.rgb*vec3(.15,.025,.23)*smoothstep(2.8,4.2,p.y)*exp(-abs(p.z));
     #elif ${zone} == 3
      float shaft=p.x+1.46-(p.z+5.25)*.41;
      float windowLight=exp(-shaft*shaft*.22)*exp(-.16*abs(p.z+5.2));
-     outgoingLight*=.57+.20*heightFade;
-     outgoingLight+=diffuseColor.rgb*windowLight*vec3(1.01,1.16,1.44)*(.9+.1*sin(p.z*19.));
+     outgoingLight*=.51+.16*heightFade;
+     outgoingLight+=diffuseColor.rgb*windowLight*vec3(.83,.97,1.22);
     #else
      warmth=.66*exp(-.86*abs(p.x-2.5))*exp(-abs(p.z+3.2)*.44);
-     outgoingLight*=.74+.19*heightFade;
+     outgoingLight*=.63+.24*heightFade;
     #endif
     outgoingLight+=warmth*diffuseColor.rgb*vec3(.9,.55,.19);
+    #if ${zone} >= 2
+     // Diffuse falloff at wall junctions and pools of light below the actual fixtures.
+     const vec3 roomSize=vec3(${zone===2?'8.8,4.15,9.6':zone===3?'4.,3.1,5.5':'3.75,3.1,4.5'});
+     vec3 edge=max(vec3(0.),vec3(roomSize.x-abs(p.x)-.07,min(roomSize.y-p.y-.05,p.y),roomSize.z-abs(p.z)-.07));
+     float corner=max(min(edge.x,edge.y),min(edge.z,max(edge.x,edge.y)));
+     outgoingLight*=1.-.49*exp(-corner*3.4)-.12*exp(-corner*16.);
+     #if ${zone} >= 3
+      vec2 lightGrid=vec2(min(abs(p.x),abs(abs(p.x)-roomSize.x*.685)),min(abs(p.z),abs(abs(p.z)-roomSize.z*.55)));
+      float drop=max(.0,roomSize.y-p.y);
+      float spot=exp(-dot(lightGrid,lightGrid)/(.19+.18*drop*drop));
+      outgoingLight+=diffuseColor.rgb*vec3(.42,.317,.218)*spot;
+     #endif
+     #if ${zone} == 4
+      vec3 bed=abs(p-vec3(-1.405,.41,-2.76))-vec3(1.09,.31,1.25);
+      float nearBed=length(max(bed,vec3(0.)));
+      outgoingLight*=1.-.30*exp(-nearBed*3.8)*(1.-smoothstep(.1,.69,p.y));
+      outgoingLight*=1.-.37*exp(-abs(p.x-.69)*2.9)*exp(-max(0.,p.z+1.)*3.4)*exp(-p.y*3.);
+     #endif
+    #endif
     #include <opaque_fragment>
    `)
   }
