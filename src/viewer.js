@@ -1,0 +1,204 @@
+async function getEngine() {
+ const load=Promise.all([import('three'),import('three/addons/geometries/RoundedBoxGeometry.js')])
+ const [THREE,{RoundedBoxGeometry}]=await Promise.race([load,new Promise((_,reject)=>setTimeout(()=>reject(Error('3D loading timeout')),14000))])
+ return {THREE,RoundedBoxGeometry}
+}
+
+function createViewer(host, label, THREE, RoundedBoxGeometry) {
+ const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, powerPreference:'low-power' })
+ renderer.shadowMap.enabled = true
+ renderer.shadowMap.type = THREE.PCFSoftShadowMap
+ renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.7))
+ const canvas=renderer.domElement
+ canvas.tabIndex=0
+ canvas.setAttribute('aria-label',label)
+ host.append(canvas)
+ const scene = new THREE.Scene()
+ const camera = new THREE.PerspectiveCamera(36,1,.035,240)
+ const sun = new THREE.DirectionalLight(0xfff2df,2.25)
+ sun.position.set(-13,23,10)
+ sun.castShadow=true
+ sun.shadow.mapSize.set(1536,1536)
+ sun.shadow.bias=-.00024
+ sun.shadow.normalBias=.019
+ const rim = new THREE.DirectionalLight(0xe7efff,.65)
+ rim.position.set(3,6,-6)
+ scene.add(sun,rim,new THREE.HemisphereLight(0xfff7ed,0xdbcebe,1.95))
+ const shadow = new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.ShadowMaterial({opacity:.12}))
+ shadow.rotation.x=-Math.PI/2
+ shadow.position.y=-.225
+ shadow.receiveShadow=true
+ scene.add(shadow)
+ const clamp=THREE.MathUtils.clamp
+ let model, uid='', mode, theta, elevation, zoom, frame=0, disposed=false
+ const target = new THREE.Vector3()
+ function render(){
+  frame=0
+  if(!model || disposed || !host.offsetWidth)return
+  const {width:w,depth:d,height:h}=model
+  if(mode==='inside'){
+   camera.fov=clamp((camera.aspect<1?82:69)/zoom,28,103)
+   camera.position.set(0,Math.min(1.61,h*.57),d*.425)
+   target.set(Math.sin(theta)*Math.cos(elevation),Math.sin(elevation),-Math.cos(theta)*Math.cos(elevation)).add(camera.position)
+  } else {
+   const plan=mode==='plan'
+   camera.fov=plan?9:32
+   target.set(0,plan?0:h*.28,0)
+   const radius=Math.hypot(w,d)
+   const fit=plan?Math.max(w/camera.aspect,d)*1.35:Math.max(radius/camera.aspect,radius*.82+h*.22)*1.13
+   const r=fit/(2*Math.tan(camera.fov*Math.PI/360)*zoom)
+   const horiz=Math.cos(elevation)*r
+   camera.position.set(Math.sin(theta)*horiz,Math.sin(elevation)*r,Math.cos(theta)*horiz).add(target)
+   camera.far=r+radius*4
+  }
+  camera.lookAt(target)
+  camera.updateProjectionMatrix()
+  model.updateCutaway?.(camera)
+  renderer.render(scene,camera)
+ }
+ function request(){
+  if(!frame)frame=requestAnimationFrame(render)
+ }
+ function resize(){
+  const w=host.clientWidth,h=host.clientHeight
+  if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;request()}
+ }
+ const ro=new ResizeObserver(resize)
+ ro.observe(host)
+ function reset(){
+  theta=mode==='model'?-.56:0
+  elevation=mode==='inside'?-.055:mode==='plan'?Math.PI/2-.0001:.62
+  zoom=1
+  request()
+ }
+ function releaseGroup(){
+  if(!model)return
+  scene.remove(model.group)
+  if(model.dispose){model.dispose();return}
+  const used=new Set()
+  model.group.traverse(o=>{
+   if(o.geometry)used.add(o.geometry)
+   if(o.isInstancedMesh)o.dispose()
+   for(const m of [o.material].flat()){
+    if(!m)continue
+    used.add(m)
+    for(const v of Object.values(m))if(v?.isTexture)used.add(v)
+   }
+  })
+  used.forEach(it=>it.dispose())
+ }
+ function set(id,layout,next){
+  if(uid!==id+'/'+layout){
+   releaseGroup()
+   model=createModel(id,layout,THREE,RoundedBoxGeometry)
+   scene.add(model.group)
+   uid=id+'/'+layout
+   const dim=Math.max(model.width,model.depth)*.78
+   Object.assign(sun.shadow.camera,{left:-dim,right:dim,top:dim,bottom:-dim,near:.5,far:65})
+   sun.shadow.camera.updateProjectionMatrix()
+  }
+  if(next!==mode){
+   mode=next
+   reset()
+  }
+  canvas.style.cursor=mode==='plan'?'default':'grab'
+  resize()
+ }
+ function rotate(dx,dy){
+  if(mode==='plan')return
+  theta-=dx*.007
+  elevation=mode==='inside'?clamp(elevation+dy*.006,-1.16,1.23):clamp(elevation+dy*.006,.1,1.54)
+  request()
+ }
+ function magnify(f){
+  zoom=clamp(zoom*f,.72,mode==='inside'?2.3:2.6)
+  request()
+ }
+ const points=new Map()
+ const distance=()=>{
+  const [a,b]=[...points.values()]
+  return b?Math.hypot(a.x-b.x,a.y-b.y):0
+ }
+ canvas.onpointerdown=e=>{
+  canvas.setPointerCapture(e.pointerId)
+  points.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  canvas.style.cursor='grabbing'
+ }
+ canvas.onpointermove=e=>{
+  const last=points.get(e.pointerId)
+  if(!last)return
+  const prev=distance()
+  points.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  if(points.size===1)rotate(e.clientX-last.x,e.clientY-last.y)
+  else if(prev>0)magnify(distance()/prev)
+ }
+ canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{
+  points.delete(e.pointerId)
+  canvas.style.cursor=mode==='plan'?'default':'grab'
+ }
+ canvas.addEventListener('wheel',e=>{
+  e.preventDefault()
+  magnify(Math.exp(-clamp(e.deltaY,-120,120)*.002))
+ },{passive:false})
+ function action(fn){
+  if(fn==='reset')reset()
+  if(fn==='zoomIn')magnify(1.17)
+  if(fn==='zoomOut')magnify(1/1.17)
+ }
+ canvas.onkeydown=e=>{
+  const actions={ArrowLeft:()=>rotate(24,0),ArrowRight:()=>rotate(-24,0),ArrowUp:()=>rotate(0,20),ArrowDown:()=>rotate(0,-20),'+':()=>action('zoomIn'),'=':()=>action('zoomIn'),'-':()=>action('zoomOut'),'0':reset}
+  if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]()}
+ }
+ return {set,action,destroy(){
+  disposed=true
+  ro.disconnect();cancelAnimationFrame(frame)
+  releaseGroup();shadow.geometry.dispose();shadow.material.dispose();sun.shadow.dispose()
+  renderer.dispose();renderer.forceContextLoss();canvas.remove()
+ }}
+}
+
+// A self-contained plan also works offline and on devices without WebGL.
+function drawPlan(id, layout, title) {
+ const items=[]
+ const rect=(x,y,w,h,color,r=1)=>items.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+color+'"/>')
+ const dot=(x,y,r,color)=>items.push('<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+color+'"/>')
+ const dark='#364737', wood='#bb916b', pale='#fffcf2'
+ const lawn=id==='garden'
+ rect(0,0,360,400,lawn?'#94a16e':'#ae9e8c')
+ rect(6,6,348,388,lawn?'#a9b480':'#eee4d6')
+ if(lawn){
+  rect(162,6,36,388,'#eee4d6')
+  for(let y=36;y<395;y+=54)for(const x of [17,343])dot(x,y,12,'#47603f')
+ }
+ if(id==='room'){
+  rect(105,14,150,163,pale,6)
+  rect(105,126,150,32,dark)
+  rect(112,24,65,33,'#eee4d6',5)
+  rect(183,24,65,33,'#eee4d6',5)
+  for(const x of [55,262])rect(x,14,43,43,wood,3)
+  rect(304,172,40,157,wood)
+  rect(45,233,58,62,dark,8)
+  dot(128,267,21,wood)
+  dot(40,356,21,'#47603f')
+ }else{
+  rect(109,18,142,18,dark)
+  if(layout==='boardroom'){
+   rect(141,77,78,240,wood)
+   for(let i=0;i<6;i++)for(const x of [112,226])rect(x,83+i*39,22,25,dark,5)
+  }else if(layout==='classroom'){
+   for(let i=0;i<4;i++)for(const x of [34,214]){
+    rect(x,72+i*74,112,24,wood)
+    for(let k=0;k<3;k++)rect(x+6+k*36,100+i*74,22,20,dark,4)
+   }
+  }else if(layout==='banquet'){
+   for(const x of [61,128,232,299])for(const y of [100,206,312]){
+    dot(x,y,19,lawn?pale:dark)
+    dot(x,y,6,'#ceb78f')
+    for(let i=0;i<8;i++)dot(x+26*Math.sin(i*Math.PI/4),y+26*Math.cos(i*Math.PI/4),5,lawn?'#876a49':'#877a70')
+   }
+  }else{
+   for(const s of [-1,1])for(let k=0;k<7;k++)for(let j=0;j<9;j++)rect(174+s*(30+18*k),79+31*j,12,13,dark,2)
+  }
+ }
+ return '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+title+'" viewBox="0 0 360 400">'+items.join('')+'</svg>'
+}
