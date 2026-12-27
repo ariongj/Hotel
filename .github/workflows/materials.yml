@@ -1,0 +1,33 @@
+name: Verify CC0 architectural surfaces
+on:
+  push:
+    branches: [global-hotel-site]
+    paths: ['.github/workflows/materials.yml']
+permissions: {}
+jobs:
+  materials:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check material availability, attribution and texture files
+        run: |
+          python - <<'PY'
+          import urllib.request, json, base64, time
+          def read(url):
+              req=urllib.request.Request(url,headers={'User-Agent':'GlobalHotelSite/1.0 (https://github.com/ariongj/Hotel)'})
+              with urllib.request.urlopen(req,timeout=10) as r:
+                  return r.read(2000000)
+          materials={'oak':['wood_table_001','oak_veneer_01','dark_wood'],'parquet':['laminate_floor_02','wood_floor','wood_floor_worn'],'linen':['fabric_pattern_07','fabric_pattern_05','fabric_pattern_01'],'stucco':['plastered_wall','beige_wall_001','concrete_wall_004'],'marble':['white_marble_03','marble_01','white_marble'],'lawn':['leafy_grass','grass_path_2','aerial_grass_rock'],'stone':['concrete_floor_02','concrete_floor_painted','polished_concrete']}
+          for key,options in materials.items():
+              for name in options:
+                  try:
+                      url='https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/'+name+'/'+name+'_diff_1k.jpg'
+                      data=read(url)
+                      if data[:2]!=b'\xff\xd8' or len(data)>950000:continue
+                      print('Material',key,name,len(data))
+                      enc=base64.b64encode(data).decode()
+                      for j in range(0,len(enc),3000):print('MAP_'+key+' '+enc[j:j+3000])
+                      time.sleep(.5)
+                      break
+                  except Exception as e:print('Unavailable',name,str(e)[:100])
+          PY
