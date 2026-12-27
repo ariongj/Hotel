@@ -41,6 +41,16 @@ try {
    window.observedCamera=camera
    const walker=make(host,camera,...rest)
    window.testWalker=walker
+   const tick=walker.tick
+   walker.tick=dt=>{
+    const before=camera.position.z
+    const moving=tick(dt)
+    if(window.captureFirstStep&&camera.position.z!==before){
+     window.firstStep=before-camera.position.z
+     window.captureFirstStep=false
+    }
+    return moving
+   }
    return walker
   }
  })
@@ -53,9 +63,13 @@ try {
  await page.waitForTimeout(600)
  const start=await page.evaluate(()=>observedCamera.position.z)
  assert.equal(start,8.2)
+ await page.evaluate(()=>window.captureFirstStep=true)
  await page.keyboard.down('w')
  await page.waitForFunction(z=>observedCamera.position.z<z-.045,start)
  await page.keyboard.up('w')
+ const firstStep=await page.evaluate(()=>window.firstStep)
+ assert.ok(firstStep>0&&firstStep<=.042,'Unexpected first step after idle '+firstStep)
+ console.log('Verified first step after idle', firstStep)
  const before=await page.evaluate(()=>observedCamera.position.z)
  await page.mouse.move(...await page.locator('.walk-stick').evaluate(el=>{const b=el.getBoundingClientRect();return [b.x+b.width*.5,b.y+b.height*.22]}))
  await page.mouse.down()
@@ -69,6 +83,7 @@ try {
  assert.equal(await page.evaluate(()=>observedCamera.position.z),afterMovement)
  console.log('Verified keyboard movement, the on-screen pad and photo comparison without losing the viewpoint')
  await page.click('[data-camera="reset"]')
+ assert.equal(await page.evaluate(()=>observedCamera.position.z),start)
  // Advance the real controller in small increments even on software-rendered CI.
  await page.keyboard.down('w')
  for(const [name,limit] of [['lobby',-11],['garden',-35]]){
@@ -77,7 +92,7 @@ try {
    for(let i=0;i<1100&&camera.position.z>z;i++){
     const before=camera.position.z
     testWalker.tick(1/60)
-    if(Math.abs(camera.position.z-before)>.045)throw Error('Camera discontinuity')
+    if(Math.abs(camera.position.z-before)>.045)throw Error('Camera discontinuity '+before+' to '+camera.position.z+' on step '+i)
    }
    return [document.querySelector('#select-space').value,walkCanvas===document.querySelector('.viewport canvas')]
   },limit)

@@ -191,6 +191,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   zoom=1
   const [id,layout]=uid.split('/')
   walker.set(id,layout,model,mode==='inside')
+  if(mode==='inside')walker.tick(0)
   continuing=false
   if(!model.connected)renderer.shadowMap.needsUpdate=true
   request()

@@ -40,4 +40,4 @@ The enquiry form opens a text message draft or lets the visitor copy it. Sending
 
 ## Technical notes
 
-The site is served from the root of the `gh-pages` branch. The editable source is on `global-hotel-site`. Run `node tests/check.mjs` for source and asset checks. The browser tests use Chrome with `playwright-core@1.56.1` and save example screens in `captures/`. The downloadable HTML version loads images from the repository.
+The site is served from the root of the `gh-pages` branch. The editable source is on `global-hotel-site`. Run `node tests/check.mjs` for source and asset checks. The browser tests use Chrome with `playwright-core@1.56.1` and save example screens in `captures/`. The walking view adapts its render resolution to frame time and restores fine detail after movement. The comparison workflow measures draw calls, triangle counts and frame times with headless Chrome on the same runner for both revisions. Its software rendering times are specific to that machine. The downloadable HTML version loads images from the repository.
