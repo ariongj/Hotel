@@ -128,6 +128,7 @@ function createWalker(host,camera,T,request,events){
  window.addEventListener('blur',releaseKeys)
  return {set,tick,play,releaseKeys,
   pause(){active=false;play(false)},
+  activate(){active=true},
   goTo(fraction){elapsed=duration*fraction;pose();request()},
   turn(dx,dy){manual();yaw-=dx*.0048;pitch=T.MathUtils.clamp(pitch+dy*.0045,-1.23,1.19);request()},
   stick(s,u){manual();side=s;forward=u;request()},

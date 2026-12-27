@@ -1731,6 +1731,7 @@ function createWalker(host,camera,T,request,events){
  window.addEventListener('blur',releaseKeys)
  return {set,tick,play,releaseKeys,
   pause(){active=false;play(false)},
+  activate(){active=true},
   goTo(fraction){elapsed=duration*fraction;pose();request()},
   turn(dx,dy){manual();yaw-=dx*.0048;pitch=T.MathUtils.clamp(pitch+dy*.0045,-1.23,1.19);request()},
   stick(s,u){manual();side=s;forward=u;request()},
@@ -1914,7 +1915,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   if(next!==mode){
    mode=next
    reset()
-  }
+  }else if(mode==='inside')walker.activate()
   canvas.style.cursor=mode==='plan'?'default':'grab'
   resize()
  }
@@ -1975,7 +1976,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   if(mode==='inside'&&e.key.startsWith('Arrow'))return
   if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]()}
  }
- return {set,action,walker,loaded:finishes.loaded,hide(){walker.pause();mode=null;rotating=false},isSpinning:()=>rotating,destroy(){
+ return {set,action,walker,loaded:finishes.loaded,hide(keepPosition=false){walker.pause();if(!keepPosition)mode=null;rotating=false},isSpinning:()=>rotating,destroy(){
   disposed=true
   walker.destroy();finishes.destroy()
   ro.disconnect();cancelAnimationFrame(frame)
@@ -2428,7 +2429,7 @@ function tour(initial,chosen,angle){
   spin.hidden=photographic||mode==='plan'||mode==='inside'
   $('.walk-tools').hidden=mode!=='inside'||!renderer||failed
   $('.stage').classList.toggle('first-person',mode==='inside'&&!failed)
-  if(photographic)renderer?.hide()
+  if(photographic)renderer?.hide(true)
   if(failed){
    modal.querySelectorAll('[data-mode]').forEach(btn=>btn.hidden=btn.dataset.mode!=='plan'&&!(btn.dataset.mode==='photo'&&highlights[id]))
    if(!photographic){
@@ -2487,7 +2488,10 @@ function tour(initial,chosen,angle){
    renderer.walker.play(true)
    return
   }
-  if(btn.dataset.layout||btn.dataset.mode){stopTravel();moved=false}
+  if(btn.dataset.layout||btn.dataset.mode){
+   stopTravel()
+   if(btn.dataset.layout||!['inside','photo'].includes(btn.dataset.mode))moved=false
+  }
   if(btn.dataset.layout){
    layout=btn.dataset.layout
    if(mode==='photo')mode='inside'

@@ -381,7 +381,7 @@ function tour(initial,chosen,angle){
   spin.hidden=photographic||mode==='plan'||mode==='inside'
   $('.walk-tools').hidden=mode!=='inside'||!renderer||failed
   $('.stage').classList.toggle('first-person',mode==='inside'&&!failed)
-  if(photographic)renderer?.hide()
+  if(photographic)renderer?.hide(true)
   if(failed){
    modal.querySelectorAll('[data-mode]').forEach(btn=>btn.hidden=btn.dataset.mode!=='plan'&&!(btn.dataset.mode==='photo'&&highlights[id]))
    if(!photographic){
@@ -440,7 +440,10 @@ function tour(initial,chosen,angle){
    renderer.walker.play(true)
    return
   }
-  if(btn.dataset.layout||btn.dataset.mode){stopTravel();moved=false}
+  if(btn.dataset.layout||btn.dataset.mode){
+   stopTravel()
+   if(btn.dataset.layout||!['inside','photo'].includes(btn.dataset.mode))moved=false
+  }
   if(btn.dataset.layout){
    layout=btn.dataset.layout
    if(mode==='photo')mode='inside'

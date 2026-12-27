@@ -12,7 +12,7 @@ A bilingual website and interactive venue planner for Prishtina, Kosovo.
 
 Select **Tour the hotel** to walk the property from the entrance to the guest room. The guide covers about 100 seconds at full frame rate. It fades between locations where the connecting corridors are undocumented. Pause or skip to any stop using the controls at the bottom of the view.
 
-To walk independently, drag to look, use WASD or the directional pad to move, or click a clear point on the floor. The up and down arrows move, and the left and right arrows turn. Use 0 to reset the view. Choose a venue and compare seating layouts, the photographed setup, the overhead plan and the orbiting model.  The live 3D viewer requires WebGL 2 and downloads Three.js from jsDelivr. It falls back to an embedded seating plan. Google Fonts supplies the typefaces.
+To walk independently, drag to look, use WASD or the directional pad to move, or click a clear point on the floor. The up and down arrows move, and the left and right arrows turn. Use 0 to reset the view. Choose a venue and compare seating layouts, the photographed setup, the overhead plan and the orbiting model. Choose Photo and return to Walk to compare the real space without losing your position. The live 3D viewer requires WebGL 2 and downloads Three.js from jsDelivr. It falls back to an embedded seating plan. Google Fonts supplies the typefaces.
 
 ![Hotel entrance](preview/arrival.jpg)
 
@@ -28,7 +28,7 @@ To walk independently, drag to look, use WASD or the directional pad to move, or
 - [Garden ceremony](https://ariongj.github.io/Hotel/?tour=garden&layout=ceremony&view=inside#spaces)
 - [Indoor reception](https://ariongj.github.io/Hotel/?tour=grand&layout=banquet&view=inside#spaces)
 - [Workshop with a U-shaped table](https://ariongj.github.io/Hotel/?tour=studio&layout=boardroom&view=inside#spaces)
-- [Guest room](https://ariongj.github.io/Hotel/?tour=room&layout=default&view=model#rooms)
+- [Guest room](https://ariongj.github.io/Hotel/?tour=room&layout=default&view=inside#rooms)
 
 ## Photography and 3D views
 

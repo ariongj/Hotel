@@ -160,7 +160,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   if(next!==mode){
    mode=next
    reset()
-  }
+  }else if(mode==='inside')walker.activate()
   canvas.style.cursor=mode==='plan'?'default':'grab'
   resize()
  }
@@ -221,7 +221,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   if(mode==='inside'&&e.key.startsWith('Arrow'))return
   if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]()}
  }
- return {set,action,walker,loaded:finishes.loaded,hide(){walker.pause();mode=null;rotating=false},isSpinning:()=>rotating,destroy(){
+ return {set,action,walker,loaded:finishes.loaded,hide(keepPosition=false){walker.pause();if(!keepPosition)mode=null;rotating=false},isSpinning:()=>rotating,destroy(){
   disposed=true
   walker.destroy();finishes.destroy()
   ro.disconnect();cancelAnimationFrame(frame)
