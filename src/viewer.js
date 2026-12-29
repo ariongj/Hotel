@@ -16,6 +16,8 @@ function createEntryFrames(T,renderer,handheld){
   const key=id+'/'+layout
   if(previews.has(key)||navigator.connection?.saveData)return
   const image=new Image()
+  // The downloadable online demo reads its textures from GitHub Pages.
+  image.crossOrigin='anonymous'
   image.decoding='async';image.fetchPriority='low'
   image.src=asset('images/thumb/walk-'+id+'-'+layout+'.webp')
   previews.set(key,image)
