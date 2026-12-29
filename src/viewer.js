@@ -5,6 +5,93 @@ async function getEngine() {
  finally{clearTimeout(timer)}
 }
 
+// Retain only exact, stationary entry views on the GPU, never read pixels
+// back into JavaScript. A single draw can present a repeat visit while the
+// walker's real camera and the sliding doors are already at the destination.
+function createEntryFrames(T,renderer,handheld){
+ const views=new Map(),previews=new Map(),scene=new T.Scene()
+ // A first visit can use the wider capture made by tools/entry-frames.mjs.
+ // If the image is unavailable or still loading, render the live scene.
+ function preload(id,layout){
+  const key=id+'/'+layout
+  if(previews.has(key)||navigator.connection?.saveData)return
+  const image=new Image()
+  image.decoding='async';image.fetchPriority='low'
+  image.src=asset('images/thumb/walk-'+id+'-'+layout+'.webp')
+  previews.set(key,image)
+ }
+ function prepare(id){
+  for(const layout of layouts[id])preload(id,layout)
+ }
+ const screen=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+  uniforms:{stored:{value:null},crop:{value:new T.Vector2(1,1)}},
+  vertexShader:`varying vec2 coord;
+   uniform vec2 crop;
+   void main(){coord=(uv-.5)*crop+.5;gl_Position=vec4(position.xy,0.,1.);}`,
+  fragmentShader:`uniform sampler2D stored;
+   varying vec2 coord;
+   void main(){gl_FragColor=texture2D(stored,coord);}`,
+  depthTest:false,depthWrite:false,toneMapped:false
+ }))
+ screen.frustumCulled=false
+ scene.add(screen)
+ function clear(){
+  screen.material.uniforms.stored.value=null
+  for(const texture of views.values())texture.dispose()
+  views.clear()
+ }
+ return {
+  clear,prepare,
+  preload(settings){
+   for(const id of itinerary)preload(id,settings[id])
+  },
+  has:key=>views.has(key),
+  preview(key,camera){
+   const image=previews.get(key)
+   if(!image?.complete||!image.naturalWidth)return false
+   // Crop in projection space, not by CSS aspect ratio. This also matches
+   // the taller field of view used when the phone is upright.
+   const v=Math.tan(camera.fov*Math.PI/360)/Math.tan(78*Math.PI/360)
+   const u=v*camera.aspect*image.naturalHeight/image.naturalWidth
+   if(u>1||v>1)return false
+   const texture=new T.Texture(image)
+   texture.generateMipmaps=false
+   texture.minFilter=T.LinearFilter
+   texture.needsUpdate=true
+   scene.name='entry-preview'
+   screen.material.uniforms.stored.value=texture
+   screen.material.uniforms.crop.value.set(u,v)
+   renderer.render(scene,camera)
+   screen.material.uniforms.stored.value=null
+   texture.dispose()
+   return true
+  },
+  save(key){
+   const {width,height}=renderer.domElement
+   // Bound the cache by pixel count, including on high-DPI tablets.
+   const limit=Math.floor((handheld?6000000:10000000)/(width*height))
+   if(limit<2||views.has(key))return
+   let texture
+   if(views.size>=limit){
+    const first=views.keys().next().value
+    texture=views.get(first)
+    views.delete(first)
+   }else texture=new T.FramebufferTexture(width,height)
+   renderer.copyFramebufferToTexture(texture)
+   views.set(key,texture)
+  },
+  show(key,camera){
+   const texture=views.get(key)
+   views.delete(key);views.set(key,texture)
+   scene.name='entrance-frame'
+   screen.material.uniforms.crop.value.set(1,1)
+   screen.material.uniforms.stored.value=texture
+   renderer.render(scene,camera)
+  },
+  dispose(){clear();previews.clear();screen.material.dispose();screen.geometry.dispose()}
+ }
+}
+
 function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events) {
  const handheld=matchMedia('(pointer: coarse), (max-width: 700px)').matches
  const renderer = new THREE.WebGLRenderer({ antialias:!handheld, alpha:true, powerPreference:'high-performance' })
@@ -13,27 +100,37 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  renderer.shadowMap.enabled = true
  renderer.shadowMap.autoUpdate=false
  renderer.shadowMap.type = THREE.PCFSoftShadowMap
- // Keep still views sharp. Only the moving view adapts to a slow GPU.
- let width=0,height=0,detailRatio=1,motionRatio=1,scale=1
+ // The first frame of a jump has its own pixel budget. Switches supersede
+ // queued detail work, and only the last destination gets a sharp redraw.
+ const entries=createEntryFrames(THREE,renderer,handheld)
+ let width=0,height=0,detailRatio=1,motionRatio=1,jumpRatio=1,scale=1
  let inputChanged=false,qualityTimer=0,samples=0,elapsedMs=0,continuing=false
- function resolution(moving){
+ let jump=false,refine=false,entry=false,loaded=false
+ const entryPosition=new THREE.Vector3(),entryRotation=new THREE.Quaternion()
+ function resolution(ratio){
   if(!width||!height)return
-  const ratio=moving?motionRatio*scale:detailRatio
   if(renderer.getPixelRatio()!==ratio||canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio)){
    renderer.setDrawingBufferSize(width,height,ratio)
   }
  }
- function quality(moving,delta){
+ function cancelDetail(){
+  if(qualityTimer)clearTimeout(qualityTimer)
+  qualityTimer=0;refine=false
+ }
+ function quality(moving,delta,fast){
   if(!moving){
+   if(fast)resolution(jumpRatio)
+   else if(refine)resolution(detailRatio)
+   refine=false
    if(!qualityTimer&&renderer.getPixelRatio()!==detailRatio){
     qualityTimer=setTimeout(()=>{
      qualityTimer=0
-     if(!disposed&&host.clientWidth){resolution(false);request()}
-    },175)
+     if(!disposed&&host.clientWidth){refine=true;request()}
+    },fast?220:175)
    }
    return
   }
-  if(qualityTimer){clearTimeout(qualityTimer);qualityTimer=0}
+  cancelDetail()
   if(continuing&&delta>0){
    elapsedMs+=Math.min(delta,100)
    if(++samples===12){
@@ -43,7 +140,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
     elapsedMs=samples=0
    }
   }
-  resolution(true)
+  resolution(motionRatio*scale)
  }
  const canvas=renderer.domElement
  canvas.tabIndex=0
@@ -121,9 +218,41 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  const bakeCamera=new THREE.PerspectiveCamera(30,1,.1,2)
  bakeCamera.position.y=500
  let bake=false
+ // Queue shader linking and shared texture uploads in small idle tasks.
+ // Nothing here draws a hidden scene or takes a frame away from live input.
+ const warmZones=['garden','room','studio','grand','arrival']
+ const warmTextures=[],seenTextures=new Set()
+ let idleTask=0
+ function prepareNext(){
+  if(disposed||!loaded||!model?.connected||host.hidden||frame||continuing||points.size||
+     idleTask||document.hidden||!(warmTextures.length||warmZones.length))return
+  const prepare=()=>{
+   idleTask=0
+   if(disposed||!model?.connected||host.hidden||frame||continuing||points.size||document.hidden)return
+   if(warmTextures.length){
+    renderer.initTexture(warmTextures.shift())
+   }else{
+    const id=warmZones.shift()
+    const area=hotel.group.getObjectByName(id)
+    if(id!==uid.split('/')[0]&&area){
+     // compile() queues the programs without polling for completion or
+     // retaining disposed materials when a layout changes during a switch.
+     renderer.compile(area,camera,scene)
+     for(const mesh of area.children){
+      const map=mesh.material?.map
+      if(map?.userData.shared&&map.image?.width&&!seenTextures.has(map)){
+       seenTextures.add(map);warmTextures.push(map)
+      }
+     }
+    }
+   }
+   prepareNext()
+  }
+  idleTask=window.requestIdleCallback?requestIdleCallback(prepare):setTimeout(prepare,85)
+ }
  function render(time){
   frame=0
-  if(!model||disposed||mode===null||!width||!height){continuing=false;return}
+  if(!model||disposed||mode===null||!width||!height||host.hidden){continuing=false;return}
   // An idle interval is not elapsed walking time.
   const delta=continuing?Math.max(0,time-prev):1000/60
   const dt=Math.min(.066,delta/1000)
@@ -152,20 +281,36 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   }
   if(mode!=='inside')camera.lookAt(target)
   camera.updateProjectionMatrix()
-  if(bake&&model.connected){
-   model.showCasters()
-   renderer.shadowMap.needsUpdate=true
-   renderer.render(scene,bakeCamera)
-   bake=false
-  }
   const moving=rotating||walking||inputChanged||!!points.size
   inputChanged=false
-  quality(moving,delta)
-  model.updateCutaway?.(camera)
-  model.motion?.(moving,time)
-  renderer.render(scene,camera)
+  const fast=jump&&!moving
+  jump=false
+  if(entry&&(moving||!camera.position.equals(entryPosition)||!camera.quaternion.equals(entryRotation)))entry=false
+  // Rendering a stored entrance must not trigger a pending shadow bake.
+  if(entry&&entries.has(uid)){
+   cancelDetail()
+   resolution(detailRatio)
+   entries.show(uid,camera)
+  }else{
+   quality(moving,delta,fast)
+   // No animation or input lock. Any gesture discards this one frame and
+   // renders directly from the new position on the next animation tick.
+   if(!(fast&&entry&&entries.preview(uid,camera))){
+    if(bake&&model.connected){
+     model.showCasters()
+     renderer.shadowMap.needsUpdate=true
+     renderer.render(scene,bakeCamera)
+     bake=false
+    }
+    model.updateCutaway?.(camera)
+    model.motion?.(moving,time)
+    renderer.render(scene,camera)
+    if(entry&&loaded&&renderer.getPixelRatio()===detailRatio)entries.save(uid)
+   }
+  }
   continuing=rotating||walking
   if(continuing||(moving&&!points.size))request()
+  else if(!moving&&!fast)prepareNext()
  }
  function request(){
   if(!disposed&&!frame)frame=requestAnimationFrame(render)
@@ -178,12 +323,21 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
     const native=devicePixelRatio||1
     detailRatio=Math.min(Math.max(1.25,native),2,Math.sqrt(3400000/(w*h)))
     motionRatio=Math.min(native,handheld?1.25:1.5,Math.sqrt((handheld?660000:1250000)/(w*h)))
-    resolution(false)
+    jumpRatio=Math.min(motionRatio,handheld?.9:1,Math.sqrt((handheld?240000:580000)/(w*h)))
+    entries.clear()
+    cancelDetail()
+    resolution(jump?jumpRatio:detailRatio)
     camera.aspect=w/h
    }
    request()
   }
  }
+ canvas.addEventListener('webglcontextrestored',()=>{
+  entries.clear()
+  bake=!!model?.connected
+  renderer.shadowMap.needsUpdate=true
+  request()
+ })
  const ro=new ResizeObserver(resize)
  ro.observe(host)
  function reset(){
@@ -193,7 +347,12 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   zoom=1
   const [id,layout]=uid.split('/')
   walker.set(id,layout,model,mode==='inside')
-  if(mode==='inside')walker.tick(0)
+  entry=mode==='inside'
+  if(entry){
+   walker.tick(0)
+   entryPosition.copy(camera.position);entryRotation.copy(camera.quaternion)
+  }
+  inputChanged=false
   continuing=false
   if(!model.connected)renderer.shadowMap.needsUpdate=true
   request()
@@ -215,41 +374,73 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   })
   used.forEach(it=>it.dispose())
  }
- function set(id,layout,next){
-  const changed=uid!==id+'/'+layout,inside=next==='inside'
-  const seating=settings[id]!==layout
-  if(inside!==!!model?.connected||changed){
-   const sameWorld=inside&&model?.connected&&!seating
-   if(model?.connected)scene.remove(model.group)
-   else releaseGroup(model)
-   if(seating&&hotel){releaseGroup(hotel);hotel=null}
-   settings[id]=layout
-   if(inside){
-    if(!hotel)hotel=createProperty(THREE,RoundedBoxGeometry,Reflector,finishes,settings)
-    model=hotel
-    hotelLighting()
-   }else{
-    sun.target.position.set(0,0,0)
-    illuminate(id)
-    model=createModel(id,layout==='ceremony'?'theatre':layout,THREE,RoundedBoxGeometry,Reflector,finishes)
+ // Keep a few recent orbit/plan models ready as well. An indoor layout
+ // edit replaces one venue, preserving the corridor, lamps and other rooms.
+ const models=new Map()
+ function standalone(id,layout){
+  const key=id+'/'+layout
+  let item=models.get(key)
+  if(item)models.delete(key)
+  else{
+   if(models.size>=(handheld?2:3)){
+    const oldest=models.keys().next().value
+    releaseGroup(models.get(oldest))
+    models.delete(oldest)
    }
-   scene.add(model.group)
-   mode=null
-   uid=id+'/'+layout
-   const dim=inside?35:Math.max(model.width,model.depth)*.78
-   Object.assign(sun.shadow.camera,{left:-dim,right:dim,top:dim,bottom:-dim,near:.5,far:inside?100:65})
-   sun.shadow.camera.updateProjectionMatrix()
-   if(!sameWorld){
-    bake=inside
-    renderer.shadowMap.needsUpdate=true
-   }
+   item=createModel(id,layout==='ceremony'?'theatre':layout,THREE,RoundedBoxGeometry,Reflector,finishes)
   }
-  if(next!==mode){
+  models.set(key,item)
+  return item
+ }
+ function set(id,layout,next){
+  const key=id+'/'+layout,changed=uid!==key,inside=next==='inside'
+  const seating=settings[id]!==layout
+  const sameWorld=inside&&model?.connected
+  const reselect=changed||inside!==!!model?.connected
+  if(reselect||mode!==next){
+   jump=!!model
+   cancelDetail()
+   if(seating){
+    settings[id]=layout
+    entries.clear()
+    if(hotel)releaseGroup(hotel.replaceArea(id))
+   }
+   if(reselect&&!sameWorld){
+    if(model)scene.remove(model.group)
+    if(inside){
+     if(!hotel){
+      hotel=createProperty(THREE,RoundedBoxGeometry,Reflector,finishes,settings)
+      finishes.loaded().then(()=>{
+       if(disposed)return
+       loaded=true
+       entries.preload(settings)
+       prepareNext()
+      })
+     }
+     model=hotel
+     hotelLighting()
+    }else{
+     sun.target.position.set(0,0,0)
+     illuminate(id)
+     model=standalone(id,layout)
+    }
+    scene.add(model.group)
+    const dim=inside?35:Math.max(model.width,model.depth)*.78
+    Object.assign(sun.shadow.camera,{left:-dim,right:dim,top:dim,bottom:-dim,near:.5,far:inside?100:65})
+    sun.shadow.camera.updateProjectionMatrix()
+   }
+   if(!sameWorld||seating){
+    bake=inside
+    renderer.shadowMap.needsUpdate=!inside
+   }
+   uid=key
+   if(inside&&layouts[id].length>1)entries.prepare(id)
    mode=next
    reset()
   }else if(inside)walker.activate()
   canvas.style.cursor=mode==='plan'?'default':'grab'
-  resize()
+  if(!width||!height)resize()
+  else request()
  }
  function rotate(dx,dy){
   inputChanged=true
@@ -314,11 +505,18 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  }
  return {set,action,walker,loaded:finishes.loaded,hide(keepPosition=false){walker.pause();if(!keepPosition)mode=null;rotating=false},isSpinning:()=>rotating,destroy(){
   disposed=true
-  clearTimeout(qualityTimer)
+  if(idleTask){
+   if(window.cancelIdleCallback)cancelIdleCallback(idleTask)
+   else clearTimeout(idleTask)
+  }
+  cancelDetail()
   walker.destroy();finishes.destroy()
   ro.disconnect();cancelAnimationFrame(frame)
-  if(hotel!==model)releaseGroup(hotel)
-  releaseGroup(model);shadow.geometry.dispose();shadow.material.dispose();sun.shadow.dispose()
+  entries.dispose()
+  releaseGroup(hotel)
+  for(const item of models.values())releaseGroup(item)
+  models.clear()
+  shadow.geometry.dispose();shadow.material.dispose();sun.shadow.dispose()
   renderer.dispose();renderer.forceContextLoss();canvas.remove()
  }}
 }
