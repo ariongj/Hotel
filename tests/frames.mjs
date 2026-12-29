@@ -6,17 +6,17 @@ import {resolve,extname} from 'node:path'
 const http=createServer(async(req,res)=>{
  const route=new URL(req.url,'http://localhost').pathname.slice(1)
  const path=route.replace(/^previous\//,'')
- if(!/^(?:[a-zA-Z-]+\.html|mark\.svg|(?:src|textures|images)\/[a-zA-Z0-9_-]+\.(?:js|css|jpg))$/.test(path)){res.writeHead(404);res.end();return}
+ if(!/^(?:[a-zA-Z-]+\.html|mark\.svg|(?:src|textures|fonts|images|images\/thumb)\/[a-zA-Z0-9_-]+\.(?:js|css|jpg|woff2|webp))$/.test(path)){res.writeHead(404);res.end();return}
  try{
   const content=await readFile(route)
-  res.setHeader('Content-Type',({'.jpg':'image/jpeg','.css':'text/css','.js':'text/javascript','.html':'text/html','.svg':'image/svg+xml'})[extname(path)])
+  res.setHeader('Content-Type',({'.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.css':'text/css','.js':'text/javascript','.html':'text/html','.svg':'image/svg+xml'})[extname(path)])
   res.end(content)
  }catch{res.writeHead(404);res.end()}
 })
 await new Promise(done=>http.listen(0,'127.0.0.1',done))
 const root='http://127.0.0.1:'+http.address().port+'/'
 await mkdir('captures',{recursive:true})
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
+const browser=await chromium.launch({...(process.env.HOTEL_BROWSER?{executablePath:process.env.HOTEL_BROWSER}:{channel:'chrome'}),headless:true,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
 
 try {
  for(const [version,path] of [['previous','previous/'],['current','']]){

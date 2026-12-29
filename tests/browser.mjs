@@ -6,17 +6,17 @@ import {pathToFileURL} from 'node:url'
 import {resolve,extname} from 'node:path'
 const http=createServer(async(req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname.slice(1)
- if(!/^(?:[a-zA-Z-]+\.html|mark\.svg|(?:src|textures|images)\/[a-zA-Z0-9_-]+\.(?:js|css|jpg))$/.test(path)){res.writeHead(404);res.end();return}
+ if(!/^(?:[a-zA-Z-]+\.html|mark\.svg|(?:src|textures|fonts|images|images\/thumb)\/[a-zA-Z0-9_-]+\.(?:js|css|jpg|woff2|webp))$/.test(path)){res.writeHead(404);res.end();return}
  try{
   const content=await readFile(path)
-  res.setHeader('Content-Type',({'.jpg':'image/jpeg','.css':'text/css','.js':'text/javascript','.html':'text/html','.svg':'image/svg+xml'})[extname(path)])
+  res.setHeader('Content-Type',({'.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.css':'text/css','.js':'text/javascript','.html':'text/html','.svg':'image/svg+xml'})[extname(path)])
   res.end(content)
  }catch{res.writeHead(404);res.end()}
 })
 await new Promise(done=>http.listen(0,'127.0.0.1',done))
 const root='http://127.0.0.1:'+http.address().port+'/index.html'
 await mkdir('captures',{recursive:true})
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
+const browser=await chromium.launch({...(process.env.HOTEL_BROWSER?{executablePath:process.env.HOTEL_BROWSER}:{channel:'chrome'}),headless:true,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
 try {
  const page=await browser.newPage({viewport:{width:1310,height:810}, reducedMotion:'reduce'})
  const errors=[]
@@ -171,7 +171,14 @@ try {
  await page.click('[data-map]')
  assert.ok(await page.isVisible('[data-walk="garden"]'))
  await page.screenshot({path:'captures/mobile-tour.png'})
- await page.goto(pathToFileURL(resolve('Global-Hotel.html')).href,{waitUntil:'domcontentloaded'})
+ // Test the export against this checkout, including images which are not yet on Pages.
+ await page.route('https://ariongj.github.io/Hotel/**',async route=>{
+  const url=new URL(route.request().url())
+  const local=new URL(url.pathname.slice('/Hotel/'.length),root)
+  const response=await route.fetch({url:local.href})
+  await route.fulfill({response,headers:{...response.headers(),'access-control-allow-origin':'*'}})
+ })
+ await page.goto(process.env.HOTEL_BROWSER?new URL('Global-Hotel.html',root).href:pathToFileURL(resolve('Global-Hotel.html')).href,{waitUntil:'domcontentloaded'})
  await page.waitForFunction(()=>document.querySelector('.scene.shown')?.naturalWidth>0)
  await page.click('.hero-links [data-tour]')
  await page.locator('.viewport canvas').waitFor()
@@ -199,4 +206,7 @@ try {
  }
  assert.deepEqual(errors,[])
  console.log('Passed the English and Albanian browser checks and 3D tour on desktop and mobile viewports.')
+ await page.close()
+ process.env.HOTEL_URL=root
+ await import('./mobile.mjs')
 }finally{await browser.close();http.close()}

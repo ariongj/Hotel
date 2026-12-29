@@ -1,7 +1,8 @@
 async function getEngine() {
- const load=Promise.all([import('three'),import('three/addons/geometries/RoundedBoxGeometry.js'),import('three/addons/objects/Reflector.js').catch(()=>({}))])
- const [THREE,{RoundedBoxGeometry},{Reflector}]=await Promise.race([load,new Promise((_,reject)=>setTimeout(()=>reject(Error('3D loading timeout')),14000))])
- return {THREE,RoundedBoxGeometry,Reflector}
+ let timer
+ const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('3D loading timeout')),14000)})
+ try{return await Promise.race([import('./engine.js'),deadline])}
+ finally{clearTimeout(timer)}
 }
 
 function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events) {

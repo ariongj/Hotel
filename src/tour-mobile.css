@@ -1,0 +1,116 @@
+.tour :is([data-details],[data-tools],[data-dismiss-map]){display:none}
+.tour #walk-map .drawing svg{pointer-events:none}
+.tour #walk-map [data-zone]{pointer-events:all;cursor:pointer}
+.tour #walk-map [data-zone].current-zone{fill:#edcb854d}
+
+/* On a phone, keep the view as tall as possible. The header is also the
+   way back from the room description, layouts and enquiry form link. */
+@media (max-width:700px),(max-height:540px) and (orientation:landscape){
+ .tour{
+  --top:env(safe-area-inset-top,0px);
+  --left:max(12px,env(safe-area-inset-left,0px));
+  --right:max(12px,env(safe-area-inset-right,0px));
+  --bottom:max(16px,env(safe-area-inset-bottom,0px));
+  --head:calc(56px + var(--top));
+  border-radius:0;
+  overflow-x:hidden;
+ }
+ .tour .tour-head{
+  height:var(--head);padding:var(--top) var(--right) 0 var(--left);
+  position:sticky;top:0;z-index:4;gap:6px;
+ }
+ .tour .tour-head>div{display:none}
+ .tour #select-space{
+  font-size:16px;min-width:0;max-width:none;flex:0 1 auto;
+  padding:0 3px 0 0;margin:0 auto 0 0;text-overflow:ellipsis;
+ }
+ .tour .tour-head .close{width:44px;height:44px;flex:none}
+ .tour [data-details]{
+  display:inline-flex;font-size:13px;font-weight:500;gap:4px;
+  min-height:44px;flex:none;padding:0 4px;
+ }
+ .tour [data-details][aria-expanded=true] svg{transform:rotate(180deg)}
+ .tour .tour-body{display:block}
+ .tour .tour-body .stage,.tour.immersive .tour-body .stage{
+  height:calc(100dvh - var(--head));min-height:0;
+  padding:12px var(--right) var(--bottom) var(--left);
+ }
+ .tour .tour-body aside{
+  padding:24px max(20px,var(--right)) calc(14px + var(--bottom)) max(20px,var(--left));
+ }
+ .tour .layout:empty{display:none}
+ .tour .layout button,.tour .share{min-height:44px}
+ .tour .view-modes,.tour .toolbar{
+  box-shadow:0 4px 16px #09181224;border-radius:9px;
+  gap:1px;padding:3px;flex-direction:row;background:#fffdf6f7;
+ }
+ .tour .view-modes button,.tour .toolbar button{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  padding:0 8px;height:44px;min-width:44px;font-size:13px;border-radius:6px;
+ }
+ .tour .view-modes button:not([aria-pressed=true]) span{display:none}
+ .tour .view-modes [data-tools]{display:inline-flex}
+ .tour .view-modes [data-tools][aria-expanded=true]{background:#e5e9e0}
+ .tour .toolbar{display:none;inset:70px auto auto;transform:none}
+ .tour.show-tools .toolbar{display:flex}
+ .tour .walk-stick{
+  left:var(--left);bottom:var(--bottom);width:clamp(78px,22vw,94px);
+  background:#08231dbf;-webkit-touch-callout:none;
+ }
+ .tour .walk-stick>*{pointer-events:none}
+ .tour .wayfinding{right:var(--right);bottom:var(--bottom);gap:6px}
+ .tour .wayfinding>button{min-height:46px;gap:6px;padding:0 12px;font-size:13px;border-radius:8px}
+ .tour .first-person .hint{
+  bottom:calc(var(--bottom) + 105px);font-size:12px;max-width:min(90%,340px);
+  background:#0a191bd9;text-wrap:balance;line-height:1.45;
+ }
+ .tour .first-person .wait{z-index:1;pointer-events:none}
+
+ /* The map overlays the stage. A tap outside dismisses it without moving. */
+ .tour.show-map .walk-tools{pointer-events:auto;background:#07151170}
+ .tour.show-map :is(.walk-stick,.wayfinding>button,.view-modes,.toolbar){visibility:hidden}
+ .tour.show-map .wayfinding{inset:10px var(--right) var(--bottom) var(--left);display:block}
+ .tour.show-map #walk-map{
+  inset:0;margin:auto;height:fit-content;max-height:100%;width:min(100%,396px);
+  padding:12px;grid-template-columns:34% minmax(0,1fr);
+  background:#102d25;border:1px solid #fff1d638;border-radius:14px;
+  box-shadow:0 14px 55px #06110d66;overscroll-behavior:contain;
+ }
+ .tour [data-dismiss-map]{
+  display:flex;position:absolute;top:5px;right:5px;width:44px;height:44px;
+ }
+ .tour #walk-map .drawing{padding:0 10px 0 0}
+ .tour #walk-map .drawing svg{height:auto;max-height:248px}
+ .tour #walk-map .drawing text{font-size:4px;font-weight:600;paint-order:stroke;stroke:#102d25;stroke-width:.65px}
+ .tour .waypoints{padding-left:9px}
+ .tour .waypoints strong{display:flex;align-items:center;min-height:38px;font-size:11px}
+ .tour .waypoints button{
+  min-height:44px;font-size:14px;padding:4px 7px;gap:8px;border-radius:5px;
+ }
+ .tour .waypoints small{font-size:11px}
+ .tour #walk-map>[data-walk]{min-height:46px;font-weight:600;border-radius:6px}
+}
+@media(max-width:355px){
+ .tour #select-space{letter-spacing:-.025em}
+ .tour .tour-head{padding-inline:8px}
+ .tour .wayfinding>button{font-size:12px;padding:0 8px;gap:4px}
+ .tour .waypoints button{font-size:13px}
+ .tour .tour-head{gap:2px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .tour{--head:calc(49px + var(--top));--bottom:max(8px,env(safe-area-inset-bottom,0px))}
+ .tour .tour-body .stage,.tour.immersive .tour-body .stage{padding-top:6px}
+ .tour .view-modes button:not([aria-pressed=true]) span{display:inline}
+ .tour .toolbar{top:60px}
+ .tour .walk-stick{width:76px}
+ .tour.show-map .wayfinding{top:4px;bottom:4px}
+ .tour.show-map #walk-map{width:min(100%,590px);padding:6px 12px;grid-template-columns:20% 1fr}
+ .tour #walk-map .drawing{grid-row:1/3}
+ .tour #walk-map .drawing svg{max-height:192px}
+ .tour .waypoints{grid-template-columns:1fr 1fr;column-gap:4px}
+ .tour .waypoints strong{grid-column:1/-1;min-height:34px}
+ .tour .waypoints button{font-size:13px}
+ .tour #walk-map>[data-walk]{grid-column:2;margin:5px 0 0 9px;min-height:44px}
+ .tour [data-dismiss-map]{top:0}
+ .tour .hint{display:none}
+}
