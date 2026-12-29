@@ -76,7 +76,11 @@ function constraints(id,layout,w,d){
    }
   }
  }
- return (x,z)=>Math.abs(x)<=w-.34&&z>=-d+.37&&z<=d&&!blocks.some(hit=>hit(x,z))
+ return (x,z)=>{
+  if(Math.abs(x)>w-.34||z< -d+.37||z>d)return false
+  for(let i=0;i<blocks.length;i++)if(blocks[i](x,z))return false
+  return true
+ }
 }
 
 function walkable(settings,planters=[]){
@@ -87,9 +91,9 @@ function walkable(settings,planters=[]){
  return (x,z)=>{
   if(z>8.68||z< -56.4||Math.abs(x)>22)return false
   // Short, obstacle-free reveals extend through both wall surfaces.
-  for(const [id,door] of entryPairs){
-   const u=door.a?z-door.z:x-door.x, v=door.a?x-door.x:z-door.z
-   if(Math.abs(v)<.72&&Math.abs(u)<door.r-.255)return true
+  for(let i=0;i<doorBounds.length;i++){
+   const door=doorBounds[i]
+   if(Math.abs(x-door.x)<door.dx&&Math.abs(z-door.z)<door.dz)return true
   }
   const id=zoneAt(x,z)
   if(id==='lobby')return Math.abs(x)<1.88&&z< -9.15&&z> -32.65
@@ -101,9 +105,13 @@ function walkable(settings,planters=[]){
  }
 }
 const entryPairs=Object.entries(doors)
-function passageClear(can,x,z,tx,tz){
- const n=Math.ceil(Math.hypot(tx-x,tz-z)/.065)||1
- for(let j=1;j<=n;j++)if(!can(x+(tx-x)*j/n,z+(tz-z)*j/n))return false
+const doorBounds=Object.values(doors).map(({x,z,a,r})=>({
+ x,z,dx:a ? .72 : r-.255,dz:a ? r-.255 : .72
+}))
+const clearanceStep=.065
+function passageClear(can,x,z,tx,tz,n=Math.ceil(Math.hypot(tx-x,tz-z)/clearanceStep)||1){
+ const dx=tx-x,dz=tz-z
+ for(let j=1;j<=n;j++)if(!can(x+dx*j/n,z+dz*j/n))return false
  return true
 }
 // Search only on a destination request. Straighten the route with the same collision
@@ -130,30 +138,40 @@ function routeBetween(can,x,z,tx,tz){
  }
  return result
 }
+// A 20 cm navigation grid fits in 16-bit cell indices. Allocate scratch
+// storage on the first detour, then reuse it across synchronous searches.
+const routeStride=180,routeCells=routeStride*345
+const routeSteps=[-1,1,-routeStride,routeStride]
+let routeScratch
 function localRoute(can,x,z,tx,tz){
  if(!can(tx,tz))return []
  if(passageClear(can,x,z,tx,tz))return [[tx,tz]]
- const stride=180,N=stride*345,scale=5
+ const stride=routeStride,scale=5,edgeSamples=Math.ceil(1/scale/clearanceStep)
  const index=(a,b)=>Math.round((b+58)*scale)*stride+Math.round((a+23)*scale)
- const pos=i=>[i%stride/scale-23,Math.floor(i/stride)/scale-58]
- const start=index(x,z),end=index(tx,tz)
- const prev=new Int32Array(N),queue=new Int32Array(N)
+ const cellX=i=>i%stride/scale-23
+ const cellZ=i=>Math.floor(i/stride)/scale-58
+ const start=index(x,z),end=index(tx,tz),blocked=65535
+ if(!routeScratch)routeScratch={prev:new Uint16Array(routeCells),queue:new Uint16Array(routeCells)}
+ const {prev,queue}=routeScratch
+ prev.fill(0)
  let read=0,write=1
- queue[0]=start;prev[start]=-1
+ queue[0]=start;prev[start]=blocked
  while(read<write&&!prev[end]){
   const i=queue[read++]
-  const [a,b]=i===start?[x,z]:pos(i)
-  for(const j of [i-1,i+1,i-stride,i+stride]){
+  const a=i===start?x:cellX(i),b=i===start?z:cellZ(i)
+  for(let k=0;k<routeSteps.length;k++){
+   const j=i+routeSteps[k]
    if(prev[j])continue
-   const [u,v]=pos(j)
-   if(!can(u,v)){prev[j]=-2;continue}
-   if(!passageClear(can,a,b,u,v))continue
+   const u=cellX(j),v=cellZ(j)
+   if(!can(u,v)){prev[j]=blocked;continue}
+   // Only the first edge can start between grid points.
+   if(!passageClear(can,a,b,u,v,i===start?undefined:edgeSamples))continue
    prev[j]=i;queue[write++]=j
   }
  }
- if(prev[end]<=0)return []
+ if(!prev[end]||prev[end]===blocked)return []
  const points=[[tx,tz]]
- for(let i=end;i!==start;i=prev[i])points.push(pos(i))
+ for(let i=end;i!==start;i=prev[i])points.push([cellX(i),cellZ(i)])
  const path=[]
  for(let n=points.length-1;n>=0;){
   let k=0
@@ -177,6 +195,7 @@ function createWalker(host,camera,T,request,events){
  const quick=new Set(),keys=new Set(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const ray=new T.Raycaster(),point=new T.Vector3(),plane=new T.Plane(new T.Vector3(0,1,0),0)
  let active=false,x,z,yaw,pitch,place,can,settings,forward=0,side=0,pace=0,bob=0
+ let collisionSettings,collisionPlanters
  let path=[],auto=false,steer=true,travel=''
  let vx=0,vz=0,spin=0,dragX=0,dragY=0,routeSpeed=0
  // Integrate exponential easing over the actual frame interval. One second
@@ -184,7 +203,7 @@ function createWalker(host,camera,T,request,events){
  const ease=(dt,tau)=>-Math.expm1(-dt/tau)
  const settle=v=>Math.abs(v)<.001?0:v
  const stop=()=>{
-  path=[]
+  path.length=0
   if(travel){travel='';events.route('')}
   auto=false;routeSpeed=0
  }
@@ -198,7 +217,12 @@ function createWalker(host,camera,T,request,events){
   releaseKeys()
   if(!inside)return
   settings=model.settings
-  can=walkable(settings,model.planters)
+  // Switching to another space in the same hotel leaves the obstacles intact.
+  if(!can||collisionPlanters!==model.planters||itinerary.some(key=>collisionSettings[key]!==settings[key])){
+   collisionPlanters=model.planters
+   collisionSettings={...settings}
+   can=walkable(settings,collisionPlanters)
+  }
   place=id
   ;[x,z,yaw,pitch]=entrancePose(id,layout)
   bob=pace=0
@@ -219,10 +243,10 @@ function createWalker(host,camera,T,request,events){
   }
   auto=true;steer=true;travel=id;events.route(id);request()
  }
+ const pressed=code=>Number(keys.has(code)||quick.has(code))
  function tick(dt){
-  const oldX=x,oldZ=z
-  const k=code=>Number(keys.has(code)||quick.has(code))
-  const turnRate=(k('ArrowRight')-k('ArrowLeft'))*1.48
+  const oldX=x,oldZ=z,oldYaw=yaw
+  const turnRate=(pressed('ArrowRight')-pressed('ArrowLeft'))*1.48
   const tau=turnRate ? .052 : .014
   const change=(turnRate-spin)*ease(dt,tau)
   yaw+=turnRate*dt-change*tau
@@ -254,8 +278,8 @@ function createWalker(host,camera,T,request,events){
    x+=dx*f;z+=dz*f
    if(f===1){path.shift();if(!path.length)stop()}
   }else{
-   const u=forward+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown'),v=side+k('KeyD')-k('KeyA')
-   const f=(k('ShiftLeft')||k('ShiftRight')?3.8:2.45)/Math.max(1,Math.hypot(u,v))
+   const u=forward+pressed('KeyW')-pressed('KeyS')+pressed('ArrowUp')-pressed('ArrowDown'),v=side+pressed('KeyD')-pressed('KeyA')
+   const f=(pressed('ShiftLeft')||pressed('ShiftRight')?3.8:2.45)/Math.max(1,Math.hypot(u,v))
    const targetX=v*f,targetZ=u*f
    // Brake faster than we accelerate, especially when lining up with a door.
    const tx=targetX ? .066 : .023,tz=targetZ ? .066 : .023
@@ -266,11 +290,11 @@ function createWalker(host,camera,T,request,events){
    const dz=-advance*Math.cos(yaw)+strafe*Math.sin(yaw)
    const steps=Math.ceil(Math.hypot(dx,dz)/.056)
    for(let n=0;n<steps;n++){
-    if(can(x+dx/steps,z))x+=dx/steps
-    if(can(x,z+dz/steps))z+=dz/steps
+    if(dx&&can(x+dx/steps,z))x+=dx/steps
+    if(dz&&can(x,z+dz/steps))z+=dz/steps
    }
   }
-  quick.clear()
+  if(quick.size)quick.clear()
   const moved=Math.hypot(x-oldX,z-oldZ)
   pace+=moved*8.4
   bob=reduced?0:T.MathUtils.lerp(bob,Math.min(.007,moved*.0033/Math.max(dt,.001)),ease(dt,.081))
@@ -278,7 +302,7 @@ function createWalker(host,camera,T,request,events){
   camera.rotation.set(pitch,-yaw,0,'YXZ')
   const next=zoneAt(x,z)
   if(next!==place){place=next;events.place(place,settings[place])}
-  events.position(x,z,yaw)
+  if(dt===0||x!==oldX||z!==oldZ||yaw!==oldYaw)events.position(x,z,yaw)
   return keys.size>0||path.length>0||!!forward||!!side||!!vx||!!vz||!!spin||!!dragX||!!dragY||bob>.0003
  }
  function keydown(e){

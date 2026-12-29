@@ -1518,7 +1518,12 @@ function createFinishes(T,renderer,redraw,handheld=false){
   if(kind==='metal')return new T.MeshStandardMaterial({roughness:.29,metalness:.46})
   if(kind==='lacquer')return new T.MeshStandardMaterial({roughness:.14,metalness:.37,envMapIntensity:.95})
   const settings=library[kind], tex=settings?texture(kind):null
-  const mat=new T.MeshStandardMaterial({roughness:settings?.[1]??.64,map:tex,bumpMap:handheld?null:tex,bumpScale:settings?.[2]??0})
+  // The phone path retains texture detail, local light falloff and shadows
+  // without calculating specular reflections for every matte surface.
+  const diffuse=handheld&&kind!=='onyx'
+  const mat=diffuse
+   ?new T.MeshLambertMaterial({map:tex})
+   :new T.MeshStandardMaterial({roughness:settings?.[1]??.64,map:tex,bumpMap:handheld?null:tex,bumpScale:settings?.[2]??0})
   const zone=id==='arrival'?0:id==='garden'?1:id==='grand'?2:id==='studio'?3:id==='lobby'?5:4
   // Finish parameters vary per material, not per compiled GPU program.
   mat.customProgramCacheKey=()=> 'finish-'+zone
@@ -1549,6 +1554,9 @@ function createFinishes(T,renderer,redraw,handheld=false){
      diffuseColor.rgb*=clamp(vec3(1.)+finishParams.y*(mix(vec3(luminance),surface,finishParams.z)-finishParams.w),.28,2.55);
     #endif
    `).replace('#include <opaque_fragment>',`
+    #ifdef LAMBERT
+     outgoingLight+=diffuseColor.rgb*vec3(.071,.059,.042);
+    #endif
     vec3 p=vSite;
     float heightFade=smoothstep(.0,1.15,p.y);
     float warmth=0.;
@@ -2776,7 +2784,11 @@ function constraints(id,layout,w,d){
    }
   }
  }
- return (x,z)=>Math.abs(x)<=w-.34&&z>=-d+.37&&z<=d&&!blocks.some(hit=>hit(x,z))
+ return (x,z)=>{
+  if(Math.abs(x)>w-.34||z< -d+.37||z>d)return false
+  for(let i=0;i<blocks.length;i++)if(blocks[i](x,z))return false
+  return true
+ }
 }
 
 function walkable(settings,planters=[]){
@@ -2787,9 +2799,9 @@ function walkable(settings,planters=[]){
  return (x,z)=>{
   if(z>8.68||z< -56.4||Math.abs(x)>22)return false
   // Short, obstacle-free reveals extend through both wall surfaces.
-  for(const [id,door] of entryPairs){
-   const u=door.a?z-door.z:x-door.x, v=door.a?x-door.x:z-door.z
-   if(Math.abs(v)<.72&&Math.abs(u)<door.r-.255)return true
+  for(let i=0;i<doorBounds.length;i++){
+   const door=doorBounds[i]
+   if(Math.abs(x-door.x)<door.dx&&Math.abs(z-door.z)<door.dz)return true
   }
   const id=zoneAt(x,z)
   if(id==='lobby')return Math.abs(x)<1.88&&z< -9.15&&z> -32.65
@@ -2801,9 +2813,13 @@ function walkable(settings,planters=[]){
  }
 }
 const entryPairs=Object.entries(doors)
-function passageClear(can,x,z,tx,tz){
- const n=Math.ceil(Math.hypot(tx-x,tz-z)/.065)||1
- for(let j=1;j<=n;j++)if(!can(x+(tx-x)*j/n,z+(tz-z)*j/n))return false
+const doorBounds=Object.values(doors).map(({x,z,a,r})=>({
+ x,z,dx:a ? .72 : r-.255,dz:a ? r-.255 : .72
+}))
+const clearanceStep=.065
+function passageClear(can,x,z,tx,tz,n=Math.ceil(Math.hypot(tx-x,tz-z)/clearanceStep)||1){
+ const dx=tx-x,dz=tz-z
+ for(let j=1;j<=n;j++)if(!can(x+dx*j/n,z+dz*j/n))return false
  return true
 }
 // Search only on a destination request. Straighten the route with the same collision
@@ -2830,30 +2846,40 @@ function routeBetween(can,x,z,tx,tz){
  }
  return result
 }
+// A 20 cm navigation grid fits in 16-bit cell indices. Allocate scratch
+// storage on the first detour, then reuse it across synchronous searches.
+const routeStride=180,routeCells=routeStride*345
+const routeSteps=[-1,1,-routeStride,routeStride]
+let routeScratch
 function localRoute(can,x,z,tx,tz){
  if(!can(tx,tz))return []
  if(passageClear(can,x,z,tx,tz))return [[tx,tz]]
- const stride=180,N=stride*345,scale=5
+ const stride=routeStride,scale=5,edgeSamples=Math.ceil(1/scale/clearanceStep)
  const index=(a,b)=>Math.round((b+58)*scale)*stride+Math.round((a+23)*scale)
- const pos=i=>[i%stride/scale-23,Math.floor(i/stride)/scale-58]
- const start=index(x,z),end=index(tx,tz)
- const prev=new Int32Array(N),queue=new Int32Array(N)
+ const cellX=i=>i%stride/scale-23
+ const cellZ=i=>Math.floor(i/stride)/scale-58
+ const start=index(x,z),end=index(tx,tz),blocked=65535
+ if(!routeScratch)routeScratch={prev:new Uint16Array(routeCells),queue:new Uint16Array(routeCells)}
+ const {prev,queue}=routeScratch
+ prev.fill(0)
  let read=0,write=1
- queue[0]=start;prev[start]=-1
+ queue[0]=start;prev[start]=blocked
  while(read<write&&!prev[end]){
   const i=queue[read++]
-  const [a,b]=i===start?[x,z]:pos(i)
-  for(const j of [i-1,i+1,i-stride,i+stride]){
+  const a=i===start?x:cellX(i),b=i===start?z:cellZ(i)
+  for(let k=0;k<routeSteps.length;k++){
+   const j=i+routeSteps[k]
    if(prev[j])continue
-   const [u,v]=pos(j)
-   if(!can(u,v)){prev[j]=-2;continue}
-   if(!passageClear(can,a,b,u,v))continue
+   const u=cellX(j),v=cellZ(j)
+   if(!can(u,v)){prev[j]=blocked;continue}
+   // Only the first edge can start between grid points.
+   if(!passageClear(can,a,b,u,v,i===start?undefined:edgeSamples))continue
    prev[j]=i;queue[write++]=j
   }
  }
- if(prev[end]<=0)return []
+ if(!prev[end]||prev[end]===blocked)return []
  const points=[[tx,tz]]
- for(let i=end;i!==start;i=prev[i])points.push(pos(i))
+ for(let i=end;i!==start;i=prev[i])points.push([cellX(i),cellZ(i)])
  const path=[]
  for(let n=points.length-1;n>=0;){
   let k=0
@@ -2877,6 +2903,7 @@ function createWalker(host,camera,T,request,events){
  const quick=new Set(),keys=new Set(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const ray=new T.Raycaster(),point=new T.Vector3(),plane=new T.Plane(new T.Vector3(0,1,0),0)
  let active=false,x,z,yaw,pitch,place,can,settings,forward=0,side=0,pace=0,bob=0
+ let collisionSettings,collisionPlanters
  let path=[],auto=false,steer=true,travel=''
  let vx=0,vz=0,spin=0,dragX=0,dragY=0,routeSpeed=0
  // Integrate exponential easing over the actual frame interval. One second
@@ -2884,7 +2911,7 @@ function createWalker(host,camera,T,request,events){
  const ease=(dt,tau)=>-Math.expm1(-dt/tau)
  const settle=v=>Math.abs(v)<.001?0:v
  const stop=()=>{
-  path=[]
+  path.length=0
   if(travel){travel='';events.route('')}
   auto=false;routeSpeed=0
  }
@@ -2898,7 +2925,12 @@ function createWalker(host,camera,T,request,events){
   releaseKeys()
   if(!inside)return
   settings=model.settings
-  can=walkable(settings,model.planters)
+  // Switching to another space in the same hotel leaves the obstacles intact.
+  if(!can||collisionPlanters!==model.planters||itinerary.some(key=>collisionSettings[key]!==settings[key])){
+   collisionPlanters=model.planters
+   collisionSettings={...settings}
+   can=walkable(settings,collisionPlanters)
+  }
   place=id
   ;[x,z,yaw,pitch]=entrancePose(id,layout)
   bob=pace=0
@@ -2919,10 +2951,10 @@ function createWalker(host,camera,T,request,events){
   }
   auto=true;steer=true;travel=id;events.route(id);request()
  }
+ const pressed=code=>Number(keys.has(code)||quick.has(code))
  function tick(dt){
-  const oldX=x,oldZ=z
-  const k=code=>Number(keys.has(code)||quick.has(code))
-  const turnRate=(k('ArrowRight')-k('ArrowLeft'))*1.48
+  const oldX=x,oldZ=z,oldYaw=yaw
+  const turnRate=(pressed('ArrowRight')-pressed('ArrowLeft'))*1.48
   const tau=turnRate ? .052 : .014
   const change=(turnRate-spin)*ease(dt,tau)
   yaw+=turnRate*dt-change*tau
@@ -2954,8 +2986,8 @@ function createWalker(host,camera,T,request,events){
    x+=dx*f;z+=dz*f
    if(f===1){path.shift();if(!path.length)stop()}
   }else{
-   const u=forward+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown'),v=side+k('KeyD')-k('KeyA')
-   const f=(k('ShiftLeft')||k('ShiftRight')?3.8:2.45)/Math.max(1,Math.hypot(u,v))
+   const u=forward+pressed('KeyW')-pressed('KeyS')+pressed('ArrowUp')-pressed('ArrowDown'),v=side+pressed('KeyD')-pressed('KeyA')
+   const f=(pressed('ShiftLeft')||pressed('ShiftRight')?3.8:2.45)/Math.max(1,Math.hypot(u,v))
    const targetX=v*f,targetZ=u*f
    // Brake faster than we accelerate, especially when lining up with a door.
    const tx=targetX ? .066 : .023,tz=targetZ ? .066 : .023
@@ -2966,11 +2998,11 @@ function createWalker(host,camera,T,request,events){
    const dz=-advance*Math.cos(yaw)+strafe*Math.sin(yaw)
    const steps=Math.ceil(Math.hypot(dx,dz)/.056)
    for(let n=0;n<steps;n++){
-    if(can(x+dx/steps,z))x+=dx/steps
-    if(can(x,z+dz/steps))z+=dz/steps
+    if(dx&&can(x+dx/steps,z))x+=dx/steps
+    if(dz&&can(x,z+dz/steps))z+=dz/steps
    }
   }
-  quick.clear()
+  if(quick.size)quick.clear()
   const moved=Math.hypot(x-oldX,z-oldZ)
   pace+=moved*8.4
   bob=reduced?0:T.MathUtils.lerp(bob,Math.min(.007,moved*.0033/Math.max(dt,.001)),ease(dt,.081))
@@ -2978,7 +3010,7 @@ function createWalker(host,camera,T,request,events){
   camera.rotation.set(pitch,-yaw,0,'YXZ')
   const next=zoneAt(x,z)
   if(next!==place){place=next;events.place(place,settings[place])}
-  events.position(x,z,yaw)
+  if(dt===0||x!==oldX||z!==oldZ||yaw!==oldYaw)events.position(x,z,yaw)
   return keys.size>0||path.length>0||!!forward||!!side||!!vx||!!vz||!!spin||!!dragX||!!dragY||bob>.0003
  }
  function keydown(e){
@@ -3163,7 +3195,7 @@ function buildGallery(T,finishes,group,decor,openings){
    panels.push({mesh,items})
   }
   let lastSlide=-1
-  const limits=new T.Box3().setFromCenterAndSize(new T.Vector3(x,.36+h/2,z),new T.Vector3(a?.41:2*r+.2,h+.25,a?2*r+.2:.41))
+  const limits=new T.Box3()
   moves[id]=(px,pz,visible,frustum,current)=>{
    const across=a?pz-z:px-x,depth=a?px-x:pz-z
    const dist=Math.hypot(Math.max(0,Math.abs(across)-r+.12),depth)
@@ -3177,7 +3209,14 @@ function buildGallery(T,finishes,group,decor,openings){
     }
     lastSlide=slide
    }
-   return root.visible&&u>0&&(dist<.6||frustum.intersectsBox(limits))
+   if(!root.visible||u===0)return 0
+   // Only the gap between the leaves can reveal another room. Keep a
+   // small tolerance for the frame thickness when passing the threshold.
+   const gap=Math.min(r,slide-r*.5)+.045
+   const dx=a?.045:gap,dz=a?gap:.045
+   limits.min.set(x-dx,.33,z-dz)
+   limits.max.set(x+dx,.39+h,z+dz)
+   return dist<.6||frustum.intersectsBox(limits)?gap:0
   }
  }
  return moves
@@ -3245,45 +3284,94 @@ function artwork(T,group,box){
 
 // A single scene graph stays mounted. Cull rooms only behind closed, opaque doors.
 function createProperty(T,RoundedBoxGeometry,Reflector,finishes,settings){
- const group=new T.Group(),areas={},planters=[],mirrors=[],reflectors=[]
+ const group=new T.Group(),areas={},planters=[]
  const gallery=new T.Group(),decor=new T.Group(),openings=new T.Group()
  group.add(gallery,decor,openings)
  const moves=buildGallery(T,finishes,gallery,decor,openings)
  const frustum=new T.Frustum(),viewProjection=new T.Matrix4()
- for(const [id] of entryPairs){
+ function mount(id){
   const p=property[id]
   const room=createModel(id,settings[id]==='ceremony'?'theatre':settings[id],T,RoundedBoxGeometry,Reflector,finishes,true)
-  if(id==='garden'||id==='room')mirrors.push(room)
   if(id==='arrival')planters.push(...room.planters)
   room.group.position.set(p.x,id==='arrival'?0:.36,p.z)
   room.group.rotation.y=p.yaw
   room.group.name=id
   group.add(room.group)
-  areas[id]=room.group
-  // The default bounding sphere of a long, shallow mirror overlaps the
-  // camera even when the whole pool is behind it. Test the fixed plane instead.
-  for(const plane of room.group.children.filter(o=>o.isReflector)){
-   room.group.updateMatrixWorld(true)
-   reflectors.push([plane,new T.Box3().setFromObject(plane)])
-  }
   // Keep lamp count constant while walking to avoid recompiling shaders at doors.
   for(const light of room.group.children.filter(o=>o.isLight))group.attach(light)
+  room.group.updateMatrixWorld(true)
+  const batches=[],mirrors=[]
+  for(const mesh of room.group.children){
+   // Fixed furnishings have tighter world-space bounds than Three's default
+   // spheres. Point sprites extend past their vertices, so leave those alone.
+   if(mesh.isMesh){
+    const entries=mesh.isReflector?mirrors:batches
+    entries.push([mesh,new T.Box3().setFromObject(mesh).expandByScalar(.005)])
+   }
+   mesh.matrixAutoUpdate=false
+   mesh.matrixWorldAutoUpdate=false
+  }
+  areas[id]={room,batches,mirrors}
+ }
+ for(const [id] of entryPairs)mount(id)
+
+ // Intersect a room's fixed bounds with the horizontal wedge seen through
+ // its open door. Use the wider end of the wedge for each side of the box.
+ function throughDoor(id,door,gap,x,z,items){
+  const side=door.a!==0,along=side?'z':'x',depth=side?'x':'z'
+  const sign=side?Math.sign(door.x):id==='arrival'?1:-1
+  const distance=sign*(door[depth]-(side?x:z))
+  const across=(side?z:x)-door[along]
+  const lo=(-gap-across)/Math.max(distance,.1),hi=(gap-across)/Math.max(distance,.1)
+  for(const [mesh,b] of items){
+   mesh.visible=frustum.intersectsBox(b)
+   if(!mesh.visible||distance<.3)continue
+   const near=sign*((sign>0?b.min:b.max)[depth]-door[depth])
+   if(near<0)continue
+   const far=sign*((sign>0?b.max:b.min)[depth]-door[depth])
+   mesh.visible=b.max[along]>=door[along]-gap+lo*(lo<0?far:near)
+             && b.min[along]<=door[along]+gap+hi*(hi>0?far:near)
+  }
  }
  return {group,settings,planters,connected:true,width:34,depth:66,height:8,
-  motion(active,time){for(const room of mirrors)room.motion(active,time)},
+  replaceArea(id){
+   if(id!=='garden'&&id!=='studio'&&id!=='grand')return
+   const previous=areas[id].room
+   mount(id)
+   group.remove(previous.group)
+   return previous
+  },
+  motion(active,time){
+   areas.garden.room.motion(active,time)
+   areas.room.room.motion(active,time)
+  },
   showCasters(){
-   for(const area of Object.values(areas))area.visible=true
+   for(const {room,batches} of Object.values(areas)){
+    room.group.visible=true
+    for(const [mesh] of batches)mesh.visible=true
+   }
   },
   updateCutaway(camera){
    const {x,z}=camera.position,current=zoneAt(x,z)
    camera.updateMatrixWorld()
    frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-   for(const [plane,bounds] of reflectors)plane.visible=frustum.intersectsBox(bounds)
-   const lobby=current==='lobby'||moves[current](x,z,true,frustum,current)
+   const lobby=current==='lobby'||!!moves[current](x,z,true,frustum,current)
    gallery.visible=lobby||current==='garden'||current==='arrival'
    decor.visible=lobby
-   for(const [id] of entryPairs){
-    areas[id].visible=id===current||moves[id](x,z,lobby,frustum,current)
+   for(const [id,door] of entryPairs){
+    const {room,batches,mirrors}=areas[id]
+    const gap=id===current?0:moves[id](x,z,lobby,frustum,current)
+    room.group.visible=id===current||gap>0
+    if(!room.group.visible)continue
+    // A mirror sees beyond the primary camera. Keep the full room available
+    // to its secondary pass, including fixtures behind the visitor.
+    let reflecting=false
+    for(const [plane,bounds] of mirrors){
+     plane.visible=frustum.intersectsBox(bounds)
+     reflecting=reflecting||plane.visible
+    }
+    if(gap&&!reflecting)throughDoor(id,door,gap,x,z,batches)
+    else for(const [mesh,bounds] of batches)mesh.visible=reflecting||frustum.intersectsBox(bounds)
    }
   }
  }
@@ -3298,6 +3386,93 @@ async function getEngine() {
  finally{clearTimeout(timer)}
 }
 
+// Retain only exact, stationary entry views on the GPU, never read pixels
+// back into JavaScript. A single draw can present a repeat visit while the
+// walker's real camera and the sliding doors are already at the destination.
+function createEntryFrames(T,renderer,handheld){
+ const views=new Map(),previews=new Map(),scene=new T.Scene()
+ // A first visit can use the wider capture made by tools/entry-frames.mjs.
+ // If the image is unavailable or still loading, render the live scene.
+ function preload(id,layout){
+  const key=id+'/'+layout
+  if(previews.has(key)||navigator.connection?.saveData)return
+  const image=new Image()
+  image.decoding='async';image.fetchPriority='low'
+  image.src=asset('images/thumb/walk-'+id+'-'+layout+'.webp')
+  previews.set(key,image)
+ }
+ function prepare(id){
+  for(const layout of layouts[id])preload(id,layout)
+ }
+ const screen=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+  uniforms:{stored:{value:null},crop:{value:new T.Vector2(1,1)}},
+  vertexShader:`varying vec2 coord;
+   uniform vec2 crop;
+   void main(){coord=(uv-.5)*crop+.5;gl_Position=vec4(position.xy,0.,1.);}`,
+  fragmentShader:`uniform sampler2D stored;
+   varying vec2 coord;
+   void main(){gl_FragColor=texture2D(stored,coord);}`,
+  depthTest:false,depthWrite:false,toneMapped:false
+ }))
+ screen.frustumCulled=false
+ scene.add(screen)
+ function clear(){
+  screen.material.uniforms.stored.value=null
+  for(const texture of views.values())texture.dispose()
+  views.clear()
+ }
+ return {
+  clear,prepare,
+  preload(settings){
+   for(const id of itinerary)preload(id,settings[id])
+  },
+  has:key=>views.has(key),
+  preview(key,camera){
+   const image=previews.get(key)
+   if(!image?.complete||!image.naturalWidth)return false
+   // Crop in projection space, not by CSS aspect ratio. This also matches
+   // the taller field of view used when the phone is upright.
+   const v=Math.tan(camera.fov*Math.PI/360)/Math.tan(78*Math.PI/360)
+   const u=v*camera.aspect*image.naturalHeight/image.naturalWidth
+   if(u>1||v>1)return false
+   const texture=new T.Texture(image)
+   texture.generateMipmaps=false
+   texture.minFilter=T.LinearFilter
+   texture.needsUpdate=true
+   scene.name='entry-preview'
+   screen.material.uniforms.stored.value=texture
+   screen.material.uniforms.crop.value.set(u,v)
+   renderer.render(scene,camera)
+   screen.material.uniforms.stored.value=null
+   texture.dispose()
+   return true
+  },
+  save(key){
+   const {width,height}=renderer.domElement
+   // Bound the cache by pixel count, including on high-DPI tablets.
+   const limit=Math.floor((handheld?6000000:10000000)/(width*height))
+   if(limit<2||views.has(key))return
+   let texture
+   if(views.size>=limit){
+    const first=views.keys().next().value
+    texture=views.get(first)
+    views.delete(first)
+   }else texture=new T.FramebufferTexture(width,height)
+   renderer.copyFramebufferToTexture(texture)
+   views.set(key,texture)
+  },
+  show(key,camera){
+   const texture=views.get(key)
+   views.delete(key);views.set(key,texture)
+   scene.name='entrance-frame'
+   screen.material.uniforms.crop.value.set(1,1)
+   screen.material.uniforms.stored.value=texture
+   renderer.render(scene,camera)
+  },
+  dispose(){clear();previews.clear();screen.material.dispose();screen.geometry.dispose()}
+ }
+}
+
 function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events) {
  const handheld=matchMedia('(pointer: coarse), (max-width: 700px)').matches
  const renderer = new THREE.WebGLRenderer({ antialias:!handheld, alpha:true, powerPreference:'high-performance' })
@@ -3306,27 +3481,37 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  renderer.shadowMap.enabled = true
  renderer.shadowMap.autoUpdate=false
  renderer.shadowMap.type = THREE.PCFSoftShadowMap
- // Keep still views sharp. Only the moving view adapts to a slow GPU.
- let width=0,height=0,detailRatio=1,motionRatio=1,scale=1
+ // The first frame of a jump has its own pixel budget. Switches supersede
+ // queued detail work, and only the last destination gets a sharp redraw.
+ const entries=createEntryFrames(THREE,renderer,handheld)
+ let width=0,height=0,detailRatio=1,motionRatio=1,jumpRatio=1,scale=1
  let inputChanged=false,qualityTimer=0,samples=0,elapsedMs=0,continuing=false
- function resolution(moving){
+ let jump=false,refine=false,entry=false,loaded=false
+ const entryPosition=new THREE.Vector3(),entryRotation=new THREE.Quaternion()
+ function resolution(ratio){
   if(!width||!height)return
-  const ratio=moving?motionRatio*scale:detailRatio
   if(renderer.getPixelRatio()!==ratio||canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio)){
    renderer.setDrawingBufferSize(width,height,ratio)
   }
  }
- function quality(moving,delta){
+ function cancelDetail(){
+  if(qualityTimer)clearTimeout(qualityTimer)
+  qualityTimer=0;refine=false
+ }
+ function quality(moving,delta,fast){
   if(!moving){
+   if(fast)resolution(jumpRatio)
+   else if(refine)resolution(detailRatio)
+   refine=false
    if(!qualityTimer&&renderer.getPixelRatio()!==detailRatio){
     qualityTimer=setTimeout(()=>{
      qualityTimer=0
-     if(!disposed&&host.clientWidth){resolution(false);request()}
-    },175)
+     if(!disposed&&host.clientWidth){refine=true;request()}
+    },fast?220:175)
    }
    return
   }
-  if(qualityTimer){clearTimeout(qualityTimer);qualityTimer=0}
+  cancelDetail()
   if(continuing&&delta>0){
    elapsedMs+=Math.min(delta,100)
    if(++samples===12){
@@ -3336,7 +3521,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
     elapsedMs=samples=0
    }
   }
-  resolution(true)
+  resolution(motionRatio*scale)
  }
  const canvas=renderer.domElement
  canvas.tabIndex=0
@@ -3414,9 +3599,41 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  const bakeCamera=new THREE.PerspectiveCamera(30,1,.1,2)
  bakeCamera.position.y=500
  let bake=false
+ // Queue shader linking and shared texture uploads in small idle tasks.
+ // Nothing here draws a hidden scene or takes a frame away from live input.
+ const warmZones=['garden','room','studio','grand','arrival']
+ const warmTextures=[],seenTextures=new Set()
+ let idleTask=0
+ function prepareNext(){
+  if(disposed||!loaded||!model?.connected||host.hidden||frame||continuing||points.size||
+     idleTask||document.hidden||!(warmTextures.length||warmZones.length))return
+  const prepare=()=>{
+   idleTask=0
+   if(disposed||!model?.connected||host.hidden||frame||continuing||points.size||document.hidden)return
+   if(warmTextures.length){
+    renderer.initTexture(warmTextures.shift())
+   }else{
+    const id=warmZones.shift()
+    const area=hotel.group.getObjectByName(id)
+    if(id!==uid.split('/')[0]&&area){
+     // compile() queues the programs without polling for completion or
+     // retaining disposed materials when a layout changes during a switch.
+     renderer.compile(area,camera,scene)
+     for(const mesh of area.children){
+      const map=mesh.material?.map
+      if(map?.userData.shared&&map.image?.width&&!seenTextures.has(map)){
+       seenTextures.add(map);warmTextures.push(map)
+      }
+     }
+    }
+   }
+   prepareNext()
+  }
+  idleTask=window.requestIdleCallback?requestIdleCallback(prepare):setTimeout(prepare,85)
+ }
  function render(time){
   frame=0
-  if(!model||disposed||mode===null||!width||!height){continuing=false;return}
+  if(!model||disposed||mode===null||!width||!height||host.hidden){continuing=false;return}
   // An idle interval is not elapsed walking time.
   const delta=continuing?Math.max(0,time-prev):1000/60
   const dt=Math.min(.066,delta/1000)
@@ -3445,20 +3662,36 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   }
   if(mode!=='inside')camera.lookAt(target)
   camera.updateProjectionMatrix()
-  if(bake&&model.connected){
-   model.showCasters()
-   renderer.shadowMap.needsUpdate=true
-   renderer.render(scene,bakeCamera)
-   bake=false
-  }
   const moving=rotating||walking||inputChanged||!!points.size
   inputChanged=false
-  quality(moving,delta)
-  model.updateCutaway?.(camera)
-  model.motion?.(moving,time)
-  renderer.render(scene,camera)
+  const fast=jump&&!moving
+  jump=false
+  if(entry&&(moving||!camera.position.equals(entryPosition)||!camera.quaternion.equals(entryRotation)))entry=false
+  // Rendering a stored entrance must not trigger a pending shadow bake.
+  if(entry&&entries.has(uid)){
+   cancelDetail()
+   resolution(detailRatio)
+   entries.show(uid,camera)
+  }else{
+   quality(moving,delta,fast)
+   // No animation or input lock. Any gesture discards this one frame and
+   // renders directly from the new position on the next animation tick.
+   if(!(fast&&entry&&entries.preview(uid,camera))){
+    if(bake&&model.connected){
+     model.showCasters()
+     renderer.shadowMap.needsUpdate=true
+     renderer.render(scene,bakeCamera)
+     bake=false
+    }
+    model.updateCutaway?.(camera)
+    model.motion?.(moving,time)
+    renderer.render(scene,camera)
+    if(entry&&loaded&&renderer.getPixelRatio()===detailRatio)entries.save(uid)
+   }
+  }
   continuing=rotating||walking
   if(continuing||(moving&&!points.size))request()
+  else if(!moving&&!fast)prepareNext()
  }
  function request(){
   if(!disposed&&!frame)frame=requestAnimationFrame(render)
@@ -3471,12 +3704,21 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
     const native=devicePixelRatio||1
     detailRatio=Math.min(Math.max(1.25,native),2,Math.sqrt(3400000/(w*h)))
     motionRatio=Math.min(native,handheld?1.25:1.5,Math.sqrt((handheld?660000:1250000)/(w*h)))
-    resolution(false)
+    jumpRatio=Math.min(motionRatio,handheld?.9:1,Math.sqrt((handheld?240000:580000)/(w*h)))
+    entries.clear()
+    cancelDetail()
+    resolution(jump?jumpRatio:detailRatio)
     camera.aspect=w/h
    }
    request()
   }
  }
+ canvas.addEventListener('webglcontextrestored',()=>{
+  entries.clear()
+  bake=!!model?.connected
+  renderer.shadowMap.needsUpdate=true
+  request()
+ })
  const ro=new ResizeObserver(resize)
  ro.observe(host)
  function reset(){
@@ -3486,7 +3728,12 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   zoom=1
   const [id,layout]=uid.split('/')
   walker.set(id,layout,model,mode==='inside')
-  if(mode==='inside')walker.tick(0)
+  entry=mode==='inside'
+  if(entry){
+   walker.tick(0)
+   entryPosition.copy(camera.position);entryRotation.copy(camera.quaternion)
+  }
+  inputChanged=false
   continuing=false
   if(!model.connected)renderer.shadowMap.needsUpdate=true
   request()
@@ -3508,41 +3755,73 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
   })
   used.forEach(it=>it.dispose())
  }
- function set(id,layout,next){
-  const changed=uid!==id+'/'+layout,inside=next==='inside'
-  const seating=settings[id]!==layout
-  if(inside!==!!model?.connected||changed){
-   const sameWorld=inside&&model?.connected&&!seating
-   if(model?.connected)scene.remove(model.group)
-   else releaseGroup(model)
-   if(seating&&hotel){releaseGroup(hotel);hotel=null}
-   settings[id]=layout
-   if(inside){
-    if(!hotel)hotel=createProperty(THREE,RoundedBoxGeometry,Reflector,finishes,settings)
-    model=hotel
-    hotelLighting()
-   }else{
-    sun.target.position.set(0,0,0)
-    illuminate(id)
-    model=createModel(id,layout==='ceremony'?'theatre':layout,THREE,RoundedBoxGeometry,Reflector,finishes)
+ // Keep a few recent orbit/plan models ready as well. An indoor layout
+ // edit replaces one venue, preserving the corridor, lamps and other rooms.
+ const models=new Map()
+ function standalone(id,layout){
+  const key=id+'/'+layout
+  let item=models.get(key)
+  if(item)models.delete(key)
+  else{
+   if(models.size>=(handheld?2:3)){
+    const oldest=models.keys().next().value
+    releaseGroup(models.get(oldest))
+    models.delete(oldest)
    }
-   scene.add(model.group)
-   mode=null
-   uid=id+'/'+layout
-   const dim=inside?35:Math.max(model.width,model.depth)*.78
-   Object.assign(sun.shadow.camera,{left:-dim,right:dim,top:dim,bottom:-dim,near:.5,far:inside?100:65})
-   sun.shadow.camera.updateProjectionMatrix()
-   if(!sameWorld){
-    bake=inside
-    renderer.shadowMap.needsUpdate=true
-   }
+   item=createModel(id,layout==='ceremony'?'theatre':layout,THREE,RoundedBoxGeometry,Reflector,finishes)
   }
-  if(next!==mode){
+  models.set(key,item)
+  return item
+ }
+ function set(id,layout,next){
+  const key=id+'/'+layout,changed=uid!==key,inside=next==='inside'
+  const seating=settings[id]!==layout
+  const sameWorld=inside&&model?.connected
+  const reselect=changed||inside!==!!model?.connected
+  if(reselect||mode!==next){
+   jump=!!model
+   cancelDetail()
+   if(seating){
+    settings[id]=layout
+    entries.clear()
+    if(hotel)releaseGroup(hotel.replaceArea(id))
+   }
+   if(reselect&&!sameWorld){
+    if(model)scene.remove(model.group)
+    if(inside){
+     if(!hotel){
+      hotel=createProperty(THREE,RoundedBoxGeometry,Reflector,finishes,settings)
+      finishes.loaded().then(()=>{
+       if(disposed)return
+       loaded=true
+       entries.preload(settings)
+       prepareNext()
+      })
+     }
+     model=hotel
+     hotelLighting()
+    }else{
+     sun.target.position.set(0,0,0)
+     illuminate(id)
+     model=standalone(id,layout)
+    }
+    scene.add(model.group)
+    const dim=inside?35:Math.max(model.width,model.depth)*.78
+    Object.assign(sun.shadow.camera,{left:-dim,right:dim,top:dim,bottom:-dim,near:.5,far:inside?100:65})
+    sun.shadow.camera.updateProjectionMatrix()
+   }
+   if(!sameWorld||seating){
+    bake=inside
+    renderer.shadowMap.needsUpdate=!inside
+   }
+   uid=key
+   if(inside&&layouts[id].length>1)entries.prepare(id)
    mode=next
    reset()
   }else if(inside)walker.activate()
   canvas.style.cursor=mode==='plan'?'default':'grab'
-  resize()
+  if(!width||!height)resize()
+  else request()
  }
  function rotate(dx,dy){
   inputChanged=true
@@ -3607,11 +3886,18 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  }
  return {set,action,walker,loaded:finishes.loaded,hide(keepPosition=false){walker.pause();if(!keepPosition)mode=null;rotating=false},isSpinning:()=>rotating,destroy(){
   disposed=true
-  clearTimeout(qualityTimer)
+  if(idleTask){
+   if(window.cancelIdleCallback)cancelIdleCallback(idleTask)
+   else clearTimeout(idleTask)
+  }
+  cancelDetail()
   walker.destroy();finishes.destroy()
   ro.disconnect();cancelAnimationFrame(frame)
-  if(hotel!==model)releaseGroup(hotel)
-  releaseGroup(model);shadow.geometry.dispose();shadow.material.dispose();sun.shadow.dispose()
+  entries.dispose()
+  releaseGroup(hotel)
+  for(const item of models.values())releaseGroup(item)
+  models.clear()
+  shadow.geometry.dispose();shadow.material.dispose();sun.shadow.dispose()
   renderer.dispose();renderer.forceContextLoss();canvas.remove()
  }}
 }
@@ -4145,7 +4431,8 @@ function tour(initial,chosen,angle){
  function scrollTour(showDetails){
   if(!compact.matches)return
   const top=showDetails?$('.stage').offsetHeight:0
-  modal.scrollTo({top,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+  const behavior=!showDetails||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'
+  modal.scrollTo({top,behavior})
  }
  modal.onscroll=()=>detailsButton.setAttribute('aria-expanded',String(modal.scrollTop>24))
  const choices=Object.fromEntries(itinerary.map(id=>[id,layouts[id][0]]))
@@ -4285,7 +4572,6 @@ function tour(initial,chosen,angle){
  $('#select-space').onchange=e=>{
   id=e.target.value
   layout=choices[id]
-  openMap(false)
   detail()
   scrollTour(false)
   if(mode==='inside')viewport.querySelector('canvas')?.focus({preventScroll:true})
@@ -4313,8 +4599,10 @@ function tour(initial,chosen,angle){
   if(btn.dataset.layout){
    layout=choices[id]=btn.dataset.layout
    if(mode==='photo')mode='inside'
-   detail()
-   modal.querySelector('[data-layout="'+layout+'"]').focus({preventScroll:true})
+   modal.querySelectorAll('[data-layout]').forEach(el=>el.setAttribute('aria-pressed',String(el===btn)))
+   $('.tour-bottom [data-inquire]').dataset.preference=layout
+   view()
+   btn.focus({preventScroll:true})
    scrollTour(false)
   }else if(btn.dataset.mode){mode=btn.dataset.mode;view()}
   else if('share' in btn.dataset){

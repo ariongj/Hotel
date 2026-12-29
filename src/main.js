@@ -457,7 +457,8 @@ function tour(initial,chosen,angle){
  function scrollTour(showDetails){
   if(!compact.matches)return
   const top=showDetails?$('.stage').offsetHeight:0
-  modal.scrollTo({top,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+  const behavior=!showDetails||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'
+  modal.scrollTo({top,behavior})
  }
  modal.onscroll=()=>detailsButton.setAttribute('aria-expanded',String(modal.scrollTop>24))
  const choices=Object.fromEntries(itinerary.map(id=>[id,layouts[id][0]]))
@@ -597,7 +598,6 @@ function tour(initial,chosen,angle){
  $('#select-space').onchange=e=>{
   id=e.target.value
   layout=choices[id]
-  openMap(false)
   detail()
   scrollTour(false)
   if(mode==='inside')viewport.querySelector('canvas')?.focus({preventScroll:true})
@@ -625,8 +625,10 @@ function tour(initial,chosen,angle){
   if(btn.dataset.layout){
    layout=choices[id]=btn.dataset.layout
    if(mode==='photo')mode='inside'
-   detail()
-   modal.querySelector('[data-layout="'+layout+'"]').focus({preventScroll:true})
+   modal.querySelectorAll('[data-layout]').forEach(el=>el.setAttribute('aria-pressed',String(el===btn)))
+   $('.tour-bottom [data-inquire]').dataset.preference=layout
+   view()
+   btn.focus({preventScroll:true})
    scrollTour(false)
   }else if(btn.dataset.mode){mode=btn.dataset.mode;view()}
   else if('share' in btn.dataset){

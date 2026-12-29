@@ -55,4 +55,10 @@ The site is served from the root of the `gh-pages` branch. The editable source i
 
 For a repeatable mobile rendering check, run `node tests/handheld.mjs`. The test moves the joystick in a 390 × 844 touch viewport at twice the CSS pixel density. It saves frames of the suite, vanity, garden and pool with draw counts and timing data in `captures/`. Keep the camera positions and simulation intervals fixed when comparing revisions. The test file includes commands for sampling the earlier version. A real phone is still needed to assess sustained frame rate, battery use and heating.
 
+### Switching spaces
+
+The menu moves the existing walk camera to a new entrance. When available, a WebP captured from that entrance appears on the first frame. If the connection has data saving enabled or the image has not loaded, the viewer renders a smaller 3D frame directly. Any input uses the live scene immediately. Full resolution returns while idle. A bounded GPU cache lets repeat visits show the original full-resolution frame until the first movement. Layout and viewport changes invalidate the cache.
+
+After changing the models, lighting or entrance cameras, serve the site locally and run `HOTEL_URL=http://127.0.0.1:4178/ node tools/entry-frames.mjs` with the correct local URL. Include the nine generated `images/thumb/walk-*.webp` files when publishing and rebuild the portable files. Use `node tests/switch.mjs` to check the first visible frame, the live 3D redraw and repeat switches. The test also verifies that an immediate joystick movement survives the full-resolution redraw.
+
 The self-hosted Three.js 0.180.0 module is bundled under the [MIT license](src/THREE-LICENSE.txt). For a repeatable rebuild, use `npm install --no-save --no-package-lock three@0.180.0 esbuild@0.28.2` followed by `sh tools/build-engine.sh`. Fonts are distributed under their SIL Open Font Licenses in `fonts/`.

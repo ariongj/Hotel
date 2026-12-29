@@ -131,7 +131,7 @@ function buildGallery(T,finishes,group,decor,openings){
    panels.push({mesh,items})
   }
   let lastSlide=-1
-  const limits=new T.Box3().setFromCenterAndSize(new T.Vector3(x,.36+h/2,z),new T.Vector3(a?.41:2*r+.2,h+.25,a?2*r+.2:.41))
+  const limits=new T.Box3()
   moves[id]=(px,pz,visible,frustum,current)=>{
    const across=a?pz-z:px-x,depth=a?px-x:pz-z
    const dist=Math.hypot(Math.max(0,Math.abs(across)-r+.12),depth)
@@ -145,7 +145,14 @@ function buildGallery(T,finishes,group,decor,openings){
     }
     lastSlide=slide
    }
-   return root.visible&&u>0&&(dist<.6||frustum.intersectsBox(limits))
+   if(!root.visible||u===0)return 0
+   // Only the gap between the leaves can reveal another room. Keep a
+   // small tolerance for the frame thickness when passing the threshold.
+   const gap=Math.min(r,slide-r*.5)+.045
+   const dx=a?.045:gap,dz=a?gap:.045
+   limits.min.set(x-dx,.33,z-dz)
+   limits.max.set(x+dx,.39+h,z+dz)
+   return dist<.6||frustum.intersectsBox(limits)?gap:0
   }
  }
  return moves
@@ -213,45 +220,94 @@ function artwork(T,group,box){
 
 // A single scene graph stays mounted. Cull rooms only behind closed, opaque doors.
 function createProperty(T,RoundedBoxGeometry,Reflector,finishes,settings){
- const group=new T.Group(),areas={},planters=[],mirrors=[],reflectors=[]
+ const group=new T.Group(),areas={},planters=[]
  const gallery=new T.Group(),decor=new T.Group(),openings=new T.Group()
  group.add(gallery,decor,openings)
  const moves=buildGallery(T,finishes,gallery,decor,openings)
  const frustum=new T.Frustum(),viewProjection=new T.Matrix4()
- for(const [id] of entryPairs){
+ function mount(id){
   const p=property[id]
   const room=createModel(id,settings[id]==='ceremony'?'theatre':settings[id],T,RoundedBoxGeometry,Reflector,finishes,true)
-  if(id==='garden'||id==='room')mirrors.push(room)
   if(id==='arrival')planters.push(...room.planters)
   room.group.position.set(p.x,id==='arrival'?0:.36,p.z)
   room.group.rotation.y=p.yaw
   room.group.name=id
   group.add(room.group)
-  areas[id]=room.group
-  // The default bounding sphere of a long, shallow mirror overlaps the
-  // camera even when the whole pool is behind it. Test the fixed plane instead.
-  for(const plane of room.group.children.filter(o=>o.isReflector)){
-   room.group.updateMatrixWorld(true)
-   reflectors.push([plane,new T.Box3().setFromObject(plane)])
-  }
   // Keep lamp count constant while walking to avoid recompiling shaders at doors.
   for(const light of room.group.children.filter(o=>o.isLight))group.attach(light)
+  room.group.updateMatrixWorld(true)
+  const batches=[],mirrors=[]
+  for(const mesh of room.group.children){
+   // Fixed furnishings have tighter world-space bounds than Three's default
+   // spheres. Point sprites extend past their vertices, so leave those alone.
+   if(mesh.isMesh){
+    const entries=mesh.isReflector?mirrors:batches
+    entries.push([mesh,new T.Box3().setFromObject(mesh).expandByScalar(.005)])
+   }
+   mesh.matrixAutoUpdate=false
+   mesh.matrixWorldAutoUpdate=false
+  }
+  areas[id]={room,batches,mirrors}
+ }
+ for(const [id] of entryPairs)mount(id)
+
+ // Intersect a room's fixed bounds with the horizontal wedge seen through
+ // its open door. Use the wider end of the wedge for each side of the box.
+ function throughDoor(id,door,gap,x,z,items){
+  const side=door.a!==0,along=side?'z':'x',depth=side?'x':'z'
+  const sign=side?Math.sign(door.x):id==='arrival'?1:-1
+  const distance=sign*(door[depth]-(side?x:z))
+  const across=(side?z:x)-door[along]
+  const lo=(-gap-across)/Math.max(distance,.1),hi=(gap-across)/Math.max(distance,.1)
+  for(const [mesh,b] of items){
+   mesh.visible=frustum.intersectsBox(b)
+   if(!mesh.visible||distance<.3)continue
+   const near=sign*((sign>0?b.min:b.max)[depth]-door[depth])
+   if(near<0)continue
+   const far=sign*((sign>0?b.max:b.min)[depth]-door[depth])
+   mesh.visible=b.max[along]>=door[along]-gap+lo*(lo<0?far:near)
+             && b.min[along]<=door[along]+gap+hi*(hi>0?far:near)
+  }
  }
  return {group,settings,planters,connected:true,width:34,depth:66,height:8,
-  motion(active,time){for(const room of mirrors)room.motion(active,time)},
+  replaceArea(id){
+   if(id!=='garden'&&id!=='studio'&&id!=='grand')return
+   const previous=areas[id].room
+   mount(id)
+   group.remove(previous.group)
+   return previous
+  },
+  motion(active,time){
+   areas.garden.room.motion(active,time)
+   areas.room.room.motion(active,time)
+  },
   showCasters(){
-   for(const area of Object.values(areas))area.visible=true
+   for(const {room,batches} of Object.values(areas)){
+    room.group.visible=true
+    for(const [mesh] of batches)mesh.visible=true
+   }
   },
   updateCutaway(camera){
    const {x,z}=camera.position,current=zoneAt(x,z)
    camera.updateMatrixWorld()
    frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-   for(const [plane,bounds] of reflectors)plane.visible=frustum.intersectsBox(bounds)
-   const lobby=current==='lobby'||moves[current](x,z,true,frustum,current)
+   const lobby=current==='lobby'||!!moves[current](x,z,true,frustum,current)
    gallery.visible=lobby||current==='garden'||current==='arrival'
    decor.visible=lobby
-   for(const [id] of entryPairs){
-    areas[id].visible=id===current||moves[id](x,z,lobby,frustum,current)
+   for(const [id,door] of entryPairs){
+    const {room,batches,mirrors}=areas[id]
+    const gap=id===current?0:moves[id](x,z,lobby,frustum,current)
+    room.group.visible=id===current||gap>0
+    if(!room.group.visible)continue
+    // A mirror sees beyond the primary camera. Keep the full room available
+    // to its secondary pass, including fixtures behind the visitor.
+    let reflecting=false
+    for(const [plane,bounds] of mirrors){
+     plane.visible=frustum.intersectsBox(bounds)
+     reflecting=reflecting||plane.visible
+    }
+    if(gap&&!reflecting)throughDoor(id,door,gap,x,z,batches)
+    else for(const [mesh,bounds] of batches)mesh.visible=reflecting||frustum.intersectsBox(bounds)
    }
   }
  }

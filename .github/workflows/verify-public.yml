@@ -50,7 +50,7 @@ jobs:
             })),album)
             assert.ok(decoded.every(w=>w>=700))
             console.log('Decoded all 15 high-resolution photos',decoded)
-            await page.goto('https://ariongj.github.io/Hotel/?tour=all&v=poolside',{waitUntil:'domcontentloaded'})
+            await page.goto('https://ariongj.github.io/Hotel/?tour=all&v=swift',{waitUntil:'domcontentloaded'})
             await page.waitForSelector('.viewport canvas')
             await page.waitForSelector('[data-map]')
             await page.waitForSelector('.wait',{state:'hidden'})

@@ -141,7 +141,12 @@ function createFinishes(T,renderer,redraw,handheld=false){
   if(kind==='metal')return new T.MeshStandardMaterial({roughness:.29,metalness:.46})
   if(kind==='lacquer')return new T.MeshStandardMaterial({roughness:.14,metalness:.37,envMapIntensity:.95})
   const settings=library[kind], tex=settings?texture(kind):null
-  const mat=new T.MeshStandardMaterial({roughness:settings?.[1]??.64,map:tex,bumpMap:handheld?null:tex,bumpScale:settings?.[2]??0})
+  // The phone path retains texture detail, local light falloff and shadows
+  // without calculating specular reflections for every matte surface.
+  const diffuse=handheld&&kind!=='onyx'
+  const mat=diffuse
+   ?new T.MeshLambertMaterial({map:tex})
+   :new T.MeshStandardMaterial({roughness:settings?.[1]??.64,map:tex,bumpMap:handheld?null:tex,bumpScale:settings?.[2]??0})
   const zone=id==='arrival'?0:id==='garden'?1:id==='grand'?2:id==='studio'?3:id==='lobby'?5:4
   // Finish parameters vary per material, not per compiled GPU program.
   mat.customProgramCacheKey=()=> 'finish-'+zone
@@ -172,6 +177,9 @@ function createFinishes(T,renderer,redraw,handheld=false){
      diffuseColor.rgb*=clamp(vec3(1.)+finishParams.y*(mix(vec3(luminance),surface,finishParams.z)-finishParams.w),.28,2.55);
     #endif
    `).replace('#include <opaque_fragment>',`
+    #ifdef LAMBERT
+     outgoingLight+=diffuseColor.rgb*vec3(.071,.059,.042);
+    #endif
     vec3 p=vSite;
     float heightFade=smoothstep(.0,1.15,p.y);
     float warmth=0.;
