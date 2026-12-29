@@ -27,6 +27,7 @@ On phones, tap **Details** to change the layout, copy a link or ask about a date
 - [Free walk from the entrance](https://ariongj.github.io/Hotel/?tour=all)
 - [Entrance court](https://ariongj.github.io/Hotel/?tour=arrival&view=inside)
 - [Connecting corridor](https://ariongj.github.io/Hotel/?tour=lobby&view=inside)
+- [Garden banquet and pool](https://ariongj.github.io/Hotel/?tour=garden&layout=banquet&view=inside#spaces)
 - [Garden ceremony](https://ariongj.github.io/Hotel/?tour=garden&layout=ceremony&view=inside#spaces)
 - [Indoor reception](https://ariongj.github.io/Hotel/?tour=grand&layout=banquet&view=inside#spaces)
 - [Workshop with a U-shaped table](https://ariongj.github.io/Hotel/?tour=studio&layout=boardroom&view=inside#spaces)
@@ -51,5 +52,7 @@ The site serves smaller WebP images on phone screens and opens the originals for
 ## Technical notes
 
 The site is served from the root of the `gh-pages` branch. The editable source is on `global-hotel-site`. Run `node tests/check.mjs` for source and asset checks. The browser tests use Chrome with `playwright-core@1.56.1` and save example screens in `captures/`. The walking view adapts its render resolution to frame time and restores fine detail after movement. The comparison workflow measures draw calls, triangle counts and frame times with headless Chrome on the same runner for both revisions. Its software rendering times are specific to that machine. Run `node tests/mobile.mjs` with `HOTEL_URL` set to the served root to check the phone flows separately. The browser tests use Chrome by default. Set `HOTEL_BROWSER` to the path of a local Chromium executable for a managed environment.
+
+For a repeatable mobile rendering check, run `node tests/handheld.mjs`. The test moves the joystick in a 390 × 844 touch viewport at twice the CSS pixel density. It saves frames of the suite, vanity, garden and pool with draw counts and timing data in `captures/`. Keep the camera positions and simulation intervals fixed when comparing revisions. The test file includes commands for sampling the earlier version. A real phone is still needed to assess sustained frame rate, battery use and heating.
 
 The self-hosted Three.js 0.180.0 module is bundled under the [MIT license](src/THREE-LICENSE.txt). For a repeatable rebuild, use `npm install --no-save --no-package-lock three@0.180.0 esbuild@0.28.2` followed by `sh tools/build-engine.sh`. Fonts are distributed under their SIL Open Font Licenses in `fonts/`.

@@ -95,6 +95,20 @@ for(const [door,s] of [[-16,1],[-21,-1],[-26,1]]){
 hold('ArrowRight',()=>yaw>=Math.PI/2)
 hold('KeyW',()=>x>=4&&Math.abs(z+26)<.25)
 check(visited.join()==='lobby,garden,lobby,arrival,lobby,studio,lobby,grand,lobby,room,lobby,room','Missed a doorway '+visited)
+// From the bridge the guide should pass the bathroom partition and finish
+// looking at the bed, even when running on a slower device.
+for(const hz of [24,60]){
+ w.set('garden','banquet',model,true);w.tick(0)
+ w.navigate('room')
+ for(let i=0;auto&&i<hz*36;i++)w.tick(1/hz)
+ const [bx,bz]=toWorld('room',-1.405,-3.12)
+ check(!auto&&zoneAt(x,z)==='room'&&x>7,'Stopped before the partition')
+ check(Math.cos(yaw-Math.atan2(bx-x,z-bz))>.96,'Guest room route missed the bed')
+ w.navigate('garden');w.tick(1/hz)
+ w.stick(.46,.61)
+ check(!auto,'Touch input did not release the guided route')
+ w.releaseKeys()
+}
 for(let c=0;c<8;c++){
  settings.garden=layouts.garden[c&1]
  settings.studio=layouts.studio[(c>>1)&1]

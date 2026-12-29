@@ -1376,11 +1376,11 @@ Object.assign(symbols,{
 </script>
     <script>
 // Physically scaled finishes. The same map is shared by all instance batches.
-function createFinishes(T,renderer,redraw){
+function createFinishes(T,renderer,redraw,handheld=false){
  const maps=new Map(),loader=new T.TextureLoader(),ready=[]
  const library={
   oak:[1.9,.4,.0035,2.45],parquet:[2,.36,.004,2.45],stone:[2.73,.43,.006,1.23],stucco:[2.65,.91,.005,.61],
-  linen:[.62,.87,.0014,1.1],marble:[3.41,.25,.002,1.25],lawn:[3.8,.96,.018,1.57],onyx:[2.64,.23,.002,1.61]
+  linen:[.51,.89,.001,.88],marble:[3.41,.25,.002,1.25],lawn:[3.8,.96,.018,1.57],onyx:[2.64,.32,.001,2.71]
  }
  function canvas(n){const c=document.createElement('canvas');c.width=c.height=n;return c}
  function cloth(){
@@ -1397,22 +1397,88 @@ function createFinishes(T,renderer,redraw){
  }
  function onyx(){
   const c=canvas(1024),ctx=c.getContext('2d')
-  ctx.fillStyle='#363536';ctx.fillRect(0,0,1024,1024)
+  ctx.fillStyle='#474645';ctx.fillRect(0,0,1024,1024)
   let seed=11
   const rnd=()=>{seed=seed*48271%2147483647;return seed/2147483647}
-  for(let j=0;j<100;j++){
+  // Mineral clouds and broken, near-horizontal seams repeat across each slab.
+  for(let i=0;i<610;i++){
+   const x=rnd()*1024,y=rnd()*1024,r=16+rnd()*142
+   ctx.save();ctx.translate(x,y);ctx.scale(1,.23)
+   const fog=ctx.createRadialGradient(0,0,1,0,0,r)
+   fog.addColorStop(0,i%3?'#110e0d54':'#b0aaa326')
+   fog.addColorStop(1,'#52484000')
+   ctx.fillStyle=fog;ctx.fillRect(-r,-r,r*2,r*2)
+   ctx.restore()
+  }
+  for(let j=0;j<53;j++){
    const y=rnd()*1024,k=rnd()*6
    for(const dy of [-1024,0,1024]){
     ctx.beginPath()
     for(let x=0;x<=1024;x+=3){
      const a=x*Math.PI/512
-     ctx.lineTo(x,y+dy+28*Math.sin(a+k)+6*Math.sin(9*a+k)+2*Math.cos(a*23)+rnd()*2)
+     ctx.lineTo(x,y+dy+(9+2*k)*Math.sin(a+k)+3*Math.sin(5*a+k)+1.7*Math.cos(a*16+k)+Math.sin(a*33)+rnd()*1.3)
     }
-    ctx.strokeStyle=j%7?'#bca58924':'#eee1cddd'
-    ctx.lineWidth=j%10?rnd()*3:1.45+rnd()*1.85;ctx.stroke()
+    ctx.strokeStyle=j%6?'#c7c0b74e':'#fff7e9e6'
+    ctx.lineWidth=j%6?.55+rnd()*1.2:1.05+rnd()*2.55;ctx.stroke()
    }
   }
   return new T.CanvasTexture(c)
+ }
+ // Periodic slopes for the pool. Bake once, then filter the small map in
+ // world space so the highlights stay on the water as the eye moves.
+ function ripples(){
+  if(maps.has('ripples'))return maps.get('ripples')
+  const n=256,slopes=new Float32Array(n*n*2),data=new Uint8Array(n*n*4)
+  for(let i=0;i<31;i++){
+   const angle=i*2.39996,r=3+i*1.61
+   const kx=Math.round(Math.cos(angle)*r*.55),ky=Math.round(Math.sin(angle)*r)
+   const strength=28/(1+r*.038),tau=2*Math.PI/n
+   const wave=Float32Array.from({length:n},(_,j)=>strength*Math.sin(tau*j+angle*i))
+   for(let j=0;j<n*n;j++){
+    const v=wave[(kx*(j&255)+ky*(j>>8))&255]
+    slopes[j*2]+=kx/r*v
+    slopes[j*2+1]+=ky/r*v
+   }
+  }
+  for(let i=0;i<n*n;i++){
+   data[i*4]=Math.max(0,Math.min(255,128+slopes[i*2]))
+   data[i*4+1]=Math.max(0,Math.min(255,128+slopes[i*2+1]))
+   data[i*4+3]=255
+  }
+  const t=new T.DataTexture(data,n,n)
+  t.wrapS=t.wrapT=T.RepeatWrapping
+  t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true
+  maps.set('ripples',t)
+  return t
+ }
+ function olive(){
+  const c=canvas(256),ctx=c.getContext('2d')
+  let seed=596
+  const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647}
+  function sprig(x,y,angle,len,depth){
+   ctx.save()
+   ctx.translate(x,y);ctx.rotate(angle)
+   ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(6,-len*.54,0,-len)
+   ctx.strokeStyle='#6c5841';ctx.lineWidth=depth+1;ctx.stroke()
+   if(depth>0)for(let j=0;j<5;j++)sprig(2,-len*(.33+j*.141),(j%2?-1:1)*(.39+rnd()*.61),len*(.39+rnd()*.26),depth-1)
+   else for(let j=0;j<7;j++){
+    ctx.save()
+    ctx.translate(2,-len*(.29+.127*j))
+    ctx.rotate((rnd()*.6+.52)*(j%2?-1:1))
+    const h=18+rnd()*21,w=h*(.16+rnd()*.12)
+    ctx.fillStyle=['#607644','#758538','#59734b','#8c9356','#8a995f','#455d32'][j%6]
+    ctx.beginPath();ctx.moveTo(0,0)
+    ctx.bezierCurveTo(-w,-h*.2,-w*.7,-h*.55,0,-h)
+    ctx.bezierCurveTo(w*.88,-h*.53,w,-h*.25,0,0);ctx.fill()
+    ctx.restore()
+   }
+   ctx.restore()
+  }
+  sprig(128,246,-.071,112,2)
+  const tex=new T.CanvasTexture(c)
+  tex.colorSpace=T.SRGBColorSpace;tex.userData.shared=true
+  maps.set('olive',tex)
+  return tex
  }
  function texture(key){
   if(!maps.has(key)){
@@ -1425,7 +1491,7 @@ function createFinishes(T,renderer,redraw){
     tex=loader.load(asset('textures/'+key+'.jpg'),()=>{done();redraw()},undefined,()=>{done();console.warn('Unavailable finish',key)})
    }
    tex.wrapS=tex.wrapT=T.RepeatWrapping
-   tex.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8)
+   tex.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),handheld?2:8)
    tex.userData.shared=true
    maps.set(key,tex)
   }
@@ -1440,13 +1506,19 @@ function createFinishes(T,renderer,redraw){
  ctx.fillStyle='#ffe8c3';ctx.fillRect(70,47,310,9)
  const env=new T.CanvasTexture(sky);env.mapping=T.EquirectangularReflectionMapping;env.colorSpace=T.SRGBColorSpace
  function material(kind,id){
+  if(kind==='sprig')return new T.MeshLambertMaterial({map:maps.get('olive')||olive(),alphaTest:.29,side:T.DoubleSide})
+  if(kind==='crystal')return new T.MeshStandardMaterial({metalness:.79,envMapIntensity:2.32,roughness:.1})
+  if(kind==='cool')return new T.MeshBasicMaterial({color:new T.Color(1.26,1.47,1.76)})
+  if(kind==='petal')return new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
+  if(kind==='foliage')return new T.MeshLambertMaterial({side:T.DoubleSide})
+  if(kind==='china')return new T.MeshStandardMaterial({roughness:.17,envMapIntensity:1.31})
   if(kind==='light')return new T.MeshBasicMaterial({color:new T.Color(1.7,1.48,1.06)})
   if(kind==='brass')return new T.MeshStandardMaterial({metalness:.81,roughness:.25,envMapIntensity:1.95})
-  if(kind==='glass')return new T.MeshStandardMaterial({transparent:true,depthWrite:false,opacity:.34,metalness:.61,roughness:.115,envMapIntensity:2.2})
+  if(kind==='glass')return new T.MeshStandardMaterial({transparent:true,depthWrite:false,opacity:.37,metalness:.55,roughness:.082,envMapIntensity:2.6})
   if(kind==='metal')return new T.MeshStandardMaterial({roughness:.29,metalness:.46})
   if(kind==='lacquer')return new T.MeshStandardMaterial({roughness:.14,metalness:.37,envMapIntensity:.95})
   const settings=library[kind], tex=settings?texture(kind):null
-  const mat=new T.MeshStandardMaterial({roughness:settings?.[1]??.64,map:tex,bumpMap:tex,bumpScale:settings?.[2]??0})
+  const mat=new T.MeshStandardMaterial({roughness:settings?.[1]??.64,map:tex,bumpMap:handheld?null:tex,bumpScale:settings?.[2]??0})
   const zone=id==='arrival'?0:id==='garden'?1:id==='grand'?2:id==='studio'?3:id==='lobby'?5:4
   // Finish parameters vary per material, not per compiled GPU program.
   mat.customProgramCacheKey=()=> 'finish-'+zone
@@ -1465,7 +1537,9 @@ function createFinishes(T,renderer,redraw){
       if(projectionType==2&&n.y>n.x&&n.y>n.z&&length(instanceMatrix[2].xyz)>length(instanceMatrix[0].xyz))coord=vSite.zx;
       if(projectionType==3)coord=uv*vec2(.92,.65);
       vMapUv=coord/finishParams.x;
-      vBumpMapUv=vMapUv;
+      #ifdef USE_BUMPMAP
+       vBumpMapUv=vMapUv;
+      #endif
     #endif
    `)
    shader.fragmentShader=header+shader.fragmentShader.replace('#include <map_fragment>',`
@@ -1485,9 +1559,22 @@ function createFinishes(T,renderer,redraw){
      warmth+=smoothstep(4.,6.25,-p.z)*pow(max(0.,1.-abs(wash)*.67),3.)*.9;
      outgoingLight*=.51+.36*heightFade;
     #elif ${zone} == 1
-     warmth=.85*exp(-.4*pow(abs(abs(p.x)-8.95),2.))*(.75+.25*cos((p.z+.86)*1.57));
-     warmth+=.62*max(0.,1.-length(vec2(abs(p.x)-1.28,mod(p.z+1.05,2.22)-1.11)))*step(6.,p.z);
-     outgoingLight*=.78+.2*heightFade;
+     // Cooler open sky and pools of warm chandelier light under the awnings.
+     float side=abs(p.x);
+     float covered=smoothstep(6.9,8.5,side);
+     float edge=1.-.32*smoothstep(9.25,11.,side);
+     float top=smoothstep(3.4,5.7,p.y);
+     outgoingLight*=mix(vec3(.48,.53,.61),vec3(.29,.27,.25),covered)*edge;
+     outgoingLight*=.82+.31*heightFade;
+     outgoingLight+=diffuseColor.rgb*vec3(.53,.307,.11)*top*smoothstep(8.,10.,-p.z);
+     vec3 lamp=vec3(side-9.09,p.y-2.91,mod(p.z+2.853,4.)-2.);
+     warmth=2.05*exp(-dot(lamp,lamp)*.57)+.47*exp(-.41*dot(lamp.xz,lamp.xz));
+     vec2 candle=vec2(side-1.24,mod(p.z-5.91,2.29)-1.145);
+     warmth+=.93*exp(-3.3*dot(candle,candle))*step(6.,p.z);
+     vec2 stage=vec2(p.x,p.z+8.);
+     warmth+=.45*exp(-.17*dot(stage,stage));
+     float tableDist=length(vec2(min(abs(side-3.14),abs(side-6.94)),mod(p.z+3.1,4.65)-2.325));
+     warmth+=.43*max(0.,1.-tableDist)*smoothstep(.52,.87,p.y)*(1.-smoothstep(1.1,1.8,p.y))*step(p.z,5.);
     #elif ${zone} == 2
      warmth=.105*(.5+.5*cos(p.x*1.52))*(.5+.5*cos(p.z*1.27));
      outgoingLight*=vec3(.76,.86,.96)*(.72+.14*heightFade);
@@ -1506,8 +1593,24 @@ function createFinishes(T,renderer,redraw){
      warmth=.16+bounce*.6+.65*exp(-5.*seam-3.*edge);
      outgoingLight+=diffuseColor.rgb*vec3(.62,.43,.24)*exp(-abs(p.x)*2.1)*exp(-abs(3.56-p.y)*3.);
     #else
-     warmth=.66*exp(-.86*abs(p.x-2.5))*exp(-abs(p.z+3.2)*.44);
-     outgoingLight*=.63+.24*heightFade;
+     // Indirect daylight from the gap in the curtains and a softer, wider
+     // wash in the sleeping area. The two bedside lamps still light in 3D.
+     float depth=max(0.,p.z+4.35);
+     float ray=(p.x-1.73-.045*depth)/(.31+.18*depth);
+     float beam=exp(-ray*ray)*exp(-depth*.245);
+     float soft=exp(-abs(p.x-1.73)*.83-depth*.25);
+     beam*=1.-.74*smoothstep(2.,3.,p.y);
+     vec2 spill=vec2((p.x+1.44)*.77,(p.z+2.86)*.61);
+     float bedLight=exp(-dot(spill,spill)*.7);
+     outgoingLight*=vec3(.31,.343,.384)*(.82+.33*heightFade);
+     outgoingLight+=diffuseColor.rgb*vec3(.79,.96,1.19)*(beam*1.32+soft*.57+bedLight*.56);
+     float bath=smoothstep(.32,.62,p.z)*(1.-smoothstep(-.6,-.36,p.x));
+     float strip=exp(-abs(p.z-.46)*3.6)*smoothstep(2.23,3.,p.y);
+     vec2 frame=abs(p.xy-vec2(-2.38,1.65))-vec2(.66,.383);
+     float wallLight=exp(-length(max(frame,0.))*8.-abs(p.z-4.22)*5.);
+     outgoingLight+=vec3(.126,.181,.232)*wallLight;
+     outgoingLight+=diffuseColor.rgb*bath*(vec3(.22,.27,.35)+vec3(1.,.83,.65)*strip);
+     warmth=.16*soft+.081*exp(-abs(p.x-2.36));
     #endif
     outgoingLight+=warmth*diffuseColor.rgb*vec3(.9,.55,.19);
     #if ${zone} >= 2 && ${zone} <= 4
@@ -1525,8 +1628,22 @@ function createFinishes(T,renderer,redraw){
      #if ${zone} == 4
       vec3 bed=abs(p-vec3(-1.405,.41,-2.76))-vec3(1.09,.31,1.25);
       float nearBed=length(max(bed,vec3(0.)));
-      outgoingLight*=1.-.30*exp(-nearBed*3.8)*(1.-smoothstep(.1,.69,p.y));
+      outgoingLight*=1.-.47*exp(-nearBed*3.8)*(1.-smoothstep(.1,.69,p.y));
       outgoingLight*=1.-.37*exp(-abs(p.x-.69)*2.9)*exp(-max(0.,p.z+1.)*3.4)*exp(-p.y*3.);
+      float channel=abs(fract((p.x+1.405)/.202)-.5);
+      float headboard=step(abs(p.x+1.405),1.316)*step(p.y,1.91)*step(p.z,-4.143);
+      outgoingLight*=1.-.46*exp(-channel*13.)*headboard;
+      vec2 pillow=vec2(max(abs(p.x+1.405)-.87,0.),max(abs(p.z+3.78)-.21,0.));
+      outgoingLight*=1.-.46*exp(-dot(pillow,pillow)*45.)*exp(-abs(p.y-.673)*12.);
+      // Gentle contact shading over the meeting edges of the four pillowcases.
+      float linen=step(abs(p.x+1.405),.998)*step(p.z,-3.31)*step(-4.138,p.z)*step(.69,p.y);
+      outgoingLight*=1.-linen*(.34*exp(-abs(p.x+1.405)*22.)+.32*exp(-abs(p.y-.72)*12.));
+      vec2 sofa=max(abs(p.xz-vec2(3.12,-1.25))-vec2(.45,1.03),0.);
+      outgoingLight*=1.-.63*exp(-length(sofa)*5.-p.y*6.);
+      vec2 vanity=max(abs(p.xz-vec2(-2.38,3.92))-vec2(.96,.3),0.);
+      outgoingLight*=1.-.42*exp(-length(vanity)*6.-abs(p.y-.485)*7.);
+      vec2 seam=abs(p.xz-vec2(-1.405,-2.0))-vec2(1.03,.349);
+      outgoingLight*=1.-.34*exp(-length(max(seam,0.))*55.-abs(p.y-.67)*48.)*step(p.y,.683);
      #endif
     #endif
     #include <opaque_fragment>
@@ -1534,7 +1651,7 @@ function createFinishes(T,renderer,redraw){
   }
   return mat
  }
- return {env,material,loaded:()=>Promise.all(ready),destroy(){env.dispose();maps.forEach(m=>m.dispose())}}
+ return {env,material,ripples,handheld,loaded:()=>Promise.all(ready),destroy(){env.dispose();maps.forEach(m=>m.dispose())}}
 }
 
 </script>
@@ -1542,13 +1659,14 @@ function createFinishes(T,renderer,redraw){
 // Metre-based planning sketches. The dimensions are estimates, not capacity data.
 function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, connected=false) {
  const arrival=id==='arrival'
+ const compact=finishes.handheld
  const garden=id==='garden', hall=id==='grand', room=id==='room', workshop=id==='studio'
  const w=arrival?10:garden?11:hall?8.8:room?3.75:4, d=arrival?9:garden?12:hall?9.6:room?4.5:5.5, h=arrival?8:garden?5.5:hall?4.15:3.1
  const cream=0xeadfcd, oak=0x9d6947, green=0x294032, gold=0xb99151, white=0xf8f4ed, iron=0x262824, gray=0xa8a19b, glow=0xffebbb, sides=[-1,1]
  const group=new T.Group(), batches=new Map(), walls=[],planters=[]
  const geo=[new T.BoxGeometry(),new T.CylinderGeometry(.5,.5,1,20),new T.SphereGeometry(.5,room?10:8,room?7:5),new RoundedBoxGeometry(1,1,1,room?2:1,.155),new T.IcosahedronGeometry(.5,0),new T.OctahedronGeometry(.5),new T.CylinderGeometry(.49,.517,1,96,3,true)]
  // Thin stems and chair legs need fewer radial segments than tabletops.
- const stem=new T.CylinderGeometry(.5,.5,1,8)
+ const stem=new T.CylinderGeometry(.5,.5,1,garden?6:8,1,garden)
  const skirt=geo[6].attributes.position
  for(let j=0;j<skirt.count;j++){
   const x=skirt.getX(j),z=skirt.getZ(j),y=skirt.getY(j),a=Math.atan2(x,z)
@@ -1557,30 +1675,97 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
  }
  geo[6].computeVertexNormals()
  if(room){
-  // A plump cushion with pinched seams, plus the softly rumpled top layer of bedding.
-  const pillow=new T.SphereGeometry(.5,48,32), p=pillow.attributes.position
-  const power=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),e)
+  // Cloth surfaces use indexed grids. All folds are static and share instanced materials.
+  const {sin,cos,abs,min,max,PI}=Math
+  function fabric(cols,rows,position){
+   const g=new T.PlaneGeometry(1,1,cols,rows),p=g.attributes.position
+   for(let i=0;i<p.count;i++)p.setXYZ(i,...position(p.getX(i)*2,p.getY(i)*2))
+   g.computeVertexNormals()
+   return g
+  }
+  // Both faces meet along the pinched edge of the pillowcase.
+  geo[7]=fabric(compact?40:64,compact?20:28,(s,t)=>{
+   const angle=(s+1)*PI,u=cos(angle),v=sin(PI*.5*t)
+   const puff=abs(sin(angle)*cos(PI*.5*t))
+   const crease=.074*sin(23*u+5*v)*v**4+.084*cos(18*v-3*u)*u**6+.015*sin(27*u+19*v)*u*u
+   const edge=.026*Math.exp(-puff*30)
+   return [.482*u*(1+.044*v*v+edge),.477*v*(1+.075*u*u+.022*sin(6*u)+edge),.503*Math.sign(-sin(angle))*puff**.72*(1+crease)+.038*sin(4*u+3*v)*v*v]
+  })
+  // A quarter-round edge joins each horizontal sheet to its hanging hem.
+  function drape(q,edge,radius){
+   const len=max(0,abs(q)-edge),a=min(len/radius,PI/2)
+   return [Math.sign(q)*(min(abs(q),edge)+radius*sin(a)),radius*(1-cos(a))+len-radius*a]
+  }
+  function folds(x,z){
+   return .006*sin(x*8+z*3)+.004*cos(z*17-x*4)+.004*sin(29*x+4*z)*x*x
+  }
+  geo[8]=fabric(compact?56:72,compact?56:72,(u,v)=>{
+   const [x,dx]=drape(1.256*u,.966,.082),[z,dz]=drape(-1.416*v,1.17,.072)
+   const drop=max(dx,dz),corner=min(dx,dz)
+   return [x*(1-.23*corner)+dx*.047*sin(z*34),folds(x,z)-drop-.03*corner,z*(1-.18*corner)+dz*.029*cos(33*x)]
+  })
+  geo[10]=fabric(compact?72:92,compact?18:26,(u,v)=>{
+   const [x,drop]=drape(1.476*u,.959,.116)
+   const z=-v*.34+.005*sin(6*x)+.011*x
+   const seam=.004*Math.exp(-((abs(v)-.93)**2)*1800)-.009*abs(v)**20
+   return [x+drop*(.03*sin(14*z+3*x)+.034*x),folds(x,z+.744)-drop*(1+.067*v)+seam+.002*sin(34*z+2*x),z]
+  })
+  geo[11]=new RoundedBoxGeometry(.201,1.558,.167,compact?2:3,.072)
+  geo[12]=fabric(compact?96:112,compact?8:14,(u,v)=>{
+   const a=u*PI*7+.28*sin(10*u+v)+.15*v
+   return [u*.5,v*.5+.002*cos(a),.073*sin(a)+.014*sin(2*a)+.012*cos(u*8+v)]
+  })
+  geo[13]=new T.LatheGeometry([[0,.01],[.397,.01],[.42,.025],[.437,.083],[.493,.536],[.5,.556],[.496,.575],[.476,.583],[.449,.57],[.436,.54],[.379,.132],[.34,.089],[.296,.084],[0,.084]].map(p=>new T.Vector2(...p)),48)
+ }
+ if(garden){
+  // The silhouette of every rose comes from one curled and scalloped ribbon.
+  const bloom=new T.PlaneGeometry(1,1,26,1),p=bloom.attributes.position
+  const blush=[]
   for(let i=0;i<p.count;i++){
-   const a=p.getX(i)*2,b=p.getY(i)*2,c=p.getZ(i)*2
-   const u=power(a,.55),v=power(b,.56)
-   const crease=.019*Math.sin(17*v+2*u)+.013*Math.cos(21*u+4*v)
-   const seam=Math.exp(-c*c*90)
-   p.setXYZ(i,.5*u*(1+.095*v*v+crease+.025*seam),.5*v*(1+.068*u*u-crease+.042*seam),.5*power(c,.82)*(1+crease+.11*Math.sin(23*u+3*v)*v**4))
+   const u=p.getX(i)+.5,v=p.getY(i)+.5,a=14.93*u,f=Math.cos(a*4.4)
+   const r=(.09+.41*u)*(.46+.54*v)*(1+.085*f)
+   p.setXYZ(i,r*Math.cos(a),v*(.79-.25*u+.08*f)-.3,r*Math.sin(a))
+   const b=.59+v*.41
+   blush.push(b,b*.995,b*.978)
   }
-  pillow.computeVertexNormals()
-  const duvet=new RoundedBoxGeometry(1,1,1,11,.118), t=duvet.attributes.position
-  for(let i=0;i<t.count;i++){
-   const x=t.getX(i),z=t.getZ(i),y=t.getY(i)
-   const ripple=.035*Math.sin(x*19+z*5)+.024*Math.sin(x*44-z*8)+.014*Math.cos(z*37+x*12)
-   t.setXYZ(i,x+.004*Math.sin(z*38)*x,y+ripple*(.56+y),z+.006*Math.cos(x*27))
+  bloom.setAttribute('color',new T.Float32BufferAttribute(blush,3))
+  bloom.computeVertexNormals()
+  geo[20]=bloom
+  const turn=(profile,n)=>new T.LatheGeometry(profile.map(point=>new T.Vector2(...point)),n)
+  geo[21]=turn([[0,0],[.022,.005],[.038,.027],[.041,.057],[.032,.102]],10)
+  geo[22]=turn([[.147,.014],[.123,.009],[.106,.001],[0,0]],22)
+  geo[23]=new T.BoxGeometry(.485,.068,.033,8,1,1)
+  const rail=geo[23].attributes.position
+  for(let i=0;i<rail.count;i++){
+   const x=rail.getX(i)
+   rail.setXYZ(i,x,rail.getY(i)-x*x*.14,rail.getZ(i)-x*x*.74)
   }
-  duvet.computeVertexNormals()
-  geo.push(pillow,duvet)
+  geo[23].computeVertexNormals()
+  // A folded linen napkin just over the edge of each charger.
+  geo[24]=new T.PlaneGeometry(.107,.32,6,4)
+  const napkin=geo[24].attributes.position
+  for(let i=0;i<napkin.count;i++){
+   const x=napkin.getX(i),z=-napkin.getY(i)
+   napkin.setXYZ(i,x,.004*Math.cos(113*x+2*z)+.012*Math.abs(z/.16),z)
+  }
+  geo[24].computeVertexNormals()
+  // A tapered, creased leaf replaces the faceted octahedra on the olive trees.
+  geo[26]=new T.PlaneGeometry(1,1)
+  geo[25]=new T.BufferGeometry()
+  geo[25].setAttribute('position',new T.Float32BufferAttribute([0,0,-.5,-.486,-.064,-.09,0,.1,-.04,.486,-.064,-.09,0,-.11,.5],3))
+  geo[25].setIndex([0,1,2,0,2,3,1,4,2,2,4,3]);geo[25].computeVertexNormals()
  }
  let seed=247
  function rand(){seed=seed*16807%2147483647;return seed/2147483647}
  function finish(c,a,b,z,s,y,meshSide){
   if(c===glow)return 'light'
+  if(s===20)return 'petal'
+  if(s===25)return 'foliage'
+  if(s===26)return 'sprig'
+  if(c===0xb9b8b5)return 'crystal'
+  if(c===0xe9f4ff)return 'cool'
+  if(s===22)return 'china'
+  if(room&&s>=10&&s<=12)return 'linen'
   if(c===gold||c===0xa9977b)return 'brass'
   if(c===iron||c===0x272d34||c===0x181719)return 'metal'
   if(c===0x828f9c||c===0xe7d8c1||c===0xd5cdc1)return 'glass'
@@ -1599,6 +1784,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
  function put(x,y,z,a,b,c,color,shape=0,r=0,side=0,tilt=0){
   const light=color===glow,kind=finish(color,a,b,c,shape,y,side)
   if(shape===1&&a<.115)shape=9
+  if(garden&&shape===2&&light)shape=4
   const key=[shape,side,kind].join()
   if(!batches.has(key))batches.set(key,{side,shape,kind,light,list:[]})
   tmp.position.set(x,y,z)
@@ -1622,7 +1808,7 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
    if(workshop){
     put(x+a*.206,.771,z+b*.206,.403,.363,.059,gold,3,r)
     put(x+a*.206,.773,z+b*.206,.378,.32,.07,0x212435,3,r)
-   }else put(x+a*.207,.941,z+b*.207,.475,.062,.05,frame,3,r)
+   }else put(x+a*.244,.941,z+b*.244,1,1,1,frame,23,r)
    return
   }
   put(x,.457,z,.51,.118,.48,gray,3,r)
@@ -1644,6 +1830,15 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
   for(let i=0;i<42;i++){
    const angle=i*2.399, y=2*rand()-1, f=Math.sqrt(1-y*y)*.55
    const px=x+size*f*Math.cos(angle),py=size*(1.76+.62*y),pz=z+size*f*Math.sin(angle)
+   if(garden){
+    // Four crossed olive sprays per twig. Multiple leaf silhouettes share
+    // a single alpha-tested atlas and stay legible right up to the pavilion.
+    for(let k=0;k<4;k++){
+     const u=k*1.571+angle+rand()*.31,r=.091*size
+     put(px+r*Math.sin(u),py+size*(rand()-.48)*.38,pz+r*Math.cos(u),.689*size,.76*size,.64*size,[0x9eb882,0xc9cf8e,0x749267,0x97b96b][k],26,u,0,(rand()-.67)*1.78)
+    }
+    continue
+   }
    put(px,py,pz,.286*size,.34*size,.328*size,[0x24351c,0x354e22,0x45502c,0x263d17][i%4],4,angle)
    for(let k=0;k<20;k++){
     // Keep the random sequence stable for the rest of the property.
@@ -1654,6 +1849,25 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
  }
  function flower(x,z,y=.78,s=1){
   rod(x,z,y+s*.108,.188*s,.216*s,gold)
+  if(garden){
+   for(let j=0;j<39;j++){
+    const a=j*2.39996,r=Math.sqrt(j/39),sin=Math.sin(a),cos=Math.cos(a)
+    const xx=x+.26*s*r*sin,zz=z+.253*s*r*cos
+    const yy=y+s*(.384-.19*r*r+.011*(j%4))
+    const size=s*(.138-.012*(j%3))
+    if(j>20)put(xx+.051*s*sin,yy-.058*s,zz+.051*s*cos,.108*s,.14*s,.247*s,j%3?green:0x737e51,25,a,0,.3*Math.cos(j))
+    if(j%2===0||j<6){
+     put(xx,yy,zz,size,size,size,[0xfff9ef,0xfff4e5,0xf8e8d8,0xfffdf5][j%4],20,a,0,r*1.13)
+    }else{
+     put(xx,yy,zz,size*.77,size*.81,size*.74,j%5?cream:white,4,a)
+     for(let k=0;k<3;k++){
+      const b=k*2.09+a
+      put(xx+.042*s*Math.cos(b),yy+.053*s,zz+.042*s*Math.sin(b),.054*s,.052*s,.053*s,white,4,b)
+     }
+    }
+   }
+   return
+  }
   for(let j=0;j<72;j++){
    const a=j*2.39996,r=Math.sqrt(j/72)
    const xx=x+Math.cos(a)*.286*s*r,zz=z+Math.sin(a)*.25*s*r
@@ -1671,11 +1885,32 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
  function banquet(x,z){
   put(x,.38,z,1.84,.75,1.84,garden?0xede2d5:0x22211e,6)
   shade(x,z,1.31,1.31,.62)
-  rod(x,z,.75,1.87,.053,garden?white:0x282626)
+  rod(x,z,.75,1.87,.053,garden?0xede2d5:0x282626)
   flower(x,z)
   for(let j=0;j<8;j++){
    const a=j*Math.PI/4, sin=Math.sin(a),cos=Math.cos(a)
    chair(x+1.18*sin,z+1.18*cos,a)
+   if(garden){
+    const X=(r,t=0)=>x+r*sin+t*cos,Z=(r,t=0)=>z+r*cos-t*sin
+    rod(X(.692),Z(.692),.789,.337,.016,gold)
+    put(X(.692),.798,Z(.692),1,1,1,white,22)
+    put(X(.725),.819,Z(.725),1,1,1,0xede2d5,24,a)
+    put(X(.692),.826,Z(.692),.115,.006,.022,gold,0,a)
+    const gx=X(.548,-.146),gz=Z(.548,-.146)
+    rod(gx,gz,.782,.066,.008,0xd5cdc1)
+    rod(gx,gz,.835,.009,.102,0xb9b8b5)
+    put(gx,.882,gz,1,1,1,0xe7d8c1,21)
+    for(const side of sides){
+     put(X(.747,.194*side),.787,Z(.747,.194*side),.014,.01,.124,gold,0,a)
+     put(X(.636,.194*side),.787,Z(.636,.194*side),side<0?.022:.019,.006,side<0?.108:.069,gold,0,a)
+    }
+    for(let k=-1;k<=1;k++)put(X(.586,.194+.008*k),.787,Z(.586,.194+.008*k),.004,.004,.039,gold,0,a)
+    if(j%2){
+     rod(X(.38),Z(.38),.846,.061,.136,0xffefd2)
+     put(X(.38),.939,Z(.38),.02,.048,.021,glow,2)
+    }
+    continue
+   }
    rod(x+.69*sin,z+.69*cos,.79,.324,.016,gold)
    rod(x+.69*sin,z+.69*cos,.801,.30,.018,white)
    put(x+.739*sin,.82,z+.739*cos,.105,.031,.283,cream,0,a)
@@ -1720,53 +1955,84 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
   }
  }
  function hotelRoom(){
-  // Upholstered headboard, dark timber base and the writing desk facing the lounge.
-  put(-1.405,.22,-2.772,2.12,.402,2.513,0x60402b)
-  put(-1.405,.49,-2.735,2.111,.275,2.47,white,3)
-  put(-1.405,.627,-2.756,2.132,.109,2.419,0xfffdf9,8)
-  put(-1.405,.714,-1.961,2.145,.079,.823,0x998577,8)
-  for(let j=-4;j<=4;j++)put(-1.405+.29*j,.892,-4.291,.284,1.789,.242,0x847369,3)
+  const b=-1.405,walnut=0x4e3022
+  put(b,.219,-2.795,2.09,.403,2.565,0x60402b)
+  put(b,.515,-2.745,2.051,.251,2.433,white,3)
+  put(b,.675,-2.745,1,1,1,0xfffdfa,8)
+  put(b,.695,-2.001,1,1,1,0x978376,10)
+  put(b,1.112,-4.358,2.64,1.564,.129,0x483932)
+  for(let i=-6;i<=6;i++)put(b+.202*i,1.117,-4.251,1,1,1,i%3?0x766157:0x78655c,11)
   for(const s of sides){
-   const x=-1.405+s*1.562
-   put(-1.405+s*.513,.804,-3.868,.946,.384,.591,white,7,0,0,-.353)
-   put(-1.405+s*.473,.867,-3.53,.926,.599,.326,white,7,0,0,-.39)
-   put(-1.405+s*1.061,.492,-1.962,.047,.427,.826,0x998577,3)
-   put(x,.269,-3.891,.561,.536,.597,0x72503a,3)
-   put(x,1.346,-4.319,.39,.39,.118,glow,2)
-   put(x,1.346,-4.231,.065,.516,.056,iron)
+   const x=b+s*1.562
+   put(b+s*.476,.958,-3.961,.95,.637,.234,0xfbf8f3,7,-s*.069,0,-.21)
+   put(b+s*.46,.889+s*.012,-3.637,.915,.525,.297,0xfffdfa,7,s*.085,0,-.49+s*.049)
+   put(x,.399,-3.891,.558,.291,.589,walnut)
+   for(const i of sides)for(const j of sides)rod(x+i*.228,-3.891+j*.236,.132,.032,.261,walnut)
+   put(x,1.346,-4.319,.328,.353,.189,glow,2)
+   put(x,1.346,-4.201,.048,.429,.051,iron)
    const lamp=new T.PointLight(0xffda9a,1.55,2.6,1.85)
    lamp.position.set(x,1.349,-4.18);group.add(lamp)
   }
+  // Veneered divider and cantilevered desk, with a narrow stationery drawer.
   put(.698,h/2,-2.66,.175,h,3.309,0x50311f)
-  for(let z=-4;z<-1.4;z+=.126)put(.814,h/2,z,.116,h,.063,0x70462c)
-  put(1.177,.768,-2.552,.816,.079,2.778,0x936548)
-  put(1.191,.369,-1.184,.788,.738,.069,0x745035)
-  put(1.771,.501,-2.461,.554,.1,.52,0xaf8a73,3)
-  put(2.03,.729,-2.461,.089,.561,.52,0x7a4f38,3)
-  for(const s of sides)for(const j of sides)rod(1.771+s*.201,-2.461+j*.205,.239,.031,.48,iron)
-  put(3.094,.342,-1.254,1.062,.449,2.247,0xc3a585,3)
-  put(3.517,.691,-1.254,.319,1.03,2.27,0xc5ab89,3)
-  for(const s of sides)put(3.106,.571,-1.254+s*1.023,1.085,.775,.22,0xc3a585,3)
+  for(let j=0;j<51;j++)put(.818,h/2,-4.254+j*.064,.1,h,.044,j%3?0x60402b:0x70462c)
+  put(1.215,.785,-2.552,.745,.046,2.778,0x745035)
+  put(1.218,.382,-1.184,.733,.764,.065,0x50311f)
+  put(1.196,.705,-2.236,.708,.121,1.947,walnut)
+  for(const j of sides)put(1.552,.702,-2.236+j*.486,.027,.097,.951,0x60402b)
+  put(1.771,.467,-2.461,.521,.126,.501,0x9e806b,3)
+  put(2.019,.783,-2.461,.504,.492,.119,0x85654e,3,Math.PI/2,0,.123)
+  for(const s of sides)for(const j of sides)rod(1.771+s*.201,-2.461+j*.205,.213,.035,.427,walnut)
+  // Upholstery lifted off the floor by a recessed base and black feet.
+  put(3.095,.202,-1.254,.953,.173,2.09,0xb49c86,3)
+  put(3.567,.553,-1.254,.2,.862,2.259,0xbba38c,3)
+  for(const s of sides){
+   put(3.106,.405,-1.254+s*1.037,1.073,.596,.184,0xc3aa91,3)
+   for(const j of sides)rod(3.105+j*.466,-1.254+s*.984,.064,.038,.128,iron)
+  }
   put(-2.072,.025,2.431,3.155,.04,3.93,0x363332)
-  put(-2.057,1.41,4.286,3.156,2.8,.079,0x3b3b3d,0,0,2)
+  put(-2.057,1.542,4.286,3.156,3.034,.079,0x3b3b3d,0,0,2)
   put(-2.38,1.652,4.21,1.367,.805,.084,iron,0,0,2)
   for(const s of sides){
-   put(-2.38+s*.664,1.652,4.13,.02,.781,.007,glow,0,0,2)
-   put(-2.38,1.652+s*.381,4.13,1.33,.02,.007,glow,0,0,2)
+   put(-2.38+s*.664,1.652,4.13,.02,.781,.007,0xe9f4ff,0,0,2)
+   put(-2.38,1.652+s*.381,4.13,1.33,.02,.007,0xe9f4ff,0,0,2)
   }
   put(-2.38,1.652,4.156,1.314,.749,.041,0x555356,0,0,2)
-  put(-2.38,.861,3.906,1.899,.16,.601,iron)
-  put(-2.38,.444,3.91,1.874,.068,.589,iron)
-  for(let i=0;i<4;i++)put(-2.87+i*.328,.573,3.901,.18,.358,.18,white,1,0,0,Math.PI/2)
-  put(-2.98,.311,1.623,1.02,.632,1.862,white,3)
-  put(-2.98,.633,1.623,.842,.041,1.668,0xa69d93,3)
-  for(let j=0;j<4;j++)put(2.925,.277,2.871+j*.35,.594,.542,.341,0x887669,3)
-  put(3.44,1.444,3.37,.397,2.889,2.109,0x543524)
-  const bathGlass=new T.Mesh(new T.BoxGeometry(3.18,2.89,.045),new T.MeshStandardMaterial({color:0x45403e,transparent:true,opacity:.29,roughness:.14,depthWrite:false}))
-  bathGlass.position.set(-2.055,1.48,.454);group.add(bathGlass)
-  for(const x of [-3.641,-2.05,-.475])put(x,1.48,.455,.045,2.914,.056,iron)
-  for(const s of sides)put(-2.055,1.481+s*1.455,.454,3.201,.034,.056,iron)
-  for(let x=.9;x<3.56;x+=.119)put(x,1.531,-4.25,.143,3.05,.19,0x8a7768,3,0,-2)
+  put(-2.38,.861,3.906,1.899,.16,.601,0x3b3b3d)
+  put(-2.38,.444,3.91,1.874,.068,.589,0x3b3b3d)
+  for(let i=0;i<6;i++){
+   const x=-3.062+i*.225+Math.floor(i/2)*.111
+   put(x,.567,3.901,.175,.372,.175,white,1,0,0,Math.PI/2)
+   for(let j=1;j<=3;j++)put(x,.567,3.703+j*.003,.043*j,.009,.043*j,j%2?0xe3dfda:white,1,0,0,Math.PI/2)
+  }
+  put(-2.98,.036,1.623,1.02,1,1.862,white,13)
+  rod(-2.98,2.026,.125,.081,.011,iron)
+  // Four deep channels form the ottoman against the timber wardrobe.
+  put(2.953,.056,3.401,.522,.107,1.549,walnut)
+  for(let j=0;j<4;j++)put(2.952,.286,2.781+j*.412,.63,.503,.411,0x947f71,3)
+  put(3.488,1.511,3.37,.391,3.021,2.109,0x50311f)
+  for(let j=0;j<3;j++)put(3.264,1.519,2.674+j*.698,.064,2.953,.686,0x60402b)
+  put(3.216,1.402,3.735,.043,.729,.021,iron)
+  const bathGlass=new T.Mesh(new T.PlaneGeometry(3.126,2.945),new T.MeshStandardMaterial({color:0x555352,transparent:true,opacity:.23,roughness:.09,metalness:.48,envMapIntensity:1.8,depthWrite:false,side:T.DoubleSide,forceSinglePass:true}))
+  bathGlass.position.set(-2.055,1.507,.454);group.add(bathGlass)
+  for(const x of [-3.641,-2.05,-.475])put(x,1.522,.455,.024,2.979,.027,iron)
+  for(const s of sides)put(-2.055,1.522+s*1.48,.454,3.201,.028,.034,iron)
+  // A narrow strip of daylight between gathered floor-length drapes.
+  put(1.728,1.36,-4.371,.592,2.719,.068,iron,0,0,-2)
+  const pane=new T.PlaneGeometry(.493,2.612,1,5)
+  const sky=[0x9ac9ea,0xe3f1ff,0xfcf5df,0xd0dacf,0x97a3a2,0xc5c5bc]
+  pane.setAttribute('color',new T.Float32BufferAttribute(sky.flatMap(c=>{
+   const rgb=new T.Color(c).toArray()
+   return [...rgb,...rgb]
+  }),3))
+  const daylight=new T.Mesh(pane,new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}))
+  daylight.position.set(1.728,1.363,-4.327)
+  group.add(daylight);walls.push([daylight,-2])
+  put(1.728,1.363,-4.316,.488,2.609,.009,0x828f9c,0,0,-2)
+  put(1.728,1.063,-4.32,.49,.024,.018,0x758185,0,0,-2)
+  put(1.513,1.109,-4.286,.017,.17,.058,iron,0,0,-2)
+  put(2.229,3.006,-4.264,2.862,.06,.129,walnut,0,0,-2)
+  for(const [x,width] of [[1.135,.694],[2.373,.821],[3.208,.874]])put(x,1.54,-4.232,width,2.965,1,0x8b776a,12,0,-2)
  }
  function shell(){
   put(0,-.113,0,2*w+.22,.202,2*d+.22,0xa2927e)
@@ -1833,6 +2099,24 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
     put(x,2.025,-d+.165,.755,.061,.755,glow,1,0,-2,Math.PI/2)
     put(x,2.025,-d+.196,.666,.052,.666,0x6f6559,1,0,-2,Math.PI/2)
    }
+  }else if(room){
+   // Recessed ceiling above the bed, reading spots and flush bath lights.
+   put(-1.521,h-.092,-2.048,3.88,.086,4.41,0xf6f2eb,0,0,3)
+   for(const s of sides){
+    put(-1.521+s*1.967,h-.073,-2.048,.024,.012,4.425,glow,0,0,3)
+    put(-1.521,h-.073,-2.048+s*2.229,3.945,.012,.024,glow,0,0,3)
+   }
+   for(const z of [-d*.55,0,d*.55]){
+    for(const x of [-w*.685,0,w*.685]){
+     if(z>0&&x<=0){
+      put(x<0?x:-1.268,h-.084,z,.322,.07,.322,iron,0,0,3)
+      put(x<0?x:-1.268,h-.12,z,.298,.015,.298,glow,0,0,3)
+     }else{
+      rod(x,z,h-.144,.097,.186,iron,3)
+      rod(x,z,h-.237,.077,.008,glow,3)
+     }
+    }
+   }
   }else{
    for(const z of [-d*.55,0,d*.55]){
     rod(0,z,h-.101,.646,.117,iron,3)
@@ -1866,21 +2150,19 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
   }
  }
  function refineRoom(){
-  const b=-1.405,black=0x181719,walnut=0x4e3022,trim=0x786458
+  const b=-1.405,black=0x181719,walnut=0x4e3022
   put(b,.236,-1.486,2.16,.457,.076,walnut)
   for(const s of sides){
    put(s*(w-.081),.059,0,.034,.118,2*d-.13,0x392e27,0,0,s)
    if(!connected||s<0)put(0,.059,s*(d-.085),2*w-.14,.118,.033,0x392e27,0,0,s*2)
-   put(b,.754,-1.961+s*.356,1.98,.006,.009,trim)
-   put(b+s*1.084,.301,-1.962,.012,.012,.738,trim)
-   for(const j of sides)put(b+s*1.084,.487,-1.962+j*.354,.008,.36,.009,trim)
+   put(b+s*1.051,.27,-2.834,.042,.363,2.645,walnut)
    const x=b+s*1.562
-   put(x,.55,-3.891,.572,.034,.604,oak)
-   put(x,.338,-3.583,.483,.24,.032,walnut)
-   put(x,.441,-3.562,.399,.013,.016,black)
+   put(x,.55,-3.891,.572,.034,.604,0x936548)
+   put(x,.391,-3.587,.503,.237,.034,0x60402b)
+   put(x,.494,-3.565,.378,.013,.016,black)
    put(x,.878,-4.401,.201,.135,.059,black,0,0,-2)
    for(const j of sides)put(x+j*.045,.878,-4.367,.056,.062,.013,0x393637,0,0,-2)
-   put(x,1.346,-4.39,.078,.488,.088,black,0,0,-2)
+   put(x,1.346,-4.39,.052,.429,.088,black,0,0,-2)
    put(1.817,.699,-2.461+s*.241,.442,.045,.04,walnut)
    rod(1.605,-2.461+s*.241,.596,.034,.19,walnut)
   }
@@ -1895,6 +2177,11 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
   put(-2.055,2.96,.454,3.17,.017,.022,glow,0,0,3)
   put(-1.938,1.157,.392,.025,.343,.029,black)
   for(const s of sides)put(-1.938,1.157+s*.139,.441,.028,.028,.1,black)
+  for(let j=0;j<=3;j++)put(-3.29+j*.795,1.551,4.243,.005,3.005,.006,0x575552,0,0,2)
+  for(const y of [.168,.911,1.654,2.397]){
+   put(-2.057,y,4.242,3.147,.004,.007,0x575552,0,0,2)
+   put(-3.6,y,2.431,.007,.004,3.903,0x575552,0,0,-1)
+  }
   put(-2.38,.981,4.177,1.899,.101,.042,black)
   put(-2.38,.949,3.891,.677,.022,.372,white,3)
   put(-2.38,.962,3.891,.597,.011,.301,0xd3d0cb,3)
@@ -1908,21 +2195,27 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
    rod(x,4,1.076,.038,.027,black)
   }
   for(let i=0;i<2;i++)put(-1.766,.971+i*.048,3.895,.338,.061,.242,white,3,.035)
-  for(let i=0;i<4;i++)for(let j=1;j<=3;j++)put(-2.87+i*.328,.573,3.71+j*.003,.043*j,.009,.043*j,j===2?white:0xe3dfda,1,0,0,Math.PI/2)
-  put(-.971,.345,3.923,.444,.328,.593,white,3)
-  put(-.971,.513,3.898,.456,.052,.571,white,3)
-  put(-.971,.573,4.202,.418,.574,.097,white,3)
+  put(-.971,.188,4.091,.304,.218,.303,white,1)
+  put(-.971,.33,4.037,.366,.292,.403,white,3)
+  put(-.971,.347,3.91,.43,.298,.554,white,1)
+  put(-.971,.496,3.892,.437,.038,.582,white,1)
+  put(-.971,.51,3.892,.307,.023,.352,0x7d7770,1)
+  put(-.971,.675,4.126,.421,.052,.474,white,1,0,0,Math.PI/2)
   put(-.971,1.008,4.221,.211,.172,.035,white,0,0,2)
+  put(-.971,1.008,4.199,.083,.015,.083,0xcccbc7,1,0,2,Math.PI/2)
   rod(-3.406,1.864,.732,.037,.241,iron)
   put(-3.318,.842,1.864,.207,.038,.036,iron)
   rod(-3.223,1.864,.815,.037,.065,iron)
-  put(-3.645,1.413,2.431,.075,2.84,3.91,0x3b3b3d,0,0,-1)
-  for(let j=0;j<5;j++)put(-3.601,1.407,.61+j*.784,.006,2.81,.008,0x716c6a,0,0,-1)
-  put(3.02,.743,-1.631,.554,.51,.295,0xb4a08c,7,1.325,0,.22)
-  put(3.02,.743,-.774,.551,.483,.305,0xcebaa3,7,1.70,0,-.24)
-  for(let j=-1;j<=1;j++)put(3.037,.55,-1.25+j*.652,.935,.19,.647,0xd7b796,3)
+  put(-3.645,1.543,2.431,.075,3.025,3.91,0x3b3b3d,0,0,-1)
+  for(let j=0;j<5;j++)put(-3.601,1.546,.61+j*.784,.006,3.004,.008,0x575552,0,0,-1)
+  for(let j=-1;j<=1;j++){
+   const z=-1.254+j*.621
+   put(3.037,.36,z,.935,.191,.619,0xceb59b,3)
+   put(3.331,.708,z,.617,.573,.255,0xcbb199,3,-Math.PI/2,0,-.151)
+   put(3.321,1.017,z,.611,.252,.242,0xd0b597,3,-Math.PI/2,0,-.131)
+  }
   if(Reflector){
-   const mirror=new Reflector(new T.PlaneGeometry(1.31,.744),{textureWidth:640,textureHeight:384,color:0xa6a3a0,multisample:0})
+   const mirror=new Reflector(new T.PlaneGeometry(1.31,.744),{textureWidth:finishes.handheld?448:640,textureHeight:finishes.handheld?512:384,color:0xa6a3a0,multisample:0})
    mirror.position.set(-2.38,1.652,4.131);mirror.rotation.y=Math.PI;group.add(mirror);walls.push([mirror,3])
   }
  }
@@ -1983,16 +2276,27 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
   for(const s of sides){
    const x=s*9.09
    for(let z=-8.853;z<5;z+=4){
-    rod(x,z,2.967,.118,.461,gold,3)
-    for(let j=0;j<12;j++){
-     const t=tau*j/12,r=t+Math.PI/12
-     const X=x+.37*Math.sin(t),Z=z+.37*Math.cos(t)
-     put(x+.185*Math.sin(t),2.774,z+.185*Math.cos(t),.023,.024,.373,gold,0,t,3)
-     for(const y of [2.711,3.106])put(x+.358*Math.sin(r),y,z+.358*Math.cos(r),.195,.034,.029,gold,0,r,3)
-     rod(X,Z,2.683,.019,.1,gold,3)
-     put(X,2.588,Z,.059,.144,.059,0xffdfaa,4,t,3)
+    // A scalloped brass cage with pendant crystals and two tiers of lights.
+    rod(x,z,3.476,.023,1.116,gold,3)
+    rod(x,z,2.91,.107,.484,gold,3)
+    for(let j=0;j<16;j++){
+     const t=tau*j/16,dx=Math.sin(t),dz=Math.cos(t),r=t+Math.PI/16
+     const X=x+.363*dx,Z=z+.363*dz
+     put(x+.356*Math.sin(r),2.886,z+.356*Math.cos(r),.145,.033,.028,gold,0,r,3)
+     put(x+.184*dx,2.777,z+.184*dz,.017,.019,.43,gold,0,t,3,-.526)
+     put(X,2.856,Z,.036,.223,.036,gold,1,0,3)
+     put(X,2.993,Z,.063,.117,.063,glow,2,0,3)
+     put(X,2.711,Z,.056,.151,.056,j%2?0xf9d598:0xe7d8c1,5,t,3)
+     for(let k=1;k<=4;k++){
+      const u=k/5
+      put(x+.363*dx*u,2.594+.262*u*u,z+.363*dz*u,.057,.087,.052,k===2&&j%2?glow:0xfad5a1,5,t,3)
+     }
+     if(j%2===0){
+      put(x+.114*dx,3.041,z+.114*dz,.014,.013,.297,gold,0,t,3,.81)
+      put(x+.222*dx,3.167,z+.222*dz,.069,.121,.069,glow,2,0,3)
+     }
     }
-    put(x,2.664,z,.135,.248,.135,glow,2,0,3)
+    put(x,2.553,z,.103,.182,.103,glow,2,0,3)
    }
    for(let i=0;i<38;i++){
     const x=s*(1.66+i*.266),y=.37+.16*rand()
@@ -2084,81 +2388,215 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
   put(0,-.165,0,2*w,.21,2*d,0x645548)
   put(0,-.04,-3.01,2*w,.079,17.98,0xe8d9c6)
   put(0,-.038,9.025,2*w,.048,5.93,0x143436)
-  const waterMat=new T.MeshStandardMaterial({color:0x174043,roughness:.16,metalness:.36})
-  const pool=new T.Mesh(new T.PlaneGeometry(21.98,5.92,90,45),waterMat)
-  const pts=pool.geometry.attributes.position
-  for(let i=0;i<pts.count;i++)pts.setZ(i,.016*(rand()-.5))
-  pool.geometry.computeVertexNormals()
-  pool.rotation.x=-Math.PI/2;pool.position.set(0,.001,9.016);group.add(pool)
-  put(0,.016,8.99,2.81,.047,6.018,0x101719)
+  // One projected view drives two different surfaces. The black glass stays
+  // optically flat. Only the water scatters reflections with the wave slopes.
   if(Reflector){
+   const shader={
+    name:'CourtyardPool',
+    uniforms:{textureMatrix:{value:null},tDiffuse:{value:null},color:{value:null},ripple:{value:null}},
+    vertexShader:`
+     uniform mat4 textureMatrix;
+     varying vec4 vProject;
+     varying vec2 vPool;
+     void main(){
+      vPool=position.xy;
+      vProject=textureMatrix*vec4(position,1.);
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+     }`,
+    fragmentShader:`
+     uniform sampler2D tDiffuse,ripple;
+     varying vec4 vProject;
+     varying vec2 vPool;
+     void main(){
+      vec2 uv=vProject.xy/vProject.w;
+      float side=abs(vPool.x);
+      float water=step(1.4,side);
+      vec2 n=texture2D(ripple,vPool*.43).rg-.5;
+      n+=.49*(texture2D(ripple,vPool.yx*vec2(1.36,.83)).gr-.5);
+      uv+=n*water*vec2(.077,.139)/max(1.,abs(vProject.w)*.37);
+      vec3 reflection=texture2D(tDiffuse,clamp(uv,.001,.999)).rgb;
+      vec3 glass=reflection*vec3(.58,.60,.605)+vec3(.004,.007,.008);
+      float fresnel=smoothstep(1.5,8.,vProject.w);
+      vec3 pool=reflection*vec3(.38,.49,.53)*(.56+.53*fresnel+.62*n.y);
+      pool+=vec3(.004,.029,.034)*(.72+n.x);
+      // Submerged lights by the coping, distorted by the same wave field.
+      vec2 d=vec2(mod(side-.31,2.72)-1.36,vPool.y-2.76)+n*.39;
+      pool+=vec3(.35,.64,.76)*(.39*exp(-dot(d,d)*6.)+1.2*exp(-dot(d,d)*127.));
+      gl_FragColor=vec4(mix(glass,pool,water),1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+     }`
+   }
    const mirror=new Reflector(new T.PlaneGeometry(21.97,5.91),{
-    textureWidth:768,textureHeight:512,clipBias:.003,color:0x747c7b,multisample:0
+    textureWidth:finishes.handheld?512:896,textureHeight:finishes.handheld?352:576,clipBias:.003,multisample:0,shader
    })
+   mirror.material.uniforms.ripple.value=finishes.ripples()
    mirror.rotation.x=-Math.PI/2
    mirror.position.set(0,.042,9.012)
-   mirror.material.transparent=true
-   mirror.material.depthWrite=false
-   mirror.material.fragmentShader=mirror.material.fragmentShader.replace('#include <tonemapping_fragment>','gl_FragColor.a = 0.68;\n#include <tonemapping_fragment>')
    group.add(mirror)
    walls.push([mirror,5])
+  }else{
+   put(0,.001,9.016,21.98,.01,5.92,0x174043)
   }
+  put(0,.016,8.99,2.81,.047,6.018,0x101719)
+  for(let j=0;j<=5;j++)put(0,.044,6.045+1.18*j,2.78,.003,.009,0x302d29)
+  put(0,-.015,6.014,21.976,.094,.093,0xdbd6cb)
   for(const s of sides){
    put(s*1.4,.058,8.993,.048,.045,5.989,gold)
-   for(const z of [6.67,8.95,11.298]){
-    flower(s*1.272,z,.05,.689)
-    for(let i=0;i<3;i++){
-     const y=.59+.119*i
-     rod(s*1.244,z+.377+i*.113,y*.5,.021,y,0xa9977b)
-     rod(s*1.244,z+.377+i*.113,y+.094,.04,.189,glow)
+   put(s*1.382,.082,8.993,.007,.005,5.989,0xffd695)
+   for(const z of [6.55,8.84,11.105]){
+    flower(s*1.246,z,.05,.75)
+    // Three crystal candlesticks and slim tapers at each floral cluster.
+    for(let i=-1;i<=1;i++){
+     const h=.52+(i+1)*.149,x=s*(1.214+i*.087),Z=z+.478+i*.116
+     rod(x,Z,.067,.138,.038,0xb9b8b5)
+     rod(x,Z,.09,.099,.014,gold)
+     rod(x,Z,.064+h*.5,.035,h,0xb9b8b5)
+     for(const y of [.22,h-.097]){
+      put(x,y,Z,.086,.19,.086,0xb9b8b5,5)
+      rod(x,Z,y,.052,.019,0xd5cdc1)
+     }
+     rod(x,Z,h+.026,.105,.024,0xb9b8b5)
+     rod(x,Z,h+.064,.079,.071,0xb9b8b5)
+     rod(x,Z,h+.099,.041,.01,gold)
+     rod(x,Z,h+.238,.031,.294,0xffe7b7)
+     put(x,h+.415,Z,.019,.061,.02,glow,2)
     }
    }
-   for(let z=-10.963;z<=5.1;z+=4){
-    put(s*10.64,2.45,z,.223,4.9,.223,iron)
-    put(s*10.89,2.047,z, .108,4.089,3.941,0x26312e,0,0,s)
-    for(let j=0;j<4;j++)put(s*10.776,2.034,z-1.57+j,.071,4.061,.052,iron,0,0,s)
-    if(z<5){
-     // Gathered fabric over the two side aisles.
-     for(let k=0;k<18;k++){
-      const u=k/18
-      put(s*9.031,4.015-.597*Math.sin(Math.PI*u),z+.222*k,3.25,.084,.257,k%2?0xcfb7a2:0xe1c9b1,0,0,5,-.439*Math.cos(u*Math.PI))
-     }
-     rod(s*9.09,z+2.111,3.27,.041,.827,gold)
-     for(let i=0;i<12;i++){
-      const a=i*.524
-      put(s*9.09+.37*Math.cos(a),2.914,z+2.11+.37*Math.sin(a),.093,.382,.092,glow,1)
-     }
-    }
-   }
+   put(s*10.87,.051,8.986,.28,.155,6.041,0xdbd6cb,0,0,s)
+   put(s*10.864,.301,8.501,.21,.42,7.103,0x374354,0,0,s)
+   put(s*10.853,.535,8.501,.22,.038,7.103,gold,0,0,s)
+   for(let z=5.046;z<=12.01;z+=1.739)put(s*10.802,2.04,z,.078,4.095,.077,iron,0,0,s)
+   put(s*10.811,4.064,8.519,.12,.096,7.03,iron,0,0,s)
+   put(s*10.831,3.006,8.519,.066,.057,7.03,iron,0,0,s)
    for(let z=-10.44;z<5.4;z+=2.63)plant(s*10.026,z,1.109)
   }
-  for(const z of [-10.97,-2.972,5.02]){
-   for(const y of [4.23,4.86])put(0,y,z,21.52,.077,.127,iron,0,0,5)
-   for(let j=0;j<32;j++)put(-10.416+j*.672,4.546,z,.065,.919,.072,iron,0,Math.PI/2,5,(j%2?1:-1)*.817)
+  // Shared pleated cloth. The two long edges are taut, with a soft drop between.
+  const wave=new T.PlaneGeometry(1,1,12,36),pleats=wave.attributes.position
+  for(let i=0;i<pleats.count;i++){
+   const x=pleats.getX(i),z=pleats.getY(i),droop=Math.cos(x*Math.PI)
+   const f=55*z+1.38*droop+.81*Math.sin(13*z+3*x)
+   pleats.setXYZ(i,x,-.571*droop+(.041+.033*droop)*Math.cos(f)+.014*Math.sin(f*2),z*(1-.068*droop))
+  }
+  wave.computeVertexNormals()
+  geo[12]=wave
+  // A tinted, distant treeline shared by the two runs of steel-framed glazing.
+  const vista=document.createElement('canvas')
+  vista.width=1024;vista.height=256
+  const ctx=vista.getContext('2d'),sunset=ctx.createLinearGradient(0,0,0,256)
+  for(const [u,c] of [[0,'#62536a'],[.18,'#dd9166'],[.35,'#ffce87'],[.58,'#635446'],[1,'#1a2427']])sunset.addColorStop(u,c)
+  ctx.fillStyle=sunset;ctx.fillRect(0,0,1024,256)
+  for(let i=0;i<69;i++){
+   const x=i*15,y=175-76*rand(),r=20+15*rand()
+   ctx.fillStyle=i%3?'#29302af5':'#403a35e6'
+   ctx.fillRect(x-2,y,4,256-y)
+   for(let j=0;j<117;j++){
+    const a=j*2.4,rad=r*Math.sqrt(rand())
+    ctx.beginPath()
+    ctx.arc(x+rad*Math.sin(a),y+rad*1.5*Math.cos(a),2+rand()*8,0,Math.PI*2);ctx.fill()
+   }
+  }
+  for(let i=0;i<135;i++){
+   ctx.fillStyle=i%3?'#574c3c88':'#ffc976c4'
+   ctx.fillRect(rand()*1024,168+rand()*66,1+rand()*2,2)
+  }
+  const paneMap=new T.CanvasTexture(vista)
+  paneMap.colorSpace=T.SRGBColorSpace
+  const pane=new T.PlaneGeometry(23.02,4.13)
+  const tint=new T.MeshBasicMaterial({map:paneMap,color:0xe0c7ba,toneMapped:false})
+  for(const s of sides){
+   const glass=new T.Mesh(pane,tint)
+   glass.rotation.y=-s*Math.PI/2;glass.position.set(s*10.927,2.07,.51)
+   group.add(glass);walls.push([glass,s])
+   put(s*10.859,2.066,.51,.018,4.038,22.98,0x828f9c,0,0,s)
+   for(const y of [.075,2.979,4.034])put(s*10.76,y,-2.96,.131,.087,16.026,iron,0,0,s)
+   for(let z=-10.963;z<=5.1;z+=4){
+    put(s*10.64,2.091,z,.214,4.182,.214,iron,0,0,s)
+    put(s*7.35,2.09,z,.123,4.182,.124,iron,0,0,s)
+    if(z>5)break
+    put(s*10.747,2,z+2,.103,3.991,.064,iron,0,0,s)
+    put(s*9.06,4.144,z,3.58,.142,.102,iron,0,0,5)
+    for(const dz of [.993,2.994])put(s*9.059,4.086,z+dz,3.378,1,1.743,0xe1c9b1,12,0,5)
+   }
+   for(const y of [4.19,4.851])put(s*7.35,y,-2.96,.119,.094,16.096,iron,0,0,5)
+   put(s*10.64,4.113,-2.96,.245,.196,16.112,iron,0,0,5)
+   for(let j=0;j<20;j++){
+    put(s*7.35,4.52,-10.96+j*.8,.052,.639,.054,iron,0,0,5)
+    put(s*7.35,4.52,-10.56+j*.8,.053,1.016,.061,iron,0,0,5,(j%2?1:-1)*.879)
+   }
+  }
+  for(const z of [-10.963,5.037]){
+   for(const y of [4.19,4.851])put(0,y,z,14.8,.091,.112,iron,0,0,5)
+   for(let j=0;j<18;j++){
+    put(-7.35+j*14.7/18,4.52,z,.055,.661,.064,iron,0,0,5)
+    put(-7.35+(j+.5)*14.7/18,4.52,z,.058,1.027,.058,iron,0,Math.PI/2,5,(j%2?1:-1)*.891)
+   }
   }
   for(let i=-8;i<=8;i++){
-   put(i*.907,4.686,-2.942,.017,.017,15.94,0x594734,0,0,5)
-   for(let j=0;j<17;j++)put(i*.907,4.634,-10.65+j*.943,.061,.069,.061,glow,2,0,5)
+   put(i*.907,4.686,-2.942,.009,.009,15.94,0x594734,0,0,5)
+   for(let j=0;j<17;j++)put(i*.907,4.634,-10.65+j*.943,.047,.059,.047,glow,2,0,5)
   }
-  put(0,3.681,-11.867,21.985,7.481,.25,0xb69c7c,0,0,-2)
+  // Stone piers, glazed balcony and inset curtained windows facing the court.
+  put(0,4.319,-11.896,21.985,8.662,.192,0xc9b59a,0,0,-2)
+  for(const y of [3.425,6.335,8.632])put(0,y,-11.447,21.984,.095,.845,iron,0,0,-2)
   for(let i=-3;i<=3;i++){
    const x=i*3.06
-   put(x,2.03,-11.687,2.646,3.992,.182,0x302d29,0,0,-2)
-   put(x,5.46,-11.685,2.446,2.414,.179,0x685f50,0,0,-2)
+   put(x,1.713,-11.701,2.904,3.39,.172,0x302d29,0,0,-2)
+   for(let j=-9;j<=9;j++){
+    const dx=.139*j
+    if(Math.abs(i)!==3)put(x+dx,1.706,-11.543,.161,3.31,.142,i===0?0xcfb7a2:0x8c786b,9,0,-2)
+    put(x+dx*.8,4.878,-11.69,.124,1.886,.107,0xe1c9b1,9,0,-2)
+   }
+   put(x,4.88,-11.568,2.214,1.95,.023,0x828f9c,0,0,-2)
+   put(x,7.419,-11.701,2.416,2.019,.122,0x374354,0,0,-2)
    for(const s of sides){
-    put(x+s*.593,5.472,-11.581,1.098,2.214,.045,0xcdac7f,0,0,-2)
-    put(x+s*1.359,3.701,-11.537,.294,7.375,.539,0x9c7c57,0,0,-2)
+    put(x+s*.556,7.368,-11.616,1.045,1.804,.033,(i+s)%3?0xba956e:0x655748,0,0,-2)
+    put(x+s*1.143,4.88,-11.601,.062,2,.175,iron,0,0,-2)
+    put(x+s*1.398,5.998,-11.449,.271,5.268,.66,0x998069,0,0,-2)
    }
+   put(x,4.89,-11.529,.038,1.936,.052,iron,0,0,-2)
+   put(x,7.019,-11.194,2.527,1.26,.037,0x828f9c,0,0,-2)
+   put(x,7.671,-11.194,2.602,.041,.083,iron,0,0,-2)
+   put(x,8.32,-11.442,2.535,.387,.617,0xb39f81,0,0,-2)
   }
+  // Offset gold hoops with asymmetrical clusters of ivory blooms.
+  geo[13]=new T.TorusGeometry(1,.015,6,38,Math.PI)
   for(const s of sides){
-   rod(1.699*s,-8.82,.72,.066,1.44,gold)
-   for(let j=0;j<24;j++){
-    const a=j*Math.PI/46
-    put(s*1.7*Math.cos(a),1.44+1.691*Math.sin(a),-8.82,.29,.299,.34,j%4?white:green,4)
+   const x=s*.834,r=.952,y=1.544+s*.135,z=-9.089+.148*s
+   put(x,y,z,r,r,r,gold,13)
+   for(const edge of sides){
+    rod(x+edge*r,z,y*.5,.032,y,gold)
+    put(x+edge*r,.019,z,.06,.038,.566,gold)
+   }
+   for(let j=0;j<53;j++){
+    const t=1.564-s*(.642+.02*(j-26))+.14*rand()
+    const radius=r+.18*(rand()-.5)
+    const X=x+radius*Math.cos(t),Y=y+radius*Math.sin(t),Z=z+rand()*.176
+    const size=.061+rand()*.078
+    put(X,Y,Z-.115,.084,.225,.051,j%2?green:0x7b8848,4,t,0,j*.91)
+    put(X,Y,Z,size,size*.93,size,j%3?white:cream,20,j*.84,0,1.14)
+    if(j>39)put(X,Y-.124,Z,.042,.236,.055,0x728055,4,t,0,.23)
    }
   }
-  put(0,.434,-8.33,3.527,.866,1.123,white,3)
-  for(let j=-3;j<=3;j++)flower(j*.504,-8.042,.863,.87)
+  // Gather the table linen toward the two ends.
+  const linen=new T.PlaneGeometry(1,1,36,24),p=linen.attributes.position
+  for(let i=0;i<p.count;i++){
+   const u=p.getX(i)+.5,v=.5-p.getY(i),fold=Math.sin(Math.PI*u)
+   const ripple=Math.sin(27*v+fold*4+u)
+   const billow=.068*fold+.046*ripple+.025*Math.sin(u*82)*(1-fold)
+   p.setXYZ(i,u-.5,-v*(.56+.26*u)-.254*fold*Math.sin(1.92*v),.025+Math.max(-.027,billow)*Math.min(1,14*v))
+  }
+  linen.computeVertexNormals();geo[14]=linen
+  put(0,.825,-8.22,3.615,.087,.942,oak)
+  put(-.121,.887,-7.737,2.975,1,1,0xede2d5,14)
+  put(-.121,.878,-8.224,2.975,.022,1.026,0xede2d5)
+  for(const s of sides){
+   for(const edge of sides)put(s*1.668,.395,-8.223+edge*.357,.106,.79,.106,oak)
+   flower(s*1.311,-7.845,.881,.971)
+   flower(s*1.589,-7.57,.004,1.07)
+   flower(s*1.309,-7.357,.004,.74)
+   chair(s*.528,-8.878,Math.PI)
+  }
  }
  // Soft, local contact shadows anchor the legs without extra shadow lights.
  const ao=document.createElement('canvas')
@@ -2217,11 +2655,11 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
   const material=finishes.material(kind,id)
   const mesh=new T.InstancedMesh(shape===9?stem:geo[shape],material,list.length)
   list.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
-  mesh.castShadow=(!side||side===4||side===5)&&!light&&shape!==5&&kind!=='glass'&&kind!=='lawn'
+  mesh.castShadow=shape<20&&(!side||side===4||side===5)&&!light&&shape!==5&&kind!=='glass'&&kind!=='lawn'
   mesh.receiveShadow=true
   group.add(mesh)
   if(side)walls.push([mesh,side])
-  if(light && (shape===2 || ((shape===1||shape===9)&&side!==5))){
+  if(light && (shape===2 || (garden&&shape===4) || ((shape===1||shape===9)&&side!==5))){
    const pts=new T.BufferGeometry().setFromPoints(list.map(([m])=>new T.Vector3().setFromMatrixPosition(m)))
    const lamps=new T.Points(pts,new T.PointsMaterial({size:room?1.27:side===4?1.29:side===5?.52:arrival?1.62:.845,map:haloMap,color:0xffcf8a,opacity:.6,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}))
    group.add(lamps)
@@ -2231,12 +2669,20 @@ function createModel(id, layout, T, RoundedBoxGeometry, Reflector, finishes, con
  // Reuse the last projected reflection between updates during motion.
  // A stationary camera always gets a final exact reflection.
  let moving=false,time=0,last=-Infinity
+ const glints=group.children.filter(o=>o.isPoints).map(o=>[o.material,o.material.size])
  for(const m of group.children.filter(o=>o.isReflector)){
-  const draw=m.onBeforeRender
-  m.onBeforeRender=function(...args){
-   if(moving&&time-last<43)return
+  const draw=m.onBeforeRender,target=m.getRenderTarget()
+  const pixels=target.width*target.height
+  m.onBeforeRender=function(renderer,scene,camera,...args){
+   if(moving&&time-last<(finishes.handheld?62:43))return
    last=time
-   draw.apply(this,args)
+   // Match the camera aspect without spending more pixels in portrait.
+   // Three sizes point sprites using the main canvas, even in a smaller target.
+   const aspect=Math.min(3,Math.max(.33,camera.aspect))
+   target.setSize(Math.round(Math.sqrt(pixels*aspect)),Math.round(Math.sqrt(pixels/aspect)))
+   for(const [mat,size] of glints)mat.size=size*target.height/renderer.domElement.height
+   try{draw.call(this,renderer,scene,camera,...args)}
+   finally{for(const [mat,size] of glints)mat.size=size}
   }
  }
  return {group,planters,motion(active,now){moving=active;time=now},width:2*w,depth:2*d,height:h,updateCutaway(camera){
@@ -2260,8 +2706,8 @@ const property={
  lobby:{x:0,z:0,yaw:0,w:2.5,d:12.1,start:[0,-10.6,0,-.04]},
  studio:{x:8,z:-16,yaw:-Math.PI/2,w:4,d:5.5,start:[3.07,4.61,-.61,-.23]},
  grand:{x:-12.1,z:-21,yaw:Math.PI/2,w:8.8,d:9.6,start:[0,8.85,-.08,-.09]},
- room:{x:7,z:-26.66,yaw:-Math.PI/2,w:3.75,d:4.5,start:[.66,3.83,-.11,-.14]},
- garden:{x:0,z:-45,yaw:0,w:11,d:12,start:[0,11.42,0,-.16]}
+ room:{x:7,z:-26.66,yaw:-Math.PI/2,w:3.75,d:4.5,start:[.36,1.11,-.444,-.205]},
+ garden:{x:0,z:-45,yaw:0,w:11,d:12,start:[0,11.42,0,-.19]}
 }
 // Each doorway has one definition for the opening, animated panels and collisions.
 const doors={
@@ -2424,7 +2870,7 @@ function destination(id,settings){
  if(id==='lobby')return [0,-18.45]
  if(id==='grand')return [-10,-21]
  if(id==='studio')return settings.studio==='classroom'?[7,-16]:[7,-12.97]
- return [6.65,-25.95]
+ return toWorld('room',-.68,-.093)
 }
 
 function createWalker(host,camera,T,request,events){
@@ -2467,6 +2913,7 @@ function createWalker(host,camera,T,request,events){
    const [tx,tz]=destination(v,settings)
    const nodes=routeBetween(can,a,b,tx,tz)
    if(!nodes.length){stop();return}
+   if(v==='room')nodes[nodes.length-1].lookAt=toWorld('room',-1.405,-3.12)
    path.push(...nodes)
    a=tx;b=tz
   }
@@ -2491,9 +2938,14 @@ function createWalker(host,camera,T,request,events){
    const [tx,tz]=path[0],dx=tx-x,dz=tz-z,r=Math.hypot(dx,dz)
    let speed=auto?1.92:2.45
    if(auto&&steer&&r>.035){
-    const diff=Math.atan2(dx,-dz)-yaw, turn=Math.atan2(Math.sin(diff),Math.cos(diff))
+    // Look toward the bed during the last steps past the glass partition.
+    // A manual drag always takes priority over the guide.
+    const subject=path[0].lookAt
+    const angle=subject?Math.atan2(subject[0]-x,z-subject[1]):Math.atan2(dx,-dz)
+    const diff=angle-yaw, turn=Math.atan2(Math.sin(diff),Math.cos(diff))
     yaw+=T.MathUtils.clamp(turn*ease(dt,.127),-dt*2.32,dt*2.32)
-    pitch+=(-.095-pitch)*ease(dt,.28)
+    const view=subject?-.222:z< -33?-.095-.14*T.MathUtils.clamp((z+39)/4,0,1):-.095
+    pitch+=(view-pitch)*ease(dt,.28)
     speed*=.22+.78*Math.max(0,Math.cos(turn))
    }
    if(path.length===1)speed=Math.min(speed,Math.sqrt(13*r))
@@ -2575,6 +3027,7 @@ function createWalker(host,camera,T,request,events){
    window.removeEventListener('blur',releaseKeys)
   }}
 }
+
 </script>
     <script>
 // The shared gallery, entrance and five moving pairs of pocket doors.
@@ -2792,7 +3245,7 @@ function artwork(T,group,box){
 
 // A single scene graph stays mounted. Cull rooms only behind closed, opaque doors.
 function createProperty(T,RoundedBoxGeometry,Reflector,finishes,settings){
- const group=new T.Group(),areas={},planters=[],mirrors=[]
+ const group=new T.Group(),areas={},planters=[],mirrors=[],reflectors=[]
  const gallery=new T.Group(),decor=new T.Group(),openings=new T.Group()
  group.add(gallery,decor,openings)
  const moves=buildGallery(T,finishes,gallery,decor,openings)
@@ -2807,6 +3260,12 @@ function createProperty(T,RoundedBoxGeometry,Reflector,finishes,settings){
   room.group.name=id
   group.add(room.group)
   areas[id]=room.group
+  // The default bounding sphere of a long, shallow mirror overlaps the
+  // camera even when the whole pool is behind it. Test the fixed plane instead.
+  for(const plane of room.group.children.filter(o=>o.isReflector)){
+   room.group.updateMatrixWorld(true)
+   reflectors.push([plane,new T.Box3().setFromObject(plane)])
+  }
   // Keep lamp count constant while walking to avoid recompiling shaders at doors.
   for(const light of room.group.children.filter(o=>o.isLight))group.attach(light)
  }
@@ -2819,6 +3278,7 @@ function createProperty(T,RoundedBoxGeometry,Reflector,finishes,settings){
    const {x,z}=camera.position,current=zoneAt(x,z)
    camera.updateMatrixWorld()
    frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+   for(const [plane,bounds] of reflectors)plane.visible=frustum.intersectsBox(bounds)
    const lobby=current==='lobby'||moves[current](x,z,true,frustum,current)
    gallery.visible=lobby||current==='garden'||current==='arrival'
    decor.visible=lobby
@@ -2839,7 +3299,8 @@ async function getEngine() {
 }
 
 function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events) {
- const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, powerPreference:'high-performance' })
+ const handheld=matchMedia('(pointer: coarse), (max-width: 700px)').matches
+ const renderer = new THREE.WebGLRenderer({ antialias:!handheld, alpha:true, powerPreference:'high-performance' })
  renderer.toneMapping=THREE.NeutralToneMapping
  renderer.toneMappingExposure=1.16
  renderer.shadowMap.enabled = true
@@ -2887,7 +3348,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  const walker=createWalker(host,camera,THREE,request,{...events,
   place(id,layout){uid=id+'/'+layout;events.place(id,layout)}
  })
- const finishes=createFinishes(THREE,renderer,request)
+ const finishes=createFinishes(THREE,renderer,request,handheld)
  scene.environment=finishes.env;scene.environmentIntensity=.47
  const hemi=new THREE.HemisphereLight(0xfff7ed,0xb9aa99,1.58)
  const lights=[0,1,2,3].map(()=>new THREE.PointLight(0xffc78a,0,8,1.8))
@@ -3009,7 +3470,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
     width=w;height=h
     const native=devicePixelRatio||1
     detailRatio=Math.min(Math.max(1.25,native),2,Math.sqrt(3400000/(w*h)))
-    motionRatio=Math.min(native,1.5,Math.sqrt(1250000/(w*h)))
+    motionRatio=Math.min(native,handheld?1.25:1.5,Math.sqrt((handheld?660000:1250000)/(w*h)))
     resolution(false)
     camera.aspect=w/h
    }
@@ -3222,6 +3683,7 @@ function drawPlan(id, layout, title) {
  }
  return '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+title+'" viewBox="0 0 360 400">'+items.join('')+'</svg>'
 }
+
 </script>
     <script>
 const $ = q => document.querySelector(q)

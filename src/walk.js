@@ -6,8 +6,8 @@ const property={
  lobby:{x:0,z:0,yaw:0,w:2.5,d:12.1,start:[0,-10.6,0,-.04]},
  studio:{x:8,z:-16,yaw:-Math.PI/2,w:4,d:5.5,start:[3.07,4.61,-.61,-.23]},
  grand:{x:-12.1,z:-21,yaw:Math.PI/2,w:8.8,d:9.6,start:[0,8.85,-.08,-.09]},
- room:{x:7,z:-26.66,yaw:-Math.PI/2,w:3.75,d:4.5,start:[.66,3.83,-.11,-.14]},
- garden:{x:0,z:-45,yaw:0,w:11,d:12,start:[0,11.42,0,-.16]}
+ room:{x:7,z:-26.66,yaw:-Math.PI/2,w:3.75,d:4.5,start:[.36,1.11,-.444,-.205]},
+ garden:{x:0,z:-45,yaw:0,w:11,d:12,start:[0,11.42,0,-.19]}
 }
 // Each doorway has one definition for the opening, animated panels and collisions.
 const doors={
@@ -170,7 +170,7 @@ function destination(id,settings){
  if(id==='lobby')return [0,-18.45]
  if(id==='grand')return [-10,-21]
  if(id==='studio')return settings.studio==='classroom'?[7,-16]:[7,-12.97]
- return [6.65,-25.95]
+ return toWorld('room',-.68,-.093)
 }
 
 function createWalker(host,camera,T,request,events){
@@ -213,6 +213,7 @@ function createWalker(host,camera,T,request,events){
    const [tx,tz]=destination(v,settings)
    const nodes=routeBetween(can,a,b,tx,tz)
    if(!nodes.length){stop();return}
+   if(v==='room')nodes[nodes.length-1].lookAt=toWorld('room',-1.405,-3.12)
    path.push(...nodes)
    a=tx;b=tz
   }
@@ -237,9 +238,14 @@ function createWalker(host,camera,T,request,events){
    const [tx,tz]=path[0],dx=tx-x,dz=tz-z,r=Math.hypot(dx,dz)
    let speed=auto?1.92:2.45
    if(auto&&steer&&r>.035){
-    const diff=Math.atan2(dx,-dz)-yaw, turn=Math.atan2(Math.sin(diff),Math.cos(diff))
+    // Look toward the bed during the last steps past the glass partition.
+    // A manual drag always takes priority over the guide.
+    const subject=path[0].lookAt
+    const angle=subject?Math.atan2(subject[0]-x,z-subject[1]):Math.atan2(dx,-dz)
+    const diff=angle-yaw, turn=Math.atan2(Math.sin(diff),Math.cos(diff))
     yaw+=T.MathUtils.clamp(turn*ease(dt,.127),-dt*2.32,dt*2.32)
-    pitch+=(-.095-pitch)*ease(dt,.28)
+    const view=subject?-.222:z< -33?-.095-.14*T.MathUtils.clamp((z+39)/4,0,1):-.095
+    pitch+=(view-pitch)*ease(dt,.28)
     speed*=.22+.78*Math.max(0,Math.cos(turn))
    }
    if(path.length===1)speed=Math.min(speed,Math.sqrt(13*r))
