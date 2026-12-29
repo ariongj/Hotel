@@ -45,7 +45,7 @@ function createFinishes(T,renderer,redraw){
    else {
     let done
     ready.push(new Promise(resolve=>{done=resolve}))
-    tex=loader.load('textures/'+key+'.jpg',()=>{done();redraw()},undefined,()=>{done();console.warn('Unavailable finish',key)})
+    tex=loader.load(asset('textures/'+key+'.jpg'),()=>{done();redraw()},undefined,()=>{done();console.warn('Unavailable finish',key)})
    }
    tex.wrapS=tex.wrapT=T.RepeatWrapping
    tex.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8)

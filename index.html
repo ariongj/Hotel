@@ -11,13 +11,23 @@
     <meta property="og:description" content="Explore the event garden, indoor venues and guest room in 3D." />
     <title>Global Hotel &amp; Events — Prishtina, Kosovo</title>
     <link rel="icon" href="mark.svg" type="image/svg+xml"/>
-    <link rel="preload" href="images/garden.jpg" as="image" fetchpriority="high" />
-    <link rel="stylesheet" href="src/style.css?v=61fa4b2b">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&amp;family=DM+Sans:wght@400..600&amp;family=Instrument+Serif&amp;display=swap">
-    <script type="importmap">
-      {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}
+    <link rel="preload" href="fonts/cormorant-garamond-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/dm-sans-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="images/garden.jpg" as="image" imagesrcset="images/thumb/garden-480.webp 480w, images/thumb/garden-800.webp 800w, images/garden.jpg 1290w" imagesizes="(max-width:700px) 100vw, 45vw" fetchpriority="high">
+    <link rel="stylesheet" href="fonts/fonts.css?v=fc8d39fc">
+    <link rel="stylesheet" href="src/style.css?v=fc8d39fc">
+    <link rel="stylesheet" href="src/inquiry.css?v=fc8d39fc">
+    <link rel="stylesheet" href="src/tour-mobile.css?v=fc8d39fc">
+    <link rel="canonical" href="https://ariongj.github.io/Hotel/">
+    <meta property="og:type" content="website">
+    <meta property="og:image:alt" content="The garden set for a wedding at Global Hotel in Prishtina">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"Hotel","name":"Global Hotel & Events",
+       "url":"https://ariongj.github.io/Hotel/","image":"https://ariongj.github.io/Hotel/images/garden.jpg",
+       "address":{"@type":"PostalAddress","addressLocality":"Prishtina","addressCountry":"XK"},
+       "sameAs":["https://www.facebook.com/p/Global-Hotel-61579776927993/","https://www.instagram.com/globaleventsks/"],
+       "telephone":["+38344817817","+38349455865"]}
     </script>
   </head>
   <body>
@@ -28,15 +38,23 @@
         </filter>
       </defs>
     </svg>
-    <div id="site"></div>
+    <div id="site">
+      <noscript>
+        <h1>Global Hotel &amp; Events</h1>
+        <p>Prishtina, Kosovo</p>
+        <a href="tel:+38344817817">+383 44 817 817</a>
+        <a href="tel:+38349455865">+383 49 455 865</a>
+        <p>Enable JavaScript for photos, event enquiries and the 3D tour.</p>
+      </noscript>
+    </div>
     <dialog id="overlay"></dialog>
-    <script src="src/data.js?v=61fa4b2b"></script>
-    <script src="src/icons.js?v=61fa4b2b"></script>
-    <script src="src/surfaces.js?v=61fa4b2b"></script>
-    <script src="src/models.js?v=61fa4b2b"></script>
-    <script src="src/walk.js?v=61fa4b2b"></script>
-    <script src="src/property.js?v=61fa4b2b"></script>
-    <script src="src/viewer.js?v=61fa4b2b"></script>
-    <script src="src/main.js?v=61fa4b2b"></script>
+    <script src="src/data.js?v=fc8d39fc"></script>
+    <script src="src/icons.js?v=fc8d39fc"></script>
+    <script src="src/surfaces.js?v=fc8d39fc"></script>
+    <script src="src/models.js?v=fc8d39fc"></script>
+    <script src="src/walk.js?v=fc8d39fc"></script>
+    <script src="src/property.js?v=fc8d39fc"></script>
+    <script src="src/viewer.js?v=fc8d39fc"></script>
+    <script src="src/main.js?v=fc8d39fc"></script>
   </body>
 </html>

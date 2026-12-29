@@ -1,10 +1,11 @@
+const asset = path => path
 const instagram = 'https://www.instagram.com/globaleventsks/'
 const facebook = 'https://www.facebook.com/p/Global-Hotel-61579776927993/'
 const directions = 'https://www.google.com/maps/search/?api=1&query=Global+Events+Prishtina&query_place_id=ChIJmwC1UC2fVBMRYpeJ7cfma5A'
 const phones = ['+383 44 817 817', '+383 49 455 865']
 const venues = ['garden', 'grand', 'studio']
 const spaces = [...venues, 'room']
-const slides = ["garden","post1","post4","pool","suite","meeting"]
+const slides = ["garden","post1","post4","pool","bed","meeting"]
 const slideTours = ["garden","grand","grand","garden","room","studio"]
 const highlights = {"garden":"pool","grand":"post4","studio":"meeting","room":"bed"}
 const hotelPhotos = ["pillow","suite","bath","bed","facade","lounge"]
@@ -19,7 +20,7 @@ const gallery = [
  ["post1","DhOHLs3PRuM","A candlelit dinner","Darkë nën dritën e qirinjve"],
  ["post4","De4Vv6vAv_w","The banquet setting","Salla e banketit"],
  ["pool","fb:122160848432992564","The aisle over the water","Shtegu mbi ujë"],
- ["suite","fb:122158609640992564","Entering the guest room","Hyrja në dhomë"],
+ ["bed","fb:122157285932992564","The guest room","Dhoma e hotelit"],
  ["meeting","fb:122155527092992564","The U-shaped meeting table","Tavolina e takimeve në formë U"],
  ["pillow","fb:122160302522992564","The bedside","Pranë krevatit"],
  ["bath","fb:122158421138992564","The glass-enclosed bathroom","Banja e ndarë me xham"],
@@ -27,7 +28,7 @@ const gallery = [
  ["post0","DharD_VvI3S","A private reception","Pritje private"],
  ["facade","fb:122158916732992564","The hotel garden","Kopshti i hotelit"],
  ["post3","DfAUM5tRdND","The garden entrance","Hyrja në kopsht"],
- ["bed","fb:122157285932992564","The guest room","Dhoma e hotelit"],
+ ["suite","fb:122158609640992564","Entering the guest room","Hyrja në dhomë"],
  ["lounge","fb:122157076556992564","The sitting area","Këndi i pushimit"],
  ["post5","DecK5OwgnMV","The event hall","Salla e eventeve"]
 ]
@@ -159,4 +160,38 @@ Object.assign(languages.sq,{
  walkingNote:'Model ilustrues 3D. Vendosja e dhomave, korridoret dhe distancat janë të përafërta.',
  arrivalEnquiry:'Planifiko vizitën',movePad:'Tërhiq për të lëvizur',
  scene:'Model interaktiv. Lëviz me WASD ose me shigjetat. Tërhiq për të parë përreth. Dyert hapen kur afrohesh. Zgjidh destinacionin në hartë.'
+})
+Object.assign(languages.en,{
+ motto:'Garden weddings, business gatherings and a quiet place to stay in Prishtina.',
+ gardenText:'Walk down a mirrored aisle over the pool to a courtyard lit by chandeliers and strings of lights.',
+ grandText:'Set the hall for a presentation, or gather around flower-lined tables for a wedding dinner.',
+ studioText:'Bring your team together around oak tables, with space for discussion or a training session.',
+ roomText:'Soft lighting, warm walnut and a glass-enclosed bathroom. Settle in after a day of meetings or stay a little longer after the last dance.',
+ viewAll:'See all photos', showLess:'Show fewer', seeSpaces:'Explore the spaces', askDate:'Ask about dates', shortEnquire:'Enquire',
+ detailsLabel:'Choose how to explore', jumpPhoto:'View photo', roomGallery:'View room photos', photoTour:'Tour this space',
+ contactCopy:'Speak with our team about your dates, a garden ceremony or a room for the night.', directions:'Get directions',
+ helpLabel:'Before your visit', helpTitle:'Good to <em>know</em>', visit:'Arrange a visit', sendRequest:'Send an enquiry',
+ questions:[
+  ['Can I see the venue before booking?', 'Call our team or send an enquiry with the space and date you have in mind. We’ll arrange a time for you to visit.'],
+  ['Which space suits my event?', 'The garden is outdoors, with a pool and a mirrored aisle. The conference hall suits indoor dinners and presentations. For workshops and training, try the meeting room. Share your guest count so we can confirm the fit.'],
+  ['Can our guests stay at the hotel?', 'Yes. Include the number of guests, rooms and nights in your event enquiry so our team can check availability for the whole group.'],
+  ['How do I confirm a reservation?', 'Send your preferred dates by message or call us. The hotel will confirm availability, pricing and the next steps directly. Preparing a message here does not reserve a date.']
+ ]
+})
+Object.assign(languages.sq,{
+ motto:'Dasma në kopsht, takime biznesi dhe një vend i qetë për të qëndruar në Prishtinë.',
+ gardenText:'Ndiq shtegun mbi pishinë drejt oborrit të ndriçuar nga llambadarët dhe vargjet e dritave.',
+ grandText:'Zgjidh një renditje për prezantime ose mblidh të ftuarit rreth tavolinave me lule për darkën e dasmës.',
+ studioText:'Mblidh ekipin rreth tavolinave të lisit për diskutime ose trajnime.',
+ roomText:'Ndriçim i butë, dru arre dhe banjë e ndarë me xham. Pusho pas një dite me takime ose qëndro pak më gjatë pas vallëzimit të fundit.',
+ viewAll:'Shih të gjitha fotot',showLess:'Shfaq më pak',seeSpaces:'Zbulo hapësirat',askDate:'Pyet për datat',shortEnquire:'Kontakto',
+ detailsLabel:'Zgjidh si t’i shohësh',jumpPhoto:'Shih foton',roomGallery:'Fotot e dhomave',photoTour:'Vizito hapësirën',
+ contactCopy:'Bisedo me ekipin tonë për datat, një ceremoni në kopsht ose një natë në hotel.', directions:'Si të vish',
+ helpLabel:'Para vizitës', helpTitle:'Pyetje të <em>shpeshta</em>',visit:'Planifiko vizitën',sendRequest:'Dërgo kërkesë',
+ questions:[
+  ['A mund ta vizitoj hapësirën para rezervimit?', 'Na telefono ose na shkruaj për hapësirën dhe datën që ke në mendje. Do të caktojmë së bashku një orar për vizitën.'],
+  ['Cilën hapësirë të zgjedh për eventin tim?', 'Kopshti është në ambient të hapur me pishinë dhe shteg pasqyre. Salla e konferencave është e përshtatshme për darka dhe prezantime. Për punëtori dhe trajnime, zgjidh sallën e takimeve. Na trego numrin e të ftuarve për të konfirmuar kapacitetin.'],
+  ['A mund të qëndrojnë të ftuarit në hotel?', 'Po. Në kërkesën për eventin shëno numrin e mysafirëve, dhomave dhe netëve që të kontrollojmë nëse ka dhoma të lira për gjithë grupin.'],
+  ['Si e konfirmoj rezervimin?', 'Na dërgo datat e dëshiruara me mesazh ose na telefono. Hoteli do të konfirmojë datat e lira, çmimet dhe hapat e mëtejshëm. Përgatitja e mesazhit këtu nuk e rezervon datën.']
+ ]
 })
