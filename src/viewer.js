@@ -6,7 +6,8 @@ async function getEngine() {
 }
 
 function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events) {
- const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, powerPreference:'high-performance' })
+ const handheld=matchMedia('(pointer: coarse), (max-width: 700px)').matches
+ const renderer = new THREE.WebGLRenderer({ antialias:!handheld, alpha:true, powerPreference:'high-performance' })
  renderer.toneMapping=THREE.NeutralToneMapping
  renderer.toneMappingExposure=1.16
  renderer.shadowMap.enabled = true
@@ -54,7 +55,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
  const walker=createWalker(host,camera,THREE,request,{...events,
   place(id,layout){uid=id+'/'+layout;events.place(id,layout)}
  })
- const finishes=createFinishes(THREE,renderer,request)
+ const finishes=createFinishes(THREE,renderer,request,handheld)
  scene.environment=finishes.env;scene.environmentIntensity=.47
  const hemi=new THREE.HemisphereLight(0xfff7ed,0xb9aa99,1.58)
  const lights=[0,1,2,3].map(()=>new THREE.PointLight(0xffc78a,0,8,1.8))
@@ -176,7 +177,7 @@ function createViewer(host, label, THREE, RoundedBoxGeometry, Reflector, events)
     width=w;height=h
     const native=devicePixelRatio||1
     detailRatio=Math.min(Math.max(1.25,native),2,Math.sqrt(3400000/(w*h)))
-    motionRatio=Math.min(native,1.5,Math.sqrt(1250000/(w*h)))
+    motionRatio=Math.min(native,handheld?1.25:1.5,Math.sqrt((handheld?660000:1250000)/(w*h)))
     resolution(false)
     camera.aspect=w/h
    }

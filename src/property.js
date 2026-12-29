@@ -213,7 +213,7 @@ function artwork(T,group,box){
 
 // A single scene graph stays mounted. Cull rooms only behind closed, opaque doors.
 function createProperty(T,RoundedBoxGeometry,Reflector,finishes,settings){
- const group=new T.Group(),areas={},planters=[],mirrors=[]
+ const group=new T.Group(),areas={},planters=[],mirrors=[],reflectors=[]
  const gallery=new T.Group(),decor=new T.Group(),openings=new T.Group()
  group.add(gallery,decor,openings)
  const moves=buildGallery(T,finishes,gallery,decor,openings)
@@ -228,6 +228,12 @@ function createProperty(T,RoundedBoxGeometry,Reflector,finishes,settings){
   room.group.name=id
   group.add(room.group)
   areas[id]=room.group
+  // The default bounding sphere of a long, shallow mirror overlaps the
+  // camera even when the whole pool is behind it. Test the fixed plane instead.
+  for(const plane of room.group.children.filter(o=>o.isReflector)){
+   room.group.updateMatrixWorld(true)
+   reflectors.push([plane,new T.Box3().setFromObject(plane)])
+  }
   // Keep lamp count constant while walking to avoid recompiling shaders at doors.
   for(const light of room.group.children.filter(o=>o.isLight))group.attach(light)
  }
@@ -240,6 +246,7 @@ function createProperty(T,RoundedBoxGeometry,Reflector,finishes,settings){
    const {x,z}=camera.position,current=zoneAt(x,z)
    camera.updateMatrixWorld()
    frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+   for(const [plane,bounds] of reflectors)plane.visible=frustum.intersectsBox(bounds)
    const lobby=current==='lobby'||moves[current](x,z,true,frustum,current)
    gallery.visible=lobby||current==='garden'||current==='arrival'
    decor.visible=lobby
